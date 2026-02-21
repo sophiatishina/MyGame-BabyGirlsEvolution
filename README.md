@@ -39,7 +39,7 @@ The game is focused on developing your character. You start as the weakest chara
 | Feature                 | Description                                |
 |-------------------------|--------------------------------------------|
 | Multiplayer support     | Several players per game                   |
-| AI enemies              | Bots attack players                        |
+| AI enemies              | Bots attack players and you can kill them  |
 | Lobby system            | Players can join before the match starts   |
 | Players level up        | Сharacter improves and becomes stronger    |
 | In-game menu            | Pause and settings options                 |

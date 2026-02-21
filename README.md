@@ -20,13 +20,13 @@ The game is focused on developing your character. You start as the weakest chara
 
 ### Installation and Starting the Game:
 
-    **Server:**
+    Server:
     - Clone this repository [link to repo]()
     - Make sure the server directory is a module
     - Go to iti0301-2024-server -> server -> src -> ee.taltech -> Server.java
     - Run this file
 
-    **Client:**
+    Client:
     - Clone this repository [link to repo]()
     - Run client -> desktop -> src -> com.mygdx.game -> DesktopLauncher.java
 

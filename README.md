@@ -2,7 +2,7 @@
 ## BabyGirlsEvolution
 ### Game description:
 
-babygirls
+The game is focused on developing your character. You start as the weakest character, and throughout the game, by shooting and killing opponents or bots and earning a certain number of points for each kill, you level up and strengthen your character. When playing with other players, the winner is the one who reaches the final level first.
 
 ### Keybinds:
 
@@ -32,11 +32,7 @@ babygirls
     - Run client -> desktop -> src -> com.mygdx.game -> DesktopLauncher.java
 
 ### Technologies Used:
-
-~~- Java 21 - Programming language
-- LibGDX 1.13.1 - Game development framework
-- KryoNet 2.22 - Network communication
-- Gradle (x.xx) - Build automation tool~~
+ 
 
 
 ### Features:

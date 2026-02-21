@@ -48,7 +48,8 @@ babygirls
 | Lobby system            | Players can join before the match starts   |
 | Players level up        | Сharacter improves and becomes stronger    |
 | In-game menu            | Pause and settings options                 |
-| Killing / Death.        | A system that manages character death and enemy kills | 
+| Killing / Death         | A system that manages character death and enemy kills | 
+| Collisions              |  A collision system with objects, walls, and obstacles to prevent the character from moving through them | 
 
 
 

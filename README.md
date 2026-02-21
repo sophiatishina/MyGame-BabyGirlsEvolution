@@ -9,7 +9,6 @@ The game is focused on developing your character. You start as the weakest chara
 
 - W, A, S, D - moving
 - E - pick up weapons
-- Q - drop weapon
 - Left mouse button - shooting
 - 1, 2 - switch weapons
 

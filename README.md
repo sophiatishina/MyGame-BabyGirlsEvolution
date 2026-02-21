@@ -23,7 +23,7 @@ The game is focused on developing your character. You start as the weakest chara
     Server:
     - Clone this repository [link to repo]()
     - Make sure the server directory is a module
-    - Go to iti0301-2024-server -> server -> src -> ee.taltech -> Server.java
+    - Go to iti0301-2026 -server -> server -> src -> ee.taltech -> Server.java
     - Run this file
 
     Client:
@@ -51,7 +51,7 @@ java :З
 
 ### Authors:
 - Kristina Vilde
-- Sofia kakasha
+- Sofia Tisina
 - Anastasia Salamatova
 
 ### Connecting the Client to TalTech Server:

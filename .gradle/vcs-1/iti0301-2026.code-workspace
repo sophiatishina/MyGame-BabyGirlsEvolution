@@ -1,0 +1,31 @@
+{
+	"folders": [
+		{
+			"path": "../../../iti0301-2026"
+		},
+		{
+			"path": ".."
+		},
+		{
+			"path": "../../assets"
+		},
+		{
+			"path": "../../core"
+		},
+		{
+			"path": "../../lwjgl3"
+		},
+		{
+			"path": "../../server"
+		},
+		{
+			"path": "../../shared"
+		},
+		{
+			"path": "../../gradle"
+		}
+	],
+	"settings": {
+		"java.configuration.updateBuildConfiguration": "automatic"
+	}
+}

@@ -21,14 +21,14 @@ The game is focused on developing your character. You start as the weakest chara
 ### Installation and Starting the Game:
 
     Server:
-    - Clone this repository [link to repo]()
+    - Clone this repository [https://gitlab.cs.taltech.ee/krvild/iti0301-2026.git]()
     - Make sure the server directory is a module
-    - Go to iti0301-2026 -server -> server -> src -> ee.taltech -> Server.java
+    - Go to iti0301-2026 -> server -> src -> main -> java -> ee.taltech.examplegame.server -> listener -> ServerLauncher
     - Run this file
 
     Client:
-    - Clone this repository [link to repo]()
-    - Run client -> desktop -> src -> com.mygdx.game -> DesktopLauncher.java
+    - Clone this repository [https://gitlab.cs.taltech.ee/krvild/iti0301-2026.git]()
+    - Go to iti0301-2026 -> lwjgl3 -> src -> main -> java -> ee.taltech.examplegame.lwjgl3 -> Lwjgl3Launcher
 
 
 ### Technologies Used:

@@ -3,7 +3,6 @@ package ee.taltech.examplegame.server.game.object;
 import com.esotericsoftware.kryonet.Connection;
 import ee.taltech.examplegame.server.game.GameInstance;
 import ee.taltech.examplegame.server.listener.PlayerMovementListener;
-import ee.taltech.examplegame.server.listener.PlayerShootingListener;
 import lombok.Getter;
 import lombok.Setter;
 import message.dto.Direction;
@@ -28,7 +27,6 @@ public class Player {
     private final Connection connection;
     // Keep track of listener objects for each player connection, so they can be disposed when the game ends
     private final PlayerMovementListener movementListener = new PlayerMovementListener(this);
-    private final PlayerShootingListener shootingListener = new PlayerShootingListener(this);
 
     private final int id;
     private final GameInstance game;
@@ -46,7 +44,6 @@ public class Player {
         this.id = connection.getID();
         this.game = game;
         this.connection.addListener(movementListener);
-        this.connection.addListener(shootingListener);
     }
 
     /**
@@ -82,13 +79,6 @@ public class Player {
         return playerState;
     }
 
-    public void shoot(Direction direction) {
-        // adjust bullet spawn position to be in the center of player
-        game.addBullet(
-            new Bullet(x + PLAYER_WIDTH_IN_PIXELS / 2, y + PLAYER_HEIGHT_IN_PIXELS / 2, direction, id)
-        );
-    }
-
     public void decreaseLives() {
         if (lives > 0) {
             setLives(getLives() - 1);
@@ -103,7 +93,6 @@ public class Player {
      */
     public void dispose() {
         connection.removeListener(movementListener);
-        connection.removeListener(shootingListener);
     }
 
 }

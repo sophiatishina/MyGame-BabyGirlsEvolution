@@ -5,6 +5,7 @@ fonts/arial.ttf
 koalio.png
 level1.tmx
 sprites/bullet.png
+sprites/c.png
 sprites/koalio-single.png
 sprites/taltech-map.png
 tileSet.png

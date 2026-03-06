@@ -2,10 +2,10 @@ button/down.png
 button/up.png
 fonts/PixelifySans-VariableFont_wght.ttf
 fonts/arial.ttf
-koalio.png
 level1.tmx
-sprites/bullet.png
-sprites/c.png
 sprites/koalio-single.png
 sprites/taltech-map.png
-tileSet.png
+sprites/walkl1.png
+sprites/walkl2.png
+sprites/walkr1.png
+sprites/walkr2.png

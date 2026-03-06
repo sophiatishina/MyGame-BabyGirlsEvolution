@@ -1,5 +1,6 @@
 package ee.taltech.examplegame.game;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import ee.taltech.examplegame.util.Sprites;
 import message.GameStateMessage;
@@ -39,6 +40,7 @@ public class Arena {
 
             player.setX(playerState.getX());
             player.setY(playerState.getY());
+            player.update(Gdx.graphics.getDeltaTime());
         });
     }
 

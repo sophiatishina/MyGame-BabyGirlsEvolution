@@ -1,8 +1,12 @@
+button/Default .png
+button/Exit.png
+button/Start.png
 button/down.png
 button/up.png
 fonts/PixelifySans-VariableFont_wght.ttf
 fonts/arial.ttf
 level1.tmx
+sprites/MainMenuLogo.png
 sprites/koalio-single.png
 sprites/taltech-map.png
 sprites/walkl1.png

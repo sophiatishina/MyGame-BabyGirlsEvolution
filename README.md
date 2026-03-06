@@ -7,9 +7,7 @@ The game is focused on developing your character. You start as the weakest chara
 ### Keybinds:
 
 - W, A, S, D - moving
-- E - pick up weapons
 - Left mouse button - shooting
-- 1, 2 - switch weapons
 
 ### How to Play:
 1. Start the game and join the lobby.

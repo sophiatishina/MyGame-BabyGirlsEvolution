@@ -4,12 +4,15 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import ee.taltech.examplegame.util.Sprites;
 import message.GameStateMessage;
+import message.dto.BulletState;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import static constant.Constants.ARENA_UPPER_BOUND_X;
 import static constant.Constants.ARENA_UPPER_BOUND_Y;
+import static constant.Constants.BULLET_HEIGHT_IN_PIXELS;
+import static constant.Constants.BULLET_WIDTH_IN_PIXELS;
 import static ee.taltech.examplegame.util.Sprites.taltechMapTexture;
 
 /**
@@ -20,6 +23,7 @@ import static ee.taltech.examplegame.util.Sprites.taltechMapTexture;
 public class Arena {
 
     private final List<Player> players = new ArrayList<>();
+    private List<BulletState> bullets = new ArrayList<>();
 
     /**
      * Update players and bullets, so they are later rendered in the correct position.
@@ -42,6 +46,7 @@ public class Arena {
             player.setY(playerState.getY());
             player.update(Gdx.graphics.getDeltaTime());
         });
+        this.bullets = gameStateMessage.getBulletStates();
     }
 
     /**
@@ -52,6 +57,7 @@ public class Arena {
     public void render(SpriteBatch spriteBatch) {
         renderMap(spriteBatch);
         renderPlayers(spriteBatch);
+        renderBullets(spriteBatch);
     }
 
     private void renderMap(SpriteBatch spriteBatch) {
@@ -62,4 +68,17 @@ public class Arena {
         players.forEach(player -> player.render(spriteBatch));
     }
 
+    private void renderBullets(SpriteBatch spriteBatch) {
+        bullets.forEach(bullet -> {
+            spriteBatch.draw(
+                Sprites.bulletTexture,
+                bullet.getX(),
+                bullet.getY(),
+                BULLET_WIDTH_IN_PIXELS,
+                BULLET_HEIGHT_IN_PIXELS
+            );
+        });
+    }
+
 }
+

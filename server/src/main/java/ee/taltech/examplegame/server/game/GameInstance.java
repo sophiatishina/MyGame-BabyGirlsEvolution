@@ -2,6 +2,8 @@ package ee.taltech.examplegame.server.game;
 
 import com.esotericsoftware.kryonet.Connection;
 import com.esotericsoftware.minlog.Log;
+
+import ee.taltech.examplegame.server.game.object.Bullet;
 import ee.taltech.examplegame.server.game.object.Player;
 import ee.taltech.examplegame.server.listener.ServerListener;
 
@@ -26,9 +28,11 @@ public class GameInstance extends Thread {
 
     private final ServerListener server;
     private final GameStateHandler gameStateHandler = new GameStateHandler();
+    private final BulletCollisionHandler collisionHandler = new BulletCollisionHandler();
 
     private final Set<Connection> connections = new HashSet<>();  // Avoid a connection (player) joining the game twice
     private final List<Player> players = new ArrayList<>();
+    private List<Bullet> bullets = new ArrayList<>();
 
     /**
      * Initializes the game instance.
@@ -41,6 +45,10 @@ public class GameInstance extends Thread {
         Player newPlayer = new Player(firstConnection, this);
         players.add(newPlayer);
         connections.add(firstConnection);
+    }
+
+    public void addBullet(Bullet bullet) {
+        this.bullets.add(bullet);
     }
 
     /**
@@ -97,8 +105,11 @@ public class GameInstance extends Thread {
         while (isGameRunning) {
             gameStateHandler.incrementGameTimeIfPlayersPresent();
 
+            bullets.forEach(Bullet::update);
+            bullets = collisionHandler.handleCollisions(bullets, players);
+
             // construct gameStateMessage
-            var gameStateMessage = gameStateHandler.getGameStateMessage(players);
+            var gameStateMessage = gameStateHandler.getGameStateMessage(players, bullets);
             // send the state of current game to all connected clients
             connections.forEach(connection -> connection.sendUDP(gameStateMessage));
 

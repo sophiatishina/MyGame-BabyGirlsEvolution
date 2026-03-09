@@ -4,6 +4,8 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.g2d.Animation;
+import static constant.Constants.PLAYER_HEIGHT_IN_PIXELS;
+import static constant.Constants.PLAYER_WIDTH_IN_PIXELS;
 
 public class Player {
 
@@ -92,6 +94,6 @@ public class Player {
             frame = walkRight.getKeyFrame(0);
         }
 
-        spriteBatch.draw(frame, x, y, 150, 250);
+        spriteBatch.draw(frame, x, y, PLAYER_WIDTH_IN_PIXELS, PLAYER_HEIGHT_IN_PIXELS);
     }
 }

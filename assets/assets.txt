@@ -7,8 +7,10 @@ fonts/PixelifySans-VariableFont_wght.ttf
 fonts/arial.ttf
 level1.tmx
 sprites/MainMenuLogo.png
+sprites/bullet.png
 sprites/koalio-single.png
 sprites/taltech-map.png
+sprites/walkl.png
 sprites/walkl1.png
 sprites/walkl2.png
 sprites/walkr1.png

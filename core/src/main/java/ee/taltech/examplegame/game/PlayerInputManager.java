@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx;
 import ee.taltech.examplegame.network.ServerConnection;
 import message.dto.Direction;
 import message.PlayerMovementMessage;
+import message.PlayerShootingMessage;
 
 /**
  * Listens for user input in the GameScreen regarding player movement and shooting,
@@ -34,5 +35,29 @@ public class PlayerInputManager {
             .getInstance()
             .getClient()
             .sendUDP(movementMessage);  // UDP, because nothing bad happens when some messages don't reach the server
+    }
+
+    public void handleShootingInput() {
+        var shootingMessage = new PlayerShootingMessage();
+
+        // detect key presses and send shooting message to the server
+        if (Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.LEFT)) {
+            shootingMessage.setDirection(Direction.LEFT);
+        } else if (Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.RIGHT)) {
+            shootingMessage.setDirection(Direction.RIGHT);
+        } else if (Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.UP)) {
+            shootingMessage.setDirection(Direction.UP);
+        } else if (Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.DOWN)) {
+            shootingMessage.setDirection(Direction.DOWN);
+        }
+
+        // don't send anything if player is not shooting
+        if (shootingMessage.getDirection() == null) return;
+
+        //Tulistamise sõnumi saatmine serverile.
+        ServerConnection
+            .getInstance()
+            .getClient()
+            .sendUDP(shootingMessage);
     }
 }

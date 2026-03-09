@@ -31,7 +31,6 @@ public class GameScreen extends ScreenAdapter {
         this.game = game;
         gameStateManager = new GameStateManager();  // receives game state from the server
         playerInputManager = new PlayerInputManager();  // listens for user input and sends it to the server
-
         spriteBatch = new SpriteBatch();  // where all the content is rendered
         arena = new Arena();  // manages players and bullets
         hud = new Hud(spriteBatch);  // info overlay

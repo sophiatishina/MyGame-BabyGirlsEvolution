@@ -27,6 +27,7 @@ public class GameStateManager {
         // instance ensures safe usage and avoids unnecessary null handling.
         latestGameStateMessage = new GameStateMessage();
         latestGameStateMessage.setPlayerStates(new ArrayList<>());
+        latestGameStateMessage.setBulletStates(new ArrayList<>());
         //Lisa vaikimisi mänguaeg kliendi poolele.
         latestGameStateMessage.setGameTime(0);
         latestGameStateMessage.setAllPlayersHaveJoined(false);

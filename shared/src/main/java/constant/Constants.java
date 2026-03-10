@@ -28,8 +28,8 @@ public class Constants {
     // current values enforce the bounds at the edges of a default-size LibGDX window (defined in Lwjgl3Launcher)
     // changing these constants won't modify the size of the GameScreen
     public static final int ARENA_LOWER_BOUND_X = 0;
-    public static final int ARENA_UPPER_BOUND_X = 640;
+    public static final int ARENA_UPPER_BOUND_X = 1920;
     public static final int ARENA_LOWER_BOUND_Y = 0;
-    public static final int ARENA_UPPER_BOUND_Y = 480;
+    public static final int ARENA_UPPER_BOUND_Y = 1080;
 
 }

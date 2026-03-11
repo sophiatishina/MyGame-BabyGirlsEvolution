@@ -12,14 +12,14 @@ public class Constants {
     //Mängija elud = 50.
     public static final float PLAYER_SPEED = 2.0f;
     public static final int PLAYER_LIVES_COUNT = 50;
-    public static final float PLAYER_HEIGHT_IN_PIXELS = 150;
-    public static final float PLAYER_WIDTH_IN_PIXELS = 100;
+    public static final float PLAYER_HEIGHT_IN_PIXELS = 200;
+    public static final float PLAYER_WIDTH_IN_PIXELS = 200;
 
         // --- bullet constants ---
     public static final float BULLET_SPEED = 5.0f;
     public static final long BULLET_TIMEOUT_IN_MILLIS = 200;
-    public static final float BULLET_WIDTH_IN_PIXELS = 8;
-    public static final float BULLET_HEIGHT_IN_PIXELS = 8;
+    public static final float BULLET_WIDTH_IN_PIXELS = 30;
+    public static final float BULLET_HEIGHT_IN_PIXELS = 30;
 
 
     // --- game constants ---

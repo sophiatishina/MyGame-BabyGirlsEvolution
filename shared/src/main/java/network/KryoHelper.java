@@ -20,5 +20,6 @@ public class KryoHelper {
         kryo.register(message.GameStateMessage.class);
         kryo.register(PlayerState.class);
         kryo.register(BulletState.class);
+        kryo.register(message.PlayerShootingMessage.class);
     }
 }

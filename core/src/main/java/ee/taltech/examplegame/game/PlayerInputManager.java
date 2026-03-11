@@ -54,6 +54,8 @@ public class PlayerInputManager {
         // don't send anything if player is not shooting
         if (shootingMessage.getDirection() == null) return;
 
+        System.out.println(shootingMessage);
+
         //Tulistamise sõnumi saatmine serverile.
         ServerConnection
             .getInstance()

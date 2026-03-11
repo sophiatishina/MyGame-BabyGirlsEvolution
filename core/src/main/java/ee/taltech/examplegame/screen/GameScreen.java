@@ -49,6 +49,7 @@ public class GameScreen extends ScreenAdapter {
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
         playerInputManager.handleMovementInput(); // send player movement info to server
+        playerInputManager.handleShootingInput();
         handleScreenNavigation(game); // ESC - navigate back to Title screen
 
         GameStateMessage currentGameState = gameStateManager.getLatestGameStateMessage();

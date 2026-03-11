@@ -50,17 +50,6 @@ public class Arena {
         camera.update();
     }
 
-
-    public void setLocalPlayerId(int id) {
-        this.localPlayerId = id;
-    }
-
-
-    public Integer getLocalPlayerId() {
-        return localPlayerId;
-    }
-
-
     public void update(GameStateMessage gameStateMessage) {
 
         gameStateMessage.getPlayerStates().forEach(playerState -> {
@@ -175,28 +164,5 @@ public class Arena {
         float clampedY = MathUtils.clamp(camera.position.y, minY, maxY);
 
         camera.position.set(clampedX, clampedY, 0f);
-    }
-
-
-    public void resize(int width, int height) {
-        viewport.update(width, height, true);
-        clampCameraToBounds();
-        camera.update();
-    }
-
-    public OrthographicCamera getCamera() {
-        return camera;
-    }
-
-    public Viewport getViewport() {
-        return viewport;
-    }
-
-    public List<Player> getPlayers() {
-        return players;
-    }
-
-    public List<BulletState> getBullets() {
-        return bullets;
     }
 }

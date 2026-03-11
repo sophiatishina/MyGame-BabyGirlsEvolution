@@ -7,7 +7,7 @@ The game is focused on developing your character. You start as the weakest chara
 ### Keybinds:
 
 - W, A, S, D - moving
-- Left mouse button - shooting
+- ↑ ↓ ← → — shooting
 
 ### How to Play:
 1. Start the game and join the lobby.
@@ -31,7 +31,7 @@ The game is focused on developing your character. You start as the weakest chara
 
 ### Technologies Used:
  
-java :З
+java 
 
 ### Features:
 

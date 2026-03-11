@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.g2d.Animation;
+
 import static constant.Constants.PLAYER_HEIGHT_IN_PIXELS;
 import static constant.Constants.PLAYER_WIDTH_IN_PIXELS;
 
@@ -52,20 +53,17 @@ public class Player {
     }
 
     public void setX(float x) {
-
         float diff = x - this.x;
 
         if (diff > 0.01f) {
             movingRight = true;
             movingLeft = false;
             moving = true;
-        }
-        else if (diff < -0.01f) {
+        } else if (diff < -0.01f) {
             movingLeft = true;
             movingRight = false;
             moving = true;
-        }
-        else {
+        } else {
             moving = false;
         }
 
@@ -81,19 +79,22 @@ public class Player {
     }
 
     public void render(SpriteBatch spriteBatch) {
-
         TextureRegion frame;
 
         if (movingRight) {
             frame = walkRight.getKeyFrame(stateTime, true);
-        }
-        else if (movingLeft) {
+        } else if (movingLeft) {
             frame = walkLeft.getKeyFrame(stateTime, true);
-        }
-        else {
+        } else {
             frame = walkRight.getKeyFrame(0);
         }
 
-        spriteBatch.draw(frame, x, y, PLAYER_WIDTH_IN_PIXELS, PLAYER_HEIGHT_IN_PIXELS);
+        spriteBatch.draw(
+                frame,
+                x,
+                y,
+                PLAYER_WIDTH_IN_PIXELS,
+                PLAYER_HEIGHT_IN_PIXELS
+        );
     }
 }

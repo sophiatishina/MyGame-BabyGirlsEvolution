@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.viewport.StretchViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
+import ee.taltech.examplegame.network.ServerConnection;
 import ee.taltech.examplegame.util.Sprites;
 import message.GameStateMessage;
 import message.dto.BulletState;
@@ -23,6 +24,8 @@ import static ee.taltech.examplegame.util.Sprites.taltechMapTexture;
 
 
 public class Arena {
+    private static final float CAMERA_VIEW_WIDTH = 1280f;
+    private static final float CAMERA_VIEW_HEIGHT = 720f;
 
     private final List<Player> players = new ArrayList<>();
     private List<BulletState> bullets = new ArrayList<>();
@@ -32,7 +35,7 @@ public class Arena {
     private final Viewport viewport;
 
 
-    private Integer localPlayerId = null;
+    private final int localPlayerId;
 
     private float localPlayerX = 0f;
     private float localPlayerY = 0f;
@@ -42,8 +45,9 @@ public class Arena {
     private final float snapDistance = 200f;
 
     public Arena() {
+        localPlayerId = ServerConnection.getInstance().getClient().getID();
         camera = new OrthographicCamera();
-        viewport = new StretchViewport(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), camera);
+        viewport = new StretchViewport(CAMERA_VIEW_WIDTH, CAMERA_VIEW_HEIGHT, camera);
         viewport.apply();
 
         camera.position.set(viewport.getWorldWidth() / 2f, viewport.getWorldHeight() / 2f, 0f);
@@ -69,27 +73,12 @@ public class Arena {
             player.update(Gdx.graphics.getDeltaTime());
 
 
-            if (localPlayerId != null && playerState.getId() == localPlayerId) {
+            if (playerState.getId() == localPlayerId) {
                 localPlayerX = playerState.getX() + PLAYER_WIDTH_IN_PIXELS * 0.5f;
                 localPlayerY = playerState.getY() + PLAYER_HEIGHT_IN_PIXELS * 0.5f;
                 localPlayerCoordsInitialized = true;
             }
         });
-
-        if (localPlayerId == null && !players.isEmpty()) {
-            Player p = players.get(0);
-
-            if (!localPlayerCoordsInitialized) {
-
-                var firstState = gameStateMessage.getPlayerStates().stream().findFirst();
-                if (firstState.isPresent()) {
-                    localPlayerId = firstState.get().getId();
-                    localPlayerX = firstState.get().getX() + PLAYER_WIDTH_IN_PIXELS * 0.5f;
-                    localPlayerY = firstState.get().getY() + PLAYER_HEIGHT_IN_PIXELS * 0.5f;
-                    localPlayerCoordsInitialized = true;
-                }
-            }
-        }
 
 
         this.bullets = gameStateMessage.getBulletStates();
@@ -97,6 +86,7 @@ public class Arena {
 
 
     public void render(SpriteBatch spriteBatch) {
+        viewport.apply();
         updateCamera(Gdx.graphics.getDeltaTime());
 
         spriteBatch.setProjectionMatrix(camera.combined);
@@ -128,7 +118,6 @@ public class Arena {
     }
 
     private void updateCamera(float delta) {
-        if (localPlayerId == null) return;
         if (!localPlayerCoordsInitialized) return;
 
         float targetX = localPlayerX;
@@ -164,5 +153,9 @@ public class Arena {
         float clampedY = MathUtils.clamp(camera.position.y, minY, maxY);
 
         camera.position.set(clampedX, clampedY, 0f);
+    }
+
+    public void resize(int width, int height) {
+        viewport.update(width, height, false);
     }
 }

@@ -63,6 +63,13 @@ public class GameScreen extends ScreenAdapter {
         hud.render(); // render the HUD last to ensure it appears on top of all other content
     }
 
+    @Override
+    public void resize(int width, int height) {
+        super.resize(width, height);
+        arena.resize(width, height);
+        hud.resize(width, height);
+    }
+
     private void handleScreenNavigation(Game game) {
         // navigate to TitleScreen
         if (Gdx.input.isKeyPressed(Input.Keys.ESCAPE)) {

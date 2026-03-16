@@ -7,7 +7,7 @@ import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.Align;
-import com.badlogic.gdx.utils.viewport.FitViewport;
+import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import ee.taltech.examplegame.network.ServerConnection;
 import message.GameStateMessage;
@@ -37,9 +37,7 @@ public class Hud {
     public Hud(SpriteBatch spriteBatch) {
         localPLayerId = ServerConnection.getInstance().getClient().getID();
 
-        // The viewport with current hardcoded width and height works decently with most screen/window sizes
-        // There's no need for additional font re-scaling when adjusting the window size
-        Viewport viewport = new FitViewport(640, 480, new OrthographicCamera());
+        Viewport viewport = new ScreenViewport(new OrthographicCamera());
 
         // Create a stage to render the HUD content
         stage = new Stage(viewport, spriteBatch);
@@ -68,6 +66,10 @@ public class Hud {
      */
     public void render() {
         stage.draw();
+    }
+
+    public void resize(int width, int height) {
+        stage.getViewport().update(width, height, true);
     }
 
 

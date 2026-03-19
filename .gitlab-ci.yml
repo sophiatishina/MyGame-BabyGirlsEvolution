@@ -17,6 +17,8 @@ build:
       --context $CI_PROJECT_DIR
       --dockerfile $CI_PROJECT_DIR/server/Dockerfile
       --destination $IMAGE
+  only:
+    - main
 
 deploy:
   stage: deploy
@@ -41,5 +43,7 @@ deploy:
       -p 8081:8081/udp
       $IMAGE
       "
+  only:
+    - main
   needs:
     - build

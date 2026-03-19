@@ -1,0 +1,9 @@
+services:
+  game-server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    ports:
+      - "54555:54555/tcp"
+      - "54777:54777/udp"
+    restart: unless-stopped

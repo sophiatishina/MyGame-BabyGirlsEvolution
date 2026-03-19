@@ -37,8 +37,8 @@ deploy:
       docker run -d
       --name game-server
       --restart unless-stopped
-      -p 54555:54555/tcp
-      -p 54777:54777/udp
+      -p 8080:8080/tcp
+      -p 8081:8081/udp
       $IMAGE
       "
   needs:

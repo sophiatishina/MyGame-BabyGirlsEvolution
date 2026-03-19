@@ -3,10 +3,10 @@ package constant;
 public class Constants {
 
     // --- networking constants ---
-    public static final int PORT_TCP = 54555;
-    public static final int PORT_UDP = 54777;
+    public static final int PORT_TCP = 8080;
+    public static final int PORT_UDP = 8081;
     // this should be changed depending on where the server is hosted
-    public static final String SERVER_IP = "localhost";
+    public static final String SERVER_IP = "193.40.250.233";
 
     // --- player constants ---
     //Mängija elud = 50.

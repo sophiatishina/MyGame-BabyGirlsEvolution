@@ -24,7 +24,7 @@ WORKDIR /app
 
 COPY --from=builder /build/server/build/libs/example-game-*.jar server.jar
 
-EXPOSE 54555/tcp
-EXPOSE 54777/udp
+EXPOSE 8080/tcp
+EXPOSE 8081/udp
 
 ENTRYPOINT ["java", "-jar", "server.jar"]

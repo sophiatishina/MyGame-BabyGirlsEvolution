@@ -3,10 +3,10 @@ package constant;
 public class Constants {
 
     // --- networking constants ---
-    public static final int PORT_TCP = 54555;
-    public static final int PORT_UDP = 54777;
+    public static final int PORT_TCP = 8080;
+    public static final int PORT_UDP = 8081;
     // this should be changed depending on where the server is hosted
-    public static final String SERVER_IP = "localhost";
+    public static final String SERVER_IP = "193.40.157.245";
 
     // --- player constants ---
     //Mängija elud = 50.
@@ -24,7 +24,7 @@ public class Constants {
 
     // --- game constants ---
     public static final int GAME_TICK_RATE = 60;
-    public static final int PLAYER_COUNT_IN_GAME = 2;
+    public static final int PLAYER_COUNT_IN_GAME = 1;
     // current values enforce the bounds at the edges of a default-size LibGDX window (defined in Lwjgl3Launcher)
     // changing these constants won't modify the size of the GameScreen
     public static final int ARENA_LOWER_BOUND_X = 0;

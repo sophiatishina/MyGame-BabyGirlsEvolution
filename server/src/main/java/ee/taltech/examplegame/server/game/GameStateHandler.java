@@ -26,24 +26,20 @@ public class GameStateHandler {
         }
     }
 
-    public GameStateMessage getGameStateMessage(List<Player> players, List<Bullet> bullets) {
-        // get the state of all players
+    public GameStateMessage getGameStateMessage(List<Player> players, List<Bullet> bullets, boolean inGarderobe) {
         var playerStates = new ArrayList<PlayerState>();
         players.forEach(player -> playerStates.add(player.getState()));
 
         var bulletStates = new ArrayList<BulletState>();
         bullets.forEach(bullet -> bulletStates.add(bullet.getState()));
 
-        // construct gameStateMessage
         var gameStateMessage = new GameStateMessage();
         gameStateMessage.setPlayerStates(playerStates);
         gameStateMessage.setBulletStates(bulletStates);
-        //Lisa gameTime serveri saadetavasse sõnumisse.
         gameStateMessage.setGameTime(Math.round(gameTime));
         gameStateMessage.setAllPlayersHaveJoined(allPlayersHaveJoined);
+        gameStateMessage.setInGarderobe(inGarderobe);
 
         return gameStateMessage;
     }
-
-
 }

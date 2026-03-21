@@ -13,13 +13,15 @@ public class Bullet {
     private final Direction direction;
     private float x;
     private float y;
-    private int shotById;
+    private final int shotById;
+    private final boolean shotByEnemy;
 
-    public Bullet(float x, float y, Direction direction, int shotByPlayerWithId) {
+    public Bullet(float x, float y, Direction direction, int shotById, boolean shotByEnemy) {
         this.x = x;
         this.y = y;
         this.direction = direction;
-        this.shotById = shotByPlayerWithId;
+        this.shotById = shotById;
+        this.shotByEnemy = shotByEnemy;
     }
 
     public void update() {

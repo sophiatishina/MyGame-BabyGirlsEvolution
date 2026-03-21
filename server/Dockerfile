@@ -10,9 +10,7 @@ COPY build.gradle settings.gradle gradle.properties ./
 
 # Copy all subprojects needed by the server
 COPY shared/ shared/
-COPY core/ core/
 COPY server/ server/
-COPY assets/ assets/
 
 # Make gradlew executable and build the server fat-JAR
 RUN chmod +x gradlew && ./gradlew :server:jar --no-daemon -q

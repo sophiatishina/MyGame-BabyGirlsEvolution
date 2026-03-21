@@ -3,6 +3,7 @@ package network;
 import com.esotericsoftware.kryo.Kryo;
 import message.dto.BulletState;
 import message.dto.Direction;
+import message.dto.EnemyState;
 import message.dto.PlayerState;
 
 import java.util.ArrayList;
@@ -20,6 +21,7 @@ public class KryoHelper {
         kryo.register(message.GameStateMessage.class);
         kryo.register(PlayerState.class);
         kryo.register(BulletState.class);
+        kryo.register(EnemyState.class);
         kryo.register(message.PlayerShootingMessage.class);
     }
 }

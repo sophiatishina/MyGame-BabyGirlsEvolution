@@ -2,6 +2,7 @@ package ee.taltech.examplegame.server.game;
 
 import com.esotericsoftware.minlog.Log;
 import ee.taltech.examplegame.server.game.object.Bullet;
+import ee.taltech.examplegame.server.game.object.Enemy;
 import ee.taltech.examplegame.server.game.object.Player;
 
 import java.awt.*;
@@ -12,6 +13,8 @@ import static constant.Constants.ARENA_LOWER_BOUND_X;
 import static constant.Constants.ARENA_LOWER_BOUND_Y;
 import static constant.Constants.ARENA_UPPER_BOUND_X;
 import static constant.Constants.ARENA_UPPER_BOUND_Y;
+import static constant.Constants.ENEMY_HEIGHT_IN_PIXELS;
+import static constant.Constants.ENEMY_WIDTH_IN_PIXELS;
 import static constant.Constants.PLAYER_HEIGHT_IN_PIXELS;
 import static constant.Constants.PLAYER_WIDTH_IN_PIXELS;
 
@@ -27,21 +30,33 @@ public class BulletCollisionHandler {
      * @param players The list of players to check for collisions.
      * @return A list of remaining bullets after handling collisions.
      */
-    public List<Bullet> handleCollisions(List<Bullet> bullets, List<Player> players) {
+    public List<Bullet> handleCollisions(List<Bullet> bullets, List<Player> players, List<Enemy> enemies, boolean inGarderobe) {
         List<Bullet> bulletsToBeRemoved = new ArrayList<>();
 
         for (Player player : players) {
             Rectangle hitBox = constructPlayerHitBox(player);
             for (Bullet bullet : bullets) {
-                // register a hit only if the bullet was shot by a different player
-                //Mängijad saavad pihta kõigi vastaste kuulidest.
-                if (bullet.getShotById() != player.getId() && hitBox.contains(bullet.getX(), bullet.getY())) {
+                if (bullet.isShotByEnemy() && hitBox.contains(bullet.getX(), bullet.getY())) {
                     player.decreaseLives();
                     bulletsToBeRemoved.add(bullet);
                     Log.info("Player with id " + player.getId() + " was hit. " + player.getLives() + " lives left.");
                 }
             }
         }
+
+        if (inGarderobe) {
+            for (Enemy enemy : enemies) {
+                Rectangle hitBox = constructEnemyHitBox(enemy);
+                for (Bullet bullet : bullets) {
+                    if (!bullet.isShotByEnemy() && hitBox.contains(bullet.getX(), bullet.getY())) {
+                        enemy.decreaseLives();
+                        bulletsToBeRemoved.add(bullet);
+                        Log.info("Enemy with id " + enemy.getId() + " was hit. " + enemy.getLives() + " lives left.");
+                    }
+                }
+            }
+        }
+
         bulletsToBeRemoved.addAll(findOutOfBoundsBullets(bullets));
         bullets.removeAll(bulletsToBeRemoved);  // remove bullets that hit a player or move out of bounds
         return bullets;
@@ -80,6 +95,15 @@ public class BulletCollisionHandler {
                 (int) PLAYER_WIDTH_IN_PIXELS,  // rectangle width
                 (int) PLAYER_HEIGHT_IN_PIXELS  // rectangle height
             );
+    }
+
+    private Rectangle constructEnemyHitBox(Enemy enemy) {
+        return new Rectangle(
+            (int) enemy.getX(),
+            (int) enemy.getY(),
+            (int) ENEMY_WIDTH_IN_PIXELS,
+            (int) ENEMY_HEIGHT_IN_PIXELS
+        );
     }
 
 }

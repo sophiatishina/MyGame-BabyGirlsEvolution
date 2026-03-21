@@ -9,6 +9,9 @@ import lombok.Setter;
 import message.dto.Direction;
 import message.dto.PlayerState;
 
+import java.awt.Rectangle;
+import java.util.List;
+
 import static constant.Constants.ARENA_LOWER_BOUND_X;
 import static constant.Constants.ARENA_LOWER_BOUND_Y;
 import static constant.Constants.ARENA_UPPER_BOUND_X;
@@ -25,6 +28,16 @@ import static constant.Constants.PLAYER_WIDTH_IN_PIXELS;
 @Getter
 @Setter
 public class Player {
+    private static final float MAP_SOURCE_WIDTH = 3840f;
+    private static final float MAP_SOURCE_HEIGHT = 2160f;
+
+    private static final List<Rectangle> SOLID_OBJECTS = List.of(
+            createScaledObstacle(0, 0, 3840, 750),
+            createScaledObstacle(0, 900, 1200, 1260),
+            createScaledObstacle(3000, 1350, 520, 650)
+
+    );
+
     private final Connection connection;
     // Keep track of listener objects for each player connection, so they can be disposed when the game ends
     private final PlayerMovementListener movementListener = new PlayerMovementListener(this);
@@ -32,7 +45,8 @@ public class Player {
 
     private final int id;
     private final GameInstance game;
-    private float x, y = 0f;
+    private float x = 1100f;
+    private float y = 250f;
     private int lives = PLAYER_LIVES_COUNT;
 
     /**
@@ -55,7 +69,12 @@ public class Player {
      * @param direction The direction in which the player moves.
      */
     public void move(Direction direction) {
-        if (direction == null) return;
+        if (direction == null) {
+            return;
+        }
+
+        float oldX = x;
+        float oldY = y;
 
         switch (direction) {
             case UP -> y += 1 * PLAYER_SPEED;
@@ -64,10 +83,45 @@ public class Player {
             case RIGHT -> x += 1 * PLAYER_SPEED;
         }
 
-        // enforce arena bounds
         x = Math.max(ARENA_LOWER_BOUND_X, Math.min(x, ARENA_UPPER_BOUND_X - PLAYER_WIDTH_IN_PIXELS));
         y = Math.max(ARENA_LOWER_BOUND_Y, Math.min(y, ARENA_UPPER_BOUND_Y - PLAYER_HEIGHT_IN_PIXELS));
 
+        if (collidesWithSolidObject(x, y)) {
+            x = oldX;
+            y = oldY;
+        }
+    }
+
+    private boolean collidesWithSolidObject(float nextX, float nextY) {
+        Rectangle playerHitBox = new Rectangle(
+                Math.round(nextX),
+                Math.round(nextY),
+                (int) PLAYER_WIDTH_IN_PIXELS,
+                (int) PLAYER_HEIGHT_IN_PIXELS
+        );
+
+        for (int i = 0; i < SOLID_OBJECTS.size(); i++) {
+            Rectangle solid = SOLID_OBJECTS.get(i);
+            if (playerHitBox.intersects(solid)) {
+                System.out.println("HIT COLLIDER #" + i + ": " + solid);
+                System.out.println("PLAYER: " + playerHitBox);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static Rectangle createScaledObstacle(float sourceX, float sourceY, float sourceWidth, float sourceHeight) {
+        float scaleX = ARENA_UPPER_BOUND_X / MAP_SOURCE_WIDTH;
+        float scaleY = ARENA_UPPER_BOUND_Y / MAP_SOURCE_HEIGHT;
+        float convertedY = MAP_SOURCE_HEIGHT - sourceY - sourceHeight;
+        return new Rectangle(
+            Math.round(sourceX * scaleX),
+            Math.round(convertedY * scaleY),
+            Math.round(sourceWidth * scaleX),
+            Math.round(sourceHeight * scaleY)
+        );
     }
 
     /**

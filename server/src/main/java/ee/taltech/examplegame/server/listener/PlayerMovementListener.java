@@ -17,8 +17,8 @@ public class PlayerMovementListener extends Listener {
     public void received(Connection connection, Object object) {
         if (object instanceof PlayerMovementMessage playerMovementMessage) {
             Log.info("Player " + connection.getID() + " moved: " + playerMovementMessage.getDirection());
-            //Mängija liikumise info uuendamine serveris.
-            player.move(playerMovementMessage.getDirection()); 
+            System.out.println("MOVE LISTENER CALLED: " + playerMovementMessage.getDirection());
+            player.move(playerMovementMessage.getDirection());
         }
 
         super.received(connection, object);

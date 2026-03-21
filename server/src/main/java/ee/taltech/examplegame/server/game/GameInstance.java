@@ -34,6 +34,8 @@ public class GameInstance extends Thread {
     private final List<Player> players = new ArrayList<>();
     private List<Bullet> bullets = new ArrayList<>();
 
+    private boolean inGarderobe = false;
+
     /**
      * Initializes the game instance.
      *
@@ -56,6 +58,14 @@ public class GameInstance extends Thread {
      */
     public boolean hasEnoughPlayers() {
         return connections.size() == PLAYER_COUNT_IN_GAME;
+    }
+
+    public boolean isInGarderobe() {
+        return inGarderobe;
+    }
+
+    public void setInGarderobe(boolean inGarderobe) {
+        this.inGarderobe = inGarderobe;
     }
 
     /**
@@ -94,6 +104,7 @@ public class GameInstance extends Thread {
         server.disposeGame();  // Sets the active game instance in main server to null
     }
 
+
     /**
      * Game loop. Updates the game state, checks for collisions, and sends updates to clients.
      * The game loop runs until the game is stopped or no players remain.
@@ -108,20 +119,15 @@ public class GameInstance extends Thread {
             bullets.forEach(Bullet::update);
             bullets = collisionHandler.handleCollisions(bullets, players);
 
-            // construct gameStateMessage
-            var gameStateMessage = gameStateHandler.getGameStateMessage(players, bullets);
-            // send the state of current game to all connected clients
+            var gameStateMessage = gameStateHandler.getGameStateMessage(players, bullets, inGarderobe);
             connections.forEach(connection -> connection.sendUDP(gameStateMessage));
 
-
-            // If any player is dead, end the game
             if (players.stream().anyMatch(x -> x.getLives() == 0)) {
-                // Use TCP to ensure that the last gameStateMessage reaches all clients
                 connections.forEach(connection -> connection.sendTCP(gameStateMessage));
                 disposeGame();
                 isGameRunning = false;
             }
-            // If no players are connected, stop the game loop
+
             if (connections.isEmpty()) {
                 Log.info("No players connected, stopping game loop.");
                 disposeGame();
@@ -129,9 +135,6 @@ public class GameInstance extends Thread {
             }
 
             try {
-                // We don't want to update the game state every millisecond, that would be
-                // too much for the server to handle. So a tick rate is used to limit the
-                // amount of updates per second.
                 Thread.sleep(Duration.ofMillis(1000 / GAME_TICK_RATE));
             } catch (InterruptedException e) {
                 Log.error("Game loop sleep interrupted", e);

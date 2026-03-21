@@ -44,6 +44,8 @@ public class Arena {
     private final float cameraLerp = 0.12f;
     private final float snapDistance = 200f;
 
+    private boolean inGarderobe = false;
+
     public Arena() {
         localPlayerId = ServerConnection.getInstance().getClient().getID();
         camera = new OrthographicCamera();
@@ -80,7 +82,7 @@ public class Arena {
             }
         });
 
-
+        this.inGarderobe = gameStateMessage.isInGarderobe();
         this.bullets = gameStateMessage.getBulletStates();
     }
 
@@ -97,8 +99,11 @@ public class Arena {
     }
 
     private void renderMap(SpriteBatch spriteBatch) {
-
-        spriteBatch.draw(taltechMapTexture, 0, 0, ARENA_UPPER_BOUND_X, ARENA_UPPER_BOUND_Y);
+        if (inGarderobe) {
+            spriteBatch.draw(Sprites.garderobeMapTexture, 0, 0, ARENA_UPPER_BOUND_X, ARENA_UPPER_BOUND_Y);
+        } else {
+            spriteBatch.draw(taltechMapTexture, 0, 0, ARENA_UPPER_BOUND_X, ARENA_UPPER_BOUND_Y);
+        }
     }
 
     private void renderPlayers(SpriteBatch spriteBatch) {

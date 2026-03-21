@@ -12,7 +12,6 @@ public class GameStateMessageListener extends Listener {
 
     private final GameStateManager gameStateManager;
 
-
     public GameStateMessageListener(GameStateManager gameStateManager) {
         this.gameStateManager = gameStateManager;
     }

@@ -10,11 +10,9 @@ import ee.taltech.examplegame.server.listener.ServerListener;
 
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ThreadLocalRandom;
 
 import static constant.Constants.*;
 
@@ -27,14 +25,7 @@ import static constant.Constants.*;
  * it ensures that the game state updates at a fixed tick rate without blocking other processes in the main server.
  */
 public class GameInstance extends Thread {
-    private static final List<float[]> GARDEROBE_SPAWN_POINTS = List.of(
-        new float[]{520f, 120f},
-        new float[]{920f, 120f},
-        new float[]{1420f, 120f},
-        new float[]{560f, 520f},
-        new float[]{1320f, 560f},
-        new float[]{1560f, 860f}
-    );
+    private static final float[] GARDEROBE_ENEMY_SPAWN_POINT = new float[]{180f, 100f};
 
     private final ServerListener server;
     private final GameStateHandler gameStateHandler = new GameStateHandler();
@@ -115,12 +106,8 @@ public class GameInstance extends Thread {
     }
 
     private void spawnGarderobeEnemies() {
-        List<float[]> shuffledSpawnPoints = new ArrayList<>(GARDEROBE_SPAWN_POINTS);
-        Collections.shuffle(shuffledSpawnPoints, ThreadLocalRandom.current());
-
-        for (int i = 0; i < Math.min(ENEMY_COUNT_IN_GARDEROBE, shuffledSpawnPoints.size()); i++) {
-            float[] spawnPoint = shuffledSpawnPoints.get(i);
-            addEnemy(spawnPoint[0], spawnPoint[1], ENEMY_LIVES_COUNT);
+        for (int i = 0; i < ENEMY_COUNT_IN_GARDEROBE; i++) {
+            addEnemy(GARDEROBE_ENEMY_SPAWN_POINT[0], GARDEROBE_ENEMY_SPAWN_POINT[1], ENEMY_LIVES_COUNT);
         }
     }
 

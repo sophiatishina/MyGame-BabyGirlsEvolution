@@ -5,6 +5,8 @@ import ee.taltech.examplegame.server.game.object.Player;
 
 import java.awt.Rectangle;
 
+import static constant.Constants.CHARACTER_HITBOX_INSET_X;
+import static constant.Constants.CHARACTER_HITBOX_INSET_Y;
 import static constant.Constants.ENEMY_WIDTH_IN_PIXELS;
 import static constant.Constants.ENEMY_HEIGHT_IN_PIXELS;
 import static constant.Constants.PLAYER_HEIGHT_IN_PIXELS;
@@ -24,11 +26,15 @@ public class HitBoxBuilder {
      * @return A Rectangle representing the enemy's hitbox.
      */
     public static Rectangle constructEnemyHitBox(Enemy enemy) {
+        return constructEnemyHitBox(enemy.getX(), enemy.getY());
+    }
+
+    public static Rectangle constructEnemyHitBox(float x, float y) {
         return new Rectangle(
-            (int) (enemy.getX()),
-            (int) (enemy.getY()),
-            (int) ENEMY_WIDTH_IN_PIXELS,
-            (int) ENEMY_HEIGHT_IN_PIXELS
+            Math.round(x + CHARACTER_HITBOX_INSET_X),
+            Math.round(y + CHARACTER_HITBOX_INSET_Y),
+            Math.round(ENEMY_WIDTH_IN_PIXELS - 2 * CHARACTER_HITBOX_INSET_X),
+            Math.round(ENEMY_HEIGHT_IN_PIXELS - 2 * CHARACTER_HITBOX_INSET_Y)
         );
     }
 
@@ -39,11 +45,15 @@ public class HitBoxBuilder {
      * @return A Rectangle representing the player's hitbox.
      */
     public static Rectangle constructPlayerHitBox(Player player) {
+        return constructPlayerHitBox(player.getX(), player.getY());
+    }
+
+    public static Rectangle constructPlayerHitBox(float x, float y) {
         return new Rectangle(
-            (int) (player.getX()),
-            (int) (player.getY()),
-            (int) PLAYER_WIDTH_IN_PIXELS,
-            (int) PLAYER_HEIGHT_IN_PIXELS
+            Math.round(x + CHARACTER_HITBOX_INSET_X),
+            Math.round(y + CHARACTER_HITBOX_INSET_Y),
+            Math.round(PLAYER_WIDTH_IN_PIXELS - 2 * CHARACTER_HITBOX_INSET_X),
+            Math.round(PLAYER_HEIGHT_IN_PIXELS - 2 * CHARACTER_HITBOX_INSET_Y)
         );
     }
 }

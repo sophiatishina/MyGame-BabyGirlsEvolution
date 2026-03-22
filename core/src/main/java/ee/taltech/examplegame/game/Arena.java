@@ -81,6 +81,7 @@ public class Arena {
 
             player.setX(playerState.getX());
             player.setY(playerState.getY());
+            player.setLives(playerState.getLives());
             player.update(Gdx.graphics.getDeltaTime());
 
 

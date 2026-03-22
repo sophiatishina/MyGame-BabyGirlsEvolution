@@ -8,8 +8,14 @@ import message.dto.EnemyState;
 
 import java.awt.Rectangle;
 
+import static constant.Constants.ARENA_LOWER_BOUND_X;
+import static constant.Constants.ARENA_LOWER_BOUND_Y;
+import static constant.Constants.ARENA_UPPER_BOUND_X;
+import static constant.Constants.ARENA_UPPER_BOUND_Y;
 import static constant.Constants.ENEMY_HEIGHT_IN_PIXELS;
+import static constant.Constants.ENEMY_FOLLOW_TOLERANCE_IN_PIXELS;
 import static constant.Constants.ENEMY_SHOOT_ALIGNMENT_THRESHOLD;
+import static constant.Constants.ENEMY_SHOOT_RANGE_IN_PIXELS;
 import static constant.Constants.ENEMY_SHOOT_TIMEOUT_IN_MILLIS;
 import static constant.Constants.ENEMY_SPEED;
 import static constant.Constants.ENEMY_WIDTH_IN_PIXELS;
@@ -48,44 +54,33 @@ public class Enemy extends Character{
     public void follow(Player player) {
         float currentX = getX();
         float currentY = getY();
-        float xDistance = Math.abs(player.getX() - currentX);
-        Direction direction;
+        float targetX = currentX;
+        float targetY = currentY;
 
-        // Move horizontally first until aligned with player (within 0.3 units), then move vertically.
-        // The threshold prevents overshooting and getting stuck. Adjust if ENEMY_SPEED changes.
-        // TODO 4.1 Muuda liikumissuunad õigeks.
-        if (xDistance > ALIGNMENT_THRESHOLD) {
-            if (player.getX() > currentX) {
-                direction = Direction.RIGHT;
-            } else {
-                direction = Direction.LEFT;
-            }
-        } else {
-            if (player.getY() > currentY) {
-                direction = Direction.UP;
-            } else {
-                direction = Direction.DOWN;
-            }
+        if (Math.abs(player.getX() - currentX) > ENEMY_FOLLOW_TOLERANCE_IN_PIXELS) {
+            targetX += player.getX() > currentX ? ENEMY_SPEED : -ENEMY_SPEED;
+        }
+        if (Math.abs(player.getY() - currentY) > ENEMY_FOLLOW_TOLERANCE_IN_PIXELS) {
+            targetY += player.getY() > currentY ? ENEMY_SPEED : -ENEMY_SPEED;
         }
 
-        float nextX = currentX;
-        float nextY = currentY;
-        switch (direction) {
-            case UP -> nextY += ENEMY_SPEED;
-            case DOWN -> nextY -= ENEMY_SPEED;
-            case LEFT -> nextX -= ENEMY_SPEED;
-            case RIGHT -> nextX += ENEMY_SPEED;
+        targetX = Math.clamp(targetX, ARENA_LOWER_BOUND_X, ARENA_UPPER_BOUND_X - ENEMY_WIDTH_IN_PIXELS);
+        targetY = Math.clamp(targetY, ARENA_LOWER_BOUND_Y, ARENA_UPPER_BOUND_Y - ENEMY_HEIGHT_IN_PIXELS);
+
+        Rectangle playerHitBox = HitBoxBuilder.constructPlayerHitBox(player);
+        if (!HitBoxBuilder.constructEnemyHitBox(targetX, targetY).intersects(playerHitBox)) {
+            setX(targetX);
+            setY(targetY);
+            return;
         }
 
-        Rectangle nextEnemyHitBox = new Rectangle(
-            Math.round(nextX),
-            Math.round(nextY),
-            (int) ENEMY_WIDTH_IN_PIXELS,
-            (int) ENEMY_HEIGHT_IN_PIXELS
-        );
+        if (!HitBoxBuilder.constructEnemyHitBox(targetX, currentY).intersects(playerHitBox)) {
+            setX(targetX);
+            return;
+        }
 
-        if (!nextEnemyHitBox.intersects(HitBoxBuilder.constructPlayerHitBox(player))) {
-            move(direction, ENEMY_SPEED);
+        if (!HitBoxBuilder.constructEnemyHitBox(currentX, targetY).intersects(playerHitBox)) {
+            setY(targetY);
         }
     }
 
@@ -94,6 +89,13 @@ public class Enemy extends Character{
         float enemyCenterY = getY() + ENEMY_HEIGHT_IN_PIXELS * 0.5f;
         float playerCenterX = player.getX() + PLAYER_WIDTH_IN_PIXELS * 0.5f;
         float playerCenterY = player.getY() + PLAYER_HEIGHT_IN_PIXELS * 0.5f;
+        float dx = enemyCenterX - playerCenterX;
+        float dy = enemyCenterY - playerCenterY;
+        float distanceToPlayer = (float) Math.sqrt(dx * dx + dy * dy);
+
+        if (distanceToPlayer > ENEMY_SHOOT_RANGE_IN_PIXELS) {
+            return false;
+        }
 
         return Math.abs(enemyCenterX - playerCenterX) <= ENEMY_SHOOT_ALIGNMENT_THRESHOLD ||
             Math.abs(enemyCenterY - playerCenterY) <= ENEMY_SHOOT_ALIGNMENT_THRESHOLD;

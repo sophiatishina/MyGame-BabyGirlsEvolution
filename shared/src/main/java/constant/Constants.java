@@ -17,15 +17,19 @@ public class Constants {
 
     // --- enemy constants ---
     public static final int ENEMY_LIVES_COUNT = 10;
-    public static final int ENEMY_COUNT_IN_GARDEROBE = 2;
-    public static final float ENEMY_SPEED = 0.75f;
+    public static final int ENEMY_COUNT_IN_GARDEROBE = 1;
+    public static final float ENEMY_SPEED = 0.55f;
     public static final float ENEMY_HEIGHT_IN_PIXELS = PLAYER_HEIGHT_IN_PIXELS;
     public static final float ENEMY_WIDTH_IN_PIXELS = PLAYER_WIDTH_IN_PIXELS;
-    public static final long ENEMY_SHOOT_TIMEOUT_IN_MILLIS = 600;
+    public static final long ENEMY_SHOOT_TIMEOUT_IN_MILLIS = 1800;
     public static final float ENEMY_SHOOT_ALIGNMENT_THRESHOLD = 50f;
+    public static final float ENEMY_SHOOT_RANGE_IN_PIXELS = 260f;
+    public static final float ENEMY_FOLLOW_TOLERANCE_IN_PIXELS = 24f;
     public static final float ENEMY_LIFEBAR_WIDTH_IN_PIXELS = ENEMY_WIDTH_IN_PIXELS;
     public static final float ENEMY_LIFEBAR_HEIGHT_IN_PIXELS = 6f;
     public static final float ENEMY_LIFEBAR_OFFSET_Y = 10f;
+    public static final float CHARACTER_HITBOX_INSET_X = 30f;
+    public static final float CHARACTER_HITBOX_INSET_Y = 20f;
     public static final float CHARACTER_HEIGHT_IN_PIXELS = ENEMY_HEIGHT_IN_PIXELS;
     public static final float CHARACTER_WIDTH_IN_PIXELS = ENEMY_WIDTH_IN_PIXELS;
     public static final long HIT_COOLDOWN = 300;

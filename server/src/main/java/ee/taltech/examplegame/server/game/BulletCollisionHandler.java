@@ -13,11 +13,6 @@ import static constant.Constants.ARENA_LOWER_BOUND_X;
 import static constant.Constants.ARENA_LOWER_BOUND_Y;
 import static constant.Constants.ARENA_UPPER_BOUND_X;
 import static constant.Constants.ARENA_UPPER_BOUND_Y;
-import static constant.Constants.ENEMY_HEIGHT_IN_PIXELS;
-import static constant.Constants.ENEMY_WIDTH_IN_PIXELS;
-import static constant.Constants.PLAYER_HEIGHT_IN_PIXELS;
-import static constant.Constants.PLAYER_WIDTH_IN_PIXELS;
-
 /**
  * Handles bullet collisions with players and arena boundaries.
  */
@@ -34,7 +29,7 @@ public class BulletCollisionHandler {
         List<Bullet> bulletsToBeRemoved = new ArrayList<>();
 
         for (Player player : players) {
-            Rectangle hitBox = constructPlayerHitBox(player);
+            Rectangle hitBox = HitBoxBuilder.constructPlayerHitBox(player);
             for (Bullet bullet : bullets) {
                 if (bullet.isShotByEnemy() && hitBox.contains(bullet.getX(), bullet.getY())) {
                     player.decreaseLives();
@@ -46,7 +41,7 @@ public class BulletCollisionHandler {
 
         if (inGarderobe) {
             for (Enemy enemy : enemies) {
-                Rectangle hitBox = constructEnemyHitBox(enemy);
+                Rectangle hitBox = HitBoxBuilder.constructEnemyHitBox(enemy);
                 for (Bullet bullet : bullets) {
                     if (!bullet.isShotByEnemy() && hitBox.contains(bullet.getX(), bullet.getY())) {
                         enemy.decreaseLives();
@@ -81,29 +76,4 @@ public class BulletCollisionHandler {
         }
         return outOfBoundsBullets;
     }
-
-    /**
-     * Constructs a rectangular hitbox for a player based on their position.
-     * A hitbox is essential for detecting collisions between players and bullets.
-     * Only bullets that visually overlap with the player's sprite register as hits.
-     */
-    private Rectangle constructPlayerHitBox(Player player) {
-        return
-            new Rectangle(
-                (int) (player.getX()),  // bottom left corner coordinates
-                (int) (player.getY()),  // bottom left corner coordinates
-                (int) PLAYER_WIDTH_IN_PIXELS,  // rectangle width
-                (int) PLAYER_HEIGHT_IN_PIXELS  // rectangle height
-            );
-    }
-
-    private Rectangle constructEnemyHitBox(Enemy enemy) {
-        return new Rectangle(
-            (int) enemy.getX(),
-            (int) enemy.getY(),
-            (int) ENEMY_WIDTH_IN_PIXELS,
-            (int) ENEMY_HEIGHT_IN_PIXELS
-        );
-    }
-
 }

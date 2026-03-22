@@ -121,12 +121,7 @@ public class Player {
             return false;
         }
 
-        Rectangle playerHitBox = new Rectangle(
-            Math.round(nextX),
-            Math.round(nextY),
-            (int) PLAYER_WIDTH_IN_PIXELS,
-            (int) PLAYER_HEIGHT_IN_PIXELS
-        );
+        Rectangle playerHitBox = HitBoxBuilder.constructPlayerHitBox(nextX, nextY);
 
         return game.getEnemies().stream()
             .filter(enemy -> enemy.getLives() > 0)

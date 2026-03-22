@@ -30,21 +30,18 @@ The game is focused on developing your character. You start as the weakest chara
 
 
 ### Technologies Used:
- 
-java 
+1. java
+2. LibGDX
+3. Kryonet
 
 ### Features:
 
-| Feature                 | Description                                |
-|-------------------------|--------------------------------------------|
-| Multiplayer support     | Several players per game                   |
-| AI enemies              | Bots attack players and you can kill them  |
-| Lobby system            | Players can join before the match starts   |
-| Players level up        | Сharacter improves and becomes stronger    |
-| In-game menu            | Pause and settings options                 |
-| Killing / Death         | A system that manages character death and enemy kills | 
-| Collisions              |  A collision system with objects, walls, and obstacles to prevent the character from moving through them | 
-
+| Feature                 | Description                                                                                             |
+|-------------------------|---------------------------------------------------------------------------------------------------------|
+| Multiplayer support     | Several players per game                                                                                |
+| AI enemies              | Bots attack players, can kill player and player can kill them                                           |
+| Killing / Death         | A system that manages character death and enemy kills                                                   | 
+| Collisions              | A collision system with objects, walls, and obstacles to prevent the character from moving through them |
 
 
 ### Authors:
@@ -52,5 +49,37 @@ java
 - Sofia Tisina
 - Anastasia Salamatova
 
+
 ### Connecting the Client to TalTech Server:
-- Steps to connect the client to the TalTech server to be able to play with others.
+The game can be run either locally or via the TalTech server. The server is containerized using Docker. A GitLab CI/CD pipeline automatically builds and deploys new versions of the server when changes are pushed to the main branch. The server runs in a Docker container and listens on ports 8080 (TCP) and 8081 (UDP).
+
+How to run the game:
+1. Run locally:
+
+   Set the server IP to localhost in Constants:
+   - SERVER_IP = "localhost";
+
+   Then run both:
+   - server module
+   - client module
+
+2. Run locally using Docker:
+
+   Install Docker on your machine (if not installed)
+
+   Make sure Docker is running
+
+   Set the server IP to localhost in Constants:
+   - SERVER_IP = "localhost"
+   
+   Open a terminal in the root folder of the project and run:
+   - docker compose up -d
+
+   After that, run the client - it will connect to the server running in Docker.
+
+3. Run via TalTech server
+
+   Set the server IP in Constants:
+   - SERVER_IP = "193.40.157.245"
+
+   Then run only the client - it will connect to the remote server.

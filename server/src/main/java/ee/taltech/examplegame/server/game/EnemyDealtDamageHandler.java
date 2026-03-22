@@ -19,15 +19,13 @@ public class EnemyDealtDamageHandler {
      * @param players The list of players in the game.
      * @param enemies The list of enemies in the game.
      */
-    public void handleEnemyDamage(List<Player> players, List<Enemy> enemies, boolean inGarderobe) {
-        if (!inGarderobe) {
-            return;
-        }
-
+    public void handleEnemyDamage(List<Player> players, List<Enemy> enemies) {
         for (Enemy enemy : enemies) {
             Rectangle enemyHitBox = HitBoxBuilder.constructEnemyHitBox(enemy);
             for (Player player : players) {
-                // TODO 5.2 Lisa vastasele collisionid mängijaga
+                if (!player.isInGarderobe()) {
+                    continue;
+                }
                 Rectangle playerHitBox = HitBoxBuilder.constructPlayerHitBox(player);
                 if (playerHitBox.intersects(enemyHitBox)) {
                     player.decreaseLives();

@@ -2,6 +2,7 @@ package ee.taltech.examplegame.util;
 
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
 public class Sprites {
     //Tegelasel ja kuulil on õige pilt.
@@ -10,6 +11,18 @@ public class Sprites {
     public static final Texture garderobeMapTexture = new Texture("sprites/Garderobe.png");
     public static final Texture bulletTexture = new Texture("sprites/bullet.png");
     public static final Texture enemyTexture = new Texture("sprites/enemy.png");
+    public static final Texture enemyRightTexture1 = new Texture("sprites/enemy_right1.png");
+    public static final Texture enemyRightTexture2 = new Texture("sprites/enemy_right2.png");
+    public static final Texture enemyLeftTexture1 = new Texture("sprites/enemy_left1.png");
+    public static final Texture enemyLeftTexture2 = new Texture("sprites/enemy_left2.png");
+    public static final Texture enemyUpTexture = new Texture("sprites/enemy_up.png");
+    public static final Texture enemyDownTexture = new Texture("sprites/enemy_down.png");
+    public static final TextureRegion enemyRightRegion1 = new TextureRegion(enemyRightTexture1);
+    public static final TextureRegion enemyRightRegion2 = new TextureRegion(enemyRightTexture2);
+    public static final TextureRegion enemyLeftRegion1 = new TextureRegion(enemyLeftTexture1);
+    public static final TextureRegion enemyLeftRegion2 = new TextureRegion(enemyLeftTexture2);
+    public static final TextureRegion enemyUpRegion = new TextureRegion(enemyUpTexture);
+    public static final TextureRegion enemyDownRegion = new TextureRegion(enemyDownTexture);
     public static final Texture uiPixelTexture = createUiPixelTexture();
 
     private static Texture createUiPixelTexture() {

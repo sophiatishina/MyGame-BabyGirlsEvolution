@@ -90,6 +90,10 @@ public class Player {
         this.lives = lives;
     }
 
+    public int getLives() {
+        return lives;
+    }
+
     public void render(SpriteBatch spriteBatch) {
         TextureRegion frame;
 

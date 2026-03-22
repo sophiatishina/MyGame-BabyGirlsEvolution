@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import ee.taltech.examplegame.game.Arena;
 import ee.taltech.examplegame.game.GameStateManager;
 import ee.taltech.examplegame.game.PlayerInputManager;
+import ee.taltech.examplegame.network.ServerConnection;
 import ee.taltech.examplegame.screen.overlay.Hud;
 import message.GameStateMessage;
 
@@ -73,6 +74,7 @@ public class GameScreen extends ScreenAdapter {
     private void handleScreenNavigation(Game game) {
         // navigate to TitleScreen
         if (Gdx.input.isKeyPressed(Input.Keys.ESCAPE)) {
+            ServerConnection.getInstance().disconnect();
             game.setScreen(new TitleScreen(game));
         }
     }

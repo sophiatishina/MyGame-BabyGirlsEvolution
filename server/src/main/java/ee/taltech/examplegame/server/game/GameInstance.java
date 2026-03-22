@@ -37,8 +37,6 @@ public class GameInstance extends Thread {
     private List<Bullet> bullets = new ArrayList<>();
     private List<Enemy> enemies = new ArrayList<>();
 
-    private boolean inGarderobe = false;
-
     /**
      * Initializes the game instance.
      *
@@ -50,9 +48,7 @@ public class GameInstance extends Thread {
         Player newPlayer = new Player(firstConnection, this);
         players.add(newPlayer);
         connections.add(firstConnection);
-        if (hasEnoughPlayers()) {
-            gameStateHandler.setAllPlayersHaveJoined(true);
-        }
+        gameStateHandler.setAllPlayersHaveJoined(true);
     }
 
     public void addBullet(Bullet bullet) {
@@ -67,15 +63,7 @@ public class GameInstance extends Thread {
      * Check if the game has the required number of players to start.
      */
     public boolean hasEnoughPlayers() {
-        return connections.size() == PLAYER_COUNT_IN_GAME;
-    }
-
-    public boolean isInGarderobe() {
-        return inGarderobe;
-    }
-
-    public void setInGarderobe(boolean inGarderobe) {
-        this.inGarderobe = inGarderobe;
+        return !connections.isEmpty();
     }
 
     /**
@@ -85,8 +73,8 @@ public class GameInstance extends Thread {
      * @param connection Connection to the client side of the player.
      */
     public void addConnection(Connection connection) {
-        if (hasEnoughPlayers()) {
-            Log.info("Cannot add connection: Required number of players already connected.");
+        if (connections.contains(connection)) {
+            Log.info("Cannot add connection: This connection is already part of the game.");
             return;
         }
 
@@ -94,11 +82,6 @@ public class GameInstance extends Thread {
         Player newPlayer = new Player(connection, this);
         players.add(newPlayer);
         connections.add(connection);
-
-        // Check if the game is ready to start
-        if (hasEnoughPlayers()) {
-            gameStateHandler.setAllPlayersHaveJoined(true);
-        }
     }
 
     private void addEnemy(float x, float y, int lives) {
@@ -112,12 +95,8 @@ public class GameInstance extends Thread {
     }
 
     private void updateEnemies() {
-        if (!inGarderobe) {
-            return;
-        }
-
         List<Player> alivePlayers = players.stream()
-            .filter(player -> player.getLives() > 0)
+            .filter(player -> player.getLives() > 0 && player.isInGarderobe())
             .toList();
 
         if (alivePlayers.isEmpty()) {
@@ -144,12 +123,14 @@ public class GameInstance extends Thread {
             enemy.getY() + ENEMY_HEIGHT_IN_PIXELS / 2,
             enemy.getShootingDirection(target),
             enemy.getId(),
+            true,
             true
         ));
     }
 
     public void removeConnection(Connection connection) {
         this.connections.remove(connection);
+        this.players.removeIf(player -> player.getConnection().equals(connection));
     }
 
     /**
@@ -181,15 +162,15 @@ public class GameInstance extends Thread {
 
             updateEnemies();
             bullets.forEach(Bullet::update);
-            bullets = collisionHandler.handleCollisions(bullets, players, enemies, inGarderobe);
+            bullets = collisionHandler.handleCollisions(bullets, players, enemies);
 
-            enemyDealtDamageHandler.handleEnemyDamage(players, enemies, inGarderobe);
+            enemyDealtDamageHandler.handleEnemyDamage(players, enemies);
             removeDeadEnemies();
 
-            var gameStateMessage = gameStateHandler.getGameStateMessage(players, bullets, enemies, inGarderobe);
+            var gameStateMessage = gameStateHandler.getGameStateMessage(players, bullets, enemies);
             connections.forEach(connection -> connection.sendUDP(gameStateMessage));
 
-            if (players.stream().anyMatch(x -> x.getLives() == 0)) {
+            if (players.stream().allMatch(x -> x.getLives() <= 0)) {
                 connections.forEach(connection -> connection.sendTCP(gameStateMessage));
                 disposeGame();
                 isGameRunning = false;

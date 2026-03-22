@@ -15,13 +15,15 @@ public class Bullet {
     private float y;
     private final int shotById;
     private final boolean shotByEnemy;
+    private final boolean inGarderobe;
 
-    public Bullet(float x, float y, Direction direction, int shotById, boolean shotByEnemy) {
+    public Bullet(float x, float y, Direction direction, int shotById, boolean shotByEnemy, boolean inGarderobe) {
         this.x = x;
         this.y = y;
         this.direction = direction;
         this.shotById = shotById;
         this.shotByEnemy = shotByEnemy;
+        this.inGarderobe = inGarderobe;
     }
 
     public void update() {
@@ -38,6 +40,7 @@ public class Bullet {
         bulletState.setX(x);
         bulletState.setY(y);
         bulletState.setDirection(direction);
+        bulletState.setInGarderobe(inGarderobe);
         return bulletState;
     }
 }

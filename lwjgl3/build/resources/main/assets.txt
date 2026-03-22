@@ -9,6 +9,7 @@ level1.tmx
 sprites/Garderobe.png
 sprites/MainMenuLogo.png
 sprites/bullet.png
+sprites/enemy.png
 sprites/koalio-single.png
 sprites/sosat.png
 sprites/taltech-map.png

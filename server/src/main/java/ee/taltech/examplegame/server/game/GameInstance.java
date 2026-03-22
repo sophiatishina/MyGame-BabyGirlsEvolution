@@ -4,6 +4,7 @@ import com.esotericsoftware.kryonet.Connection;
 import com.esotericsoftware.minlog.Log;
 
 import ee.taltech.examplegame.server.game.object.Bullet;
+import ee.taltech.examplegame.server.game.object.Enemy;
 import ee.taltech.examplegame.server.game.object.Player;
 import ee.taltech.examplegame.server.listener.ServerListener;
 
@@ -13,8 +14,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import static constant.Constants.GAME_TICK_RATE;
-import static constant.Constants.PLAYER_COUNT_IN_GAME;
+import static constant.Constants.*;
 
 /**
  * Represents the game logic and server-side management of the game instance.
@@ -25,14 +25,17 @@ import static constant.Constants.PLAYER_COUNT_IN_GAME;
  * it ensures that the game state updates at a fixed tick rate without blocking other processes in the main server.
  */
 public class GameInstance extends Thread {
+    private static final float[] GARDEROBE_ENEMY_SPAWN_POINT = new float[]{180f, 100f};
 
     private final ServerListener server;
     private final GameStateHandler gameStateHandler = new GameStateHandler();
     private final BulletCollisionHandler collisionHandler = new BulletCollisionHandler();
+    private final EnemyDealtDamageHandler enemyDealtDamageHandler = new EnemyDealtDamageHandler();
 
     private final Set<Connection> connections = new HashSet<>();  // Avoid a connection (player) joining the game twice
     private final List<Player> players = new ArrayList<>();
     private List<Bullet> bullets = new ArrayList<>();
+    private List<Enemy> enemies = new ArrayList<>();
 
     private boolean inGarderobe = false;
 
@@ -47,10 +50,17 @@ public class GameInstance extends Thread {
         Player newPlayer = new Player(firstConnection, this);
         players.add(newPlayer);
         connections.add(firstConnection);
+        if (hasEnoughPlayers()) {
+            gameStateHandler.setAllPlayersHaveJoined(true);
+        }
     }
 
     public void addBullet(Bullet bullet) {
         this.bullets.add(bullet);
+    }
+
+    public List<Enemy> getEnemies() {
+        return enemies;
     }
 
     /**
@@ -91,6 +101,53 @@ public class GameInstance extends Thread {
         }
     }
 
+    private void addEnemy(float x, float y, int lives) {
+        enemies.add(new Enemy(x, y, lives));
+    }
+
+    private void spawnGarderobeEnemies() {
+        for (int i = 0; i < ENEMY_COUNT_IN_GARDEROBE; i++) {
+            addEnemy(GARDEROBE_ENEMY_SPAWN_POINT[0], GARDEROBE_ENEMY_SPAWN_POINT[1], ENEMY_LIVES_COUNT);
+        }
+    }
+
+    private void updateEnemies() {
+        if (!inGarderobe) {
+            return;
+        }
+
+        List<Player> alivePlayers = players.stream()
+            .filter(player -> player.getLives() > 0)
+            .toList();
+
+        if (alivePlayers.isEmpty()) {
+            return;
+        }
+
+        for (Enemy enemy : enemies) {
+            if (enemy.getLives() <= 0) {
+                continue;
+            }
+
+            Player target = alivePlayers.get(0);
+            enemy.follow(target);
+
+            if (enemy.canShootAt(target) && enemy.canShootNow()) {
+                enemyShoot(enemy, target);
+            }
+        }
+    }
+
+    private void enemyShoot(Enemy enemy, Player target) {
+        bullets.add(new Bullet(
+            enemy.getX() + ENEMY_WIDTH_IN_PIXELS / 2,
+            enemy.getY() + ENEMY_HEIGHT_IN_PIXELS / 2,
+            enemy.getShootingDirection(target),
+            enemy.getId(),
+            true
+        ));
+    }
+
     public void removeConnection(Connection connection) {
         this.connections.remove(connection);
     }
@@ -104,6 +161,10 @@ public class GameInstance extends Thread {
         server.disposeGame();  // Sets the active game instance in main server to null
     }
 
+    private void removeDeadEnemies() {
+        enemies.removeIf(enemy -> enemy.getLives() <= 0);
+    }
+
 
     /**
      * Game loop. Updates the game state, checks for collisions, and sends updates to clients.
@@ -113,13 +174,19 @@ public class GameInstance extends Thread {
     public void run() {
         boolean isGameRunning = true;
 
+        spawnGarderobeEnemies();
+
         while (isGameRunning) {
             gameStateHandler.incrementGameTimeIfPlayersPresent();
 
+            updateEnemies();
             bullets.forEach(Bullet::update);
-            bullets = collisionHandler.handleCollisions(bullets, players);
+            bullets = collisionHandler.handleCollisions(bullets, players, enemies, inGarderobe);
 
-            var gameStateMessage = gameStateHandler.getGameStateMessage(players, bullets, inGarderobe);
+            enemyDealtDamageHandler.handleEnemyDamage(players, enemies, inGarderobe);
+            removeDeadEnemies();
+
+            var gameStateMessage = gameStateHandler.getGameStateMessage(players, bullets, enemies, inGarderobe);
             connections.forEach(connection -> connection.sendUDP(gameStateMessage));
 
             if (players.stream().anyMatch(x -> x.getLives() == 0)) {

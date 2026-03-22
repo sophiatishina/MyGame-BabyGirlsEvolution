@@ -60,7 +60,7 @@ public class GameScreen extends ScreenAdapter {
         arena.render(spriteBatch);  // all spriteBatch rendering should occur between .begin() and .end()
         spriteBatch.end();
 
-        hud.render(); // render the HUD last to ensure it appears on top of all other content
+        hud.render(currentGameState); // render the HUD last to ensure it appears on top of all other content
     }
 
     @Override

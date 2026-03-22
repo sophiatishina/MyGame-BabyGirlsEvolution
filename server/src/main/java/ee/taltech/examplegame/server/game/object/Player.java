@@ -2,6 +2,7 @@ package ee.taltech.examplegame.server.game.object;
 
 import com.esotericsoftware.kryonet.Connection;
 import ee.taltech.examplegame.server.game.GameInstance;
+import ee.taltech.examplegame.server.game.HitBoxBuilder;
 import ee.taltech.examplegame.server.listener.PlayerMovementListener;
 import ee.taltech.examplegame.server.listener.PlayerShootingListener;
 import lombok.Getter;
@@ -55,6 +56,7 @@ public class Player {
     private int lives = PLAYER_LIVES_COUNT;
 
     private long lastTeleportTime = 0L;
+    private long lastTimeOfReceivingDamage = 0L;
 
     public Player(Connection connection, GameInstance game) {
         this.connection = connection;
@@ -93,7 +95,7 @@ public class Player {
         }
 
         // COLLISION CHECK
-        if (collidesWithSolidObject(x, y)) {
+        if (collidesWithSolidObject(x, y) || collidesWithEnemy(x, y)) {
             x = oldX;
             y = oldY;
         }
@@ -112,6 +114,19 @@ public class Player {
                 : STREET_SOLID_OBJECTS;
 
         return solids.stream().anyMatch(playerHitBox::intersects);
+    }
+
+    private boolean collidesWithEnemy(float nextX, float nextY) {
+        if (!game.isInGarderobe()) {
+            return false;
+        }
+
+        Rectangle playerHitBox = HitBoxBuilder.constructPlayerHitBox(nextX, nextY);
+
+        return game.getEnemies().stream()
+            .filter(enemy -> enemy.getLives() > 0)
+            .map(HitBoxBuilder::constructEnemyHitBox)
+            .anyMatch(playerHitBox::intersects);
     }
 
     private boolean entersEntrance(float nextX, float nextY) {
@@ -187,12 +202,17 @@ public class Player {
                 x + PLAYER_WIDTH_IN_PIXELS / 2,
                 y + PLAYER_HEIGHT_IN_PIXELS / 2,
                 direction,
-                id
+                id,
+                false
         ));
     }
 
     public void decreaseLives() {
-        if (lives > 0) lives--;
+        long currentTime = System.currentTimeMillis();
+        if (currentTime - lastTimeOfReceivingDamage > HIT_COOLDOWN && lives > 0) {
+            lives--;
+            lastTimeOfReceivingDamage = currentTime;
+        }
     }
 
     public void dispose() {

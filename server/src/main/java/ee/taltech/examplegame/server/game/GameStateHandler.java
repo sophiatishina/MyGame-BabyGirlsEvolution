@@ -1,12 +1,14 @@
 package ee.taltech.examplegame.server.game;
 
 import ee.taltech.examplegame.server.game.object.Bullet;
+import ee.taltech.examplegame.server.game.object.Enemy;
 import ee.taltech.examplegame.server.game.object.Player;
 import lombok.Getter;
 import lombok.Setter;
 import message.GameStateMessage;
 import message.dto.BulletState;
 import message.dto.PlayerState;
+import message.dto.EnemyState;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,16 +28,20 @@ public class GameStateHandler {
         }
     }
 
-    public GameStateMessage getGameStateMessage(List<Player> players, List<Bullet> bullets, boolean inGarderobe) {
+    public GameStateMessage getGameStateMessage(List<Player> players, List<Bullet> bullets, List<Enemy> enemies, boolean inGarderobe) {
         var playerStates = new ArrayList<PlayerState>();
         players.forEach(player -> playerStates.add(player.getState()));
 
         var bulletStates = new ArrayList<BulletState>();
         bullets.forEach(bullet -> bulletStates.add(bullet.getState()));
 
+        var enemyStates = new ArrayList<EnemyState>();
+        enemies.forEach(enemy -> enemyStates.add(enemy.getState()));
+
         var gameStateMessage = new GameStateMessage();
         gameStateMessage.setPlayerStates(playerStates);
         gameStateMessage.setBulletStates(bulletStates);
+        gameStateMessage.setEnemyStates(enemyStates);
         gameStateMessage.setGameTime(Math.round(gameTime));
         gameStateMessage.setAllPlayersHaveJoined(allPlayersHaveJoined);
         gameStateMessage.setInGarderobe(inGarderobe);

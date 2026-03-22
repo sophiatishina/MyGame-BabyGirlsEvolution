@@ -6,27 +6,24 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import ee.taltech.examplegame.network.ServerConnection;
 import message.GameStateMessage;
 import message.dto.PlayerState;
 
-import java.util.List;
-
 import static constant.Constants.PLAYER_LIVES_COUNT;
-import static ee.taltech.examplegame.component.LabelComponents.createLabel;
 import static ee.taltech.examplegame.component.LabelComponents.createLabelWithBackground;
 
 public class Hud {
 
     private static final Integer TABLE_PADDING_TOP = 20;
-    public static final Integer GAME_STATUS_LABEL_PADDING_TOP = 150;
-    public static final String INITIAL_LIVES_COUNT = String.valueOf(PLAYER_LIVES_COUNT);
-
     private final Stage stage;
-    private final Integer localPLayerId;
+    private final Integer localPlayerId;
+    private final Label playerLivesLabel;
+    private final Label enemyLivesLabel;
+    private final Label statusLabel;
+
 
     /**
      * Info overlay that contains information about: player names, lives, game status, game time.
@@ -35,7 +32,7 @@ public class Hud {
      *                    bullets etc.) helps with scaling and resizing
      */
     public Hud(SpriteBatch spriteBatch) {
-        localPLayerId = ServerConnection.getInstance().getClient().getID();
+        localPlayerId = ServerConnection.getInstance().getClient().getID();
 
         Viewport viewport = new ScreenViewport(new OrthographicCamera());
 
@@ -45,6 +42,12 @@ public class Hud {
         // Create a table to display fields such as lives count
         Table table = createHudTable();
         table.setDebug(false);  // true - outline all table cells, labels with a red line (makes table non-transparent)
+        playerLivesLabel = createLabelWithBackground("Player HP: " + PLAYER_LIVES_COUNT, Color.WHITE, 24);
+        enemyLivesLabel = createLabelWithBackground("Bots left: 0", Color.WHITE, 24);
+        statusLabel = createLabelWithBackground("Kill all bots", Color.WHITE, 28);
+        table.add(playerLivesLabel).padRight(16);
+        table.add(enemyLivesLabel).padRight(16);
+        table.add(statusLabel);
         stage.addActor(table);
     }
 
@@ -64,7 +67,8 @@ public class Hud {
     /**
      * Stage, which contains all HUD content, must be re-rendered each frame, even if there are no changes.
      */
-    public void render() {
+    public void render(GameStateMessage gameStateMessage) {
+        updateLabels(gameStateMessage);
         stage.draw();
     }
 
@@ -72,5 +76,29 @@ public class Hud {
         stage.getViewport().update(width, height, true);
     }
 
+    private void updateLabels(GameStateMessage gameStateMessage) {
+        int playerLives = gameStateMessage.getPlayerStates()
+            .stream()
+            .filter(playerState -> playerState.getId() == localPlayerId)
+            .findFirst()
+            .map(PlayerState::getLives)
+            .orElse(PLAYER_LIVES_COUNT);
+
+        int enemiesLeft = gameStateMessage.getEnemyStates().size();
+
+        playerLivesLabel.setText("Player HP: " + playerLives);
+        enemyLivesLabel.setText("Bots left: " + enemiesLeft);
+        statusLabel.setText(resolveStatus(playerLives, enemiesLeft));
+    }
+
+    private String resolveStatus(int playerLives, int enemiesLeft) {
+        if (enemiesLeft <= 0) {
+            return "You win";
+        }
+        if (playerLives <= 0) {
+            return "Bot wins";
+        }
+        return "Kill all bots";
+    }
 
 }

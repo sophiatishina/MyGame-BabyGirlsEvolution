@@ -1,6 +1,7 @@
 package ee.taltech.examplegame.game;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.MathUtils;
@@ -10,6 +11,7 @@ import ee.taltech.examplegame.network.ServerConnection;
 import ee.taltech.examplegame.util.Sprites;
 import message.GameStateMessage;
 import message.dto.BulletState;
+import message.dto.EnemyState;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +22,12 @@ import static constant.Constants.BULLET_HEIGHT_IN_PIXELS;
 import static constant.Constants.BULLET_WIDTH_IN_PIXELS;
 import static constant.Constants.PLAYER_HEIGHT_IN_PIXELS;
 import static constant.Constants.PLAYER_WIDTH_IN_PIXELS;
+import static constant.Constants.ENEMY_HEIGHT_IN_PIXELS;
+import static constant.Constants.ENEMY_LIFEBAR_HEIGHT_IN_PIXELS;
+import static constant.Constants.ENEMY_LIFEBAR_OFFSET_Y;
+import static constant.Constants.ENEMY_LIFEBAR_WIDTH_IN_PIXELS;
+import static constant.Constants.ENEMY_LIVES_COUNT;
+import static constant.Constants.ENEMY_WIDTH_IN_PIXELS;
 import static ee.taltech.examplegame.util.Sprites.taltechMapTexture;
 
 
@@ -29,6 +37,7 @@ public class Arena {
 
     private final List<Player> players = new ArrayList<>();
     private List<BulletState> bullets = new ArrayList<>();
+    private List<EnemyState> enemies = new ArrayList<>();
 
 
     private final OrthographicCamera camera;
@@ -72,6 +81,7 @@ public class Arena {
 
             player.setX(playerState.getX());
             player.setY(playerState.getY());
+            player.setLives(playerState.getLives());
             player.update(Gdx.graphics.getDeltaTime());
 
 
@@ -84,6 +94,7 @@ public class Arena {
 
         this.inGarderobe = gameStateMessage.isInGarderobe();
         this.bullets = gameStateMessage.getBulletStates();
+        this.enemies = gameStateMessage.getEnemyStates();
     }
 
 
@@ -96,6 +107,7 @@ public class Arena {
         renderMap(spriteBatch);
         renderPlayers(spriteBatch);
         renderBullets(spriteBatch);
+        renderEnemies(spriteBatch);
     }
 
     private void renderMap(SpriteBatch spriteBatch) {
@@ -110,6 +122,49 @@ public class Arena {
         players.forEach(player -> player.render(spriteBatch));
     }
 
+    private void renderEnemies(SpriteBatch spriteBatch) {
+        if (!inGarderobe) {
+            return;
+        }
+
+        enemies.forEach(enemy -> {
+            spriteBatch.draw(
+                Sprites.enemyTexture,
+                enemy.getX(),
+                enemy.getY(),
+                ENEMY_WIDTH_IN_PIXELS,
+                ENEMY_HEIGHT_IN_PIXELS
+            );
+            renderEnemyLifebar(spriteBatch, enemy);
+        });
+    }
+
+    private void renderEnemyLifebar(SpriteBatch spriteBatch, EnemyState enemy) {
+        float barX = enemy.getX() - (ENEMY_LIFEBAR_WIDTH_IN_PIXELS - ENEMY_WIDTH_IN_PIXELS) * 0.5f;
+        float barY = enemy.getY() + ENEMY_HEIGHT_IN_PIXELS + ENEMY_LIFEBAR_OFFSET_Y;
+        float healthRatio = MathUtils.clamp((float) enemy.getLives() / ENEMY_LIVES_COUNT, 0f, 1f);
+
+        spriteBatch.setColor(Color.DARK_GRAY);
+        spriteBatch.draw(
+            Sprites.uiPixelTexture,
+            barX,
+            barY,
+            ENEMY_LIFEBAR_WIDTH_IN_PIXELS,
+            ENEMY_LIFEBAR_HEIGHT_IN_PIXELS
+        );
+
+        spriteBatch.setColor(Color.RED);
+        spriteBatch.draw(
+            Sprites.uiPixelTexture,
+            barX,
+            barY,
+            ENEMY_LIFEBAR_WIDTH_IN_PIXELS * healthRatio,
+            ENEMY_LIFEBAR_HEIGHT_IN_PIXELS
+        );
+
+        spriteBatch.setColor(Color.WHITE);
+    }
+
     private void renderBullets(SpriteBatch spriteBatch) {
         bullets.forEach(bullet -> {
             spriteBatch.draw(
@@ -120,6 +175,9 @@ public class Arena {
                     BULLET_HEIGHT_IN_PIXELS
             );
         });
+
+
+
     }
 
     private void updateCamera(float delta) {

@@ -72,6 +72,13 @@ public class Arena {
     }
 
     public void update(GameStateMessage gameStateMessage) {
+        Set<Integer> activePlayerIds = gameStateMessage.getPlayerStates()
+            .stream()
+            .map(playerState -> playerState.getId())
+            .collect(Collectors.toSet());
+
+        players.removeIf(player -> !activePlayerIds.contains(player.getId()));
+        playerRooms.keySet().removeIf(playerId -> !activePlayerIds.contains(playerId));
 
         gameStateMessage.getPlayerStates().forEach(playerState -> {
             var player = players

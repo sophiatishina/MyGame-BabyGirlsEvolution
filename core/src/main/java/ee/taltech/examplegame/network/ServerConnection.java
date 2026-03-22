@@ -33,10 +33,19 @@ public class ServerConnection {
     }
 
     public void connect() {
+        if (client.isConnected()) {
+            return;
+        }
         try {
             client.connect(5000, SERVER_IP, PORT_TCP, PORT_UDP);
         } catch (Exception e) {
             Gdx.app.error("ServerConnection", "Failed to connect to server", e);
+        }
+    }
+
+    public void disconnect() {
+        if (client.isConnected()) {
+            client.close();
         }
     }
 

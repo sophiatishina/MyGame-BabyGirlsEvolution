@@ -127,6 +127,7 @@ public class Enemy extends Character{
      */
     public EnemyState getState() {
         EnemyState enemyState = new EnemyState();
+        enemyState.setId(id);
         enemyState.setX(getX());
         enemyState.setY(getY());
         enemyState.setLives(getLives());

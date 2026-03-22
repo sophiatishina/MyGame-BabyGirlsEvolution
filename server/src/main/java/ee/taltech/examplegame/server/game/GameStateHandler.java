@@ -28,7 +28,7 @@ public class GameStateHandler {
         }
     }
 
-    public GameStateMessage getGameStateMessage(List<Player> players, List<Bullet> bullets, List<Enemy> enemies, boolean inGarderobe) {
+    public GameStateMessage getGameStateMessage(List<Player> players, List<Bullet> bullets, List<Enemy> enemies) {
         var playerStates = new ArrayList<PlayerState>();
         players.forEach(player -> playerStates.add(player.getState()));
 
@@ -44,7 +44,7 @@ public class GameStateHandler {
         gameStateMessage.setEnemyStates(enemyStates);
         gameStateMessage.setGameTime(Math.round(gameTime));
         gameStateMessage.setAllPlayersHaveJoined(allPlayersHaveJoined);
-        gameStateMessage.setInGarderobe(inGarderobe);
+        gameStateMessage.setInGarderobe(players.stream().anyMatch(Player::isInGarderobe));
 
         return gameStateMessage;
     }

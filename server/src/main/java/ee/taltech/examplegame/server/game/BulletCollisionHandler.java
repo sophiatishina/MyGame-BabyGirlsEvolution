@@ -25,13 +25,15 @@ public class BulletCollisionHandler {
      * @param players The list of players to check for collisions.
      * @return A list of remaining bullets after handling collisions.
      */
-    public List<Bullet> handleCollisions(List<Bullet> bullets, List<Player> players, List<Enemy> enemies, boolean inGarderobe) {
+    public List<Bullet> handleCollisions(List<Bullet> bullets, List<Player> players, List<Enemy> enemies) {
         List<Bullet> bulletsToBeRemoved = new ArrayList<>();
 
         for (Player player : players) {
             Rectangle hitBox = HitBoxBuilder.constructPlayerHitBox(player);
             for (Bullet bullet : bullets) {
-                if (bullet.isShotByEnemy() && hitBox.contains(bullet.getX(), bullet.getY())) {
+                if (bullet.isShotByEnemy()
+                    && bullet.isInGarderobe() == player.isInGarderobe()
+                    && hitBox.contains(bullet.getX(), bullet.getY())) {
                     player.decreaseLives();
                     bulletsToBeRemoved.add(bullet);
                     Log.info("Player with id " + player.getId() + " was hit. " + player.getLives() + " lives left.");
@@ -39,15 +41,15 @@ public class BulletCollisionHandler {
             }
         }
 
-        if (inGarderobe) {
-            for (Enemy enemy : enemies) {
-                Rectangle hitBox = HitBoxBuilder.constructEnemyHitBox(enemy);
-                for (Bullet bullet : bullets) {
-                    if (!bullet.isShotByEnemy() && hitBox.contains(bullet.getX(), bullet.getY())) {
-                        enemy.decreaseLives();
-                        bulletsToBeRemoved.add(bullet);
-                        Log.info("Enemy with id " + enemy.getId() + " was hit. " + enemy.getLives() + " lives left.");
-                    }
+        for (Enemy enemy : enemies) {
+            Rectangle hitBox = HitBoxBuilder.constructEnemyHitBox(enemy);
+            for (Bullet bullet : bullets) {
+                if (!bullet.isShotByEnemy()
+                    && bullet.isInGarderobe()
+                    && hitBox.contains(bullet.getX(), bullet.getY())) {
+                    enemy.decreaseLives();
+                    bulletsToBeRemoved.add(bullet);
+                    Log.info("Enemy with id " + enemy.getId() + " was hit. " + enemy.getLives() + " lives left.");
                 }
             }
         }

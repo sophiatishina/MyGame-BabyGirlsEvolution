@@ -14,7 +14,11 @@ import message.dto.BulletState;
 import message.dto.EnemyState;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static constant.Constants.ARENA_UPPER_BOUND_X;
 import static constant.Constants.ARENA_UPPER_BOUND_Y;
@@ -36,6 +40,7 @@ public class Arena {
     private static final float CAMERA_VIEW_HEIGHT = 720f;
 
     private final List<Player> players = new ArrayList<>();
+    private final Map<Integer, EnemySprite> enemySprites = new HashMap<>();
     private List<BulletState> bullets = new ArrayList<>();
     private List<EnemyState> enemies = new ArrayList<>();
 
@@ -45,6 +50,7 @@ public class Arena {
 
 
     private final int localPlayerId;
+    private final Map<Integer, Boolean> playerRooms = new HashMap<>();
 
     private float localPlayerX = 0f;
     private float localPlayerY = 0f;
@@ -78,7 +84,7 @@ public class Arena {
                         return newPlayer;
                     });
 
-
+            playerRooms.put(playerState.getId(), playerState.isInGarderobe());
             player.setX(playerState.getX());
             player.setY(playerState.getY());
             player.setLives(playerState.getLives());
@@ -89,12 +95,13 @@ public class Arena {
                 localPlayerX = playerState.getX() + PLAYER_WIDTH_IN_PIXELS * 0.5f;
                 localPlayerY = playerState.getY() + PLAYER_HEIGHT_IN_PIXELS * 0.5f;
                 localPlayerCoordsInitialized = true;
+                inGarderobe = playerState.isInGarderobe();
             }
         });
 
-        this.inGarderobe = gameStateMessage.isInGarderobe();
         this.bullets = gameStateMessage.getBulletStates();
         this.enemies = gameStateMessage.getEnemyStates();
+        syncEnemySprites(Gdx.graphics.getDeltaTime());
     }
 
 
@@ -119,7 +126,10 @@ public class Arena {
     }
 
     private void renderPlayers(SpriteBatch spriteBatch) {
-        players.forEach(player -> player.render(spriteBatch));
+        players.stream()
+            .filter(player -> player.getLives() > 0)
+            .filter(player -> playerRooms.getOrDefault(player.getId(), false) == inGarderobe)
+            .forEach(player -> player.render(spriteBatch));
     }
 
     private void renderEnemies(SpriteBatch spriteBatch) {
@@ -128,21 +138,16 @@ public class Arena {
         }
 
         enemies.forEach(enemy -> {
-            spriteBatch.draw(
-                Sprites.enemyTexture,
-                enemy.getX(),
-                enemy.getY(),
-                ENEMY_WIDTH_IN_PIXELS,
-                ENEMY_HEIGHT_IN_PIXELS
-            );
-            renderEnemyLifebar(spriteBatch, enemy);
+            EnemySprite enemySprite = enemySprites.computeIfAbsent(enemy.getId(), ignored -> new EnemySprite());
+            enemySprite.render(spriteBatch);
+            renderEnemyLifebar(spriteBatch, enemySprite, enemy.getLives());
         });
     }
 
-    private void renderEnemyLifebar(SpriteBatch spriteBatch, EnemyState enemy) {
-        float barX = enemy.getX() - (ENEMY_LIFEBAR_WIDTH_IN_PIXELS - ENEMY_WIDTH_IN_PIXELS) * 0.5f;
-        float barY = enemy.getY() + ENEMY_HEIGHT_IN_PIXELS + ENEMY_LIFEBAR_OFFSET_Y;
-        float healthRatio = MathUtils.clamp((float) enemy.getLives() / ENEMY_LIVES_COUNT, 0f, 1f);
+    private void renderEnemyLifebar(SpriteBatch spriteBatch, EnemySprite enemySprite, int lives) {
+        float barX = enemySprite.getX() - (ENEMY_LIFEBAR_WIDTH_IN_PIXELS - ENEMY_WIDTH_IN_PIXELS) * 0.5f;
+        float barY = enemySprite.getY() + ENEMY_HEIGHT_IN_PIXELS + ENEMY_LIFEBAR_OFFSET_Y;
+        float healthRatio = MathUtils.clamp((float) lives / ENEMY_LIVES_COUNT, 0f, 1f);
 
         spriteBatch.setColor(Color.DARK_GRAY);
         spriteBatch.draw(
@@ -165,8 +170,22 @@ public class Arena {
         spriteBatch.setColor(Color.WHITE);
     }
 
+    private void syncEnemySprites(float delta) {
+        Set<Integer> activeEnemyIds = enemies.stream()
+            .map(EnemyState::getId)
+            .collect(Collectors.toSet());
+        enemySprites.keySet().removeIf(enemyId -> !activeEnemyIds.contains(enemyId));
+
+        enemies.forEach(enemy ->
+            enemySprites.computeIfAbsent(enemy.getId(), ignored -> new EnemySprite()).update(enemy, delta)
+        );
+    }
+
     private void renderBullets(SpriteBatch spriteBatch) {
         bullets.forEach(bullet -> {
+            if (bullet.isInGarderobe() != inGarderobe) {
+                return;
+            }
             spriteBatch.draw(
                     Sprites.bulletTexture,
                     bullet.getX(),

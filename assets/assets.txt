@@ -10,8 +10,13 @@ sprites/Garderobe.png
 sprites/MainMenuLogo.png
 sprites/bullet.png
 sprites/enemy.png
+sprites/enemy_down.png
+sprites/enemy_left1.png
+sprites/enemy_left2.png
+sprites/enemy_right1.png
+sprites/enemy_right2.png
+sprites/enemy_up.png
 sprites/koalio-single.png
-sprites/sosat.png
 sprites/taltech-map.png
 sprites/walkl.png
 sprites/walkl1.png

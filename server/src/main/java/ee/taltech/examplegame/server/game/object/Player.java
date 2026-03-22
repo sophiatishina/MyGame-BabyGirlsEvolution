@@ -43,6 +43,8 @@ public class Player {
     private static final Rectangle EXIT_TRIGGER = createScaledObstacle(0, 1800, 500, 400);
 
     private static final long TELEPORT_COOLDOWN_MS = 750L;
+    private static final float TELEPORT_SEARCH_STEP = 40f;
+    private static final int TELEPORT_SEARCH_RADIUS = 8;
 
     private final Connection connection;
     private final PlayerMovementListener movementListener = new PlayerMovementListener(this);
@@ -54,6 +56,7 @@ public class Player {
     private float x = 1100f;
     private float y = 250f;
     private int lives = PLAYER_LIVES_COUNT;
+    private boolean inGarderobe = false;
 
     private long lastTeleportTime = 0L;
     private long lastTimeOfReceivingDamage = 0L;
@@ -67,7 +70,7 @@ public class Player {
     }
 
     public void move(Direction direction) {
-        if (direction == null) return;
+        if (direction == null || lives <= 0) return;
 
         float oldX = x;
         float oldY = y;
@@ -83,13 +86,13 @@ public class Player {
         y = Math.max(ARENA_LOWER_BOUND_Y, Math.min(y, ARENA_UPPER_BOUND_Y - PLAYER_HEIGHT_IN_PIXELS));
 
         // ENTER GARDEROBE
-        if (!game.isInGarderobe() && entersEntrance(x, y)) {
+        if (!inGarderobe && entersEntrance(x, y)) {
             teleportToGarderobe();
             return;
         }
 
         // EXIT BACK TO STREET
-        if (game.isInGarderobe() && entersExit(x, y)) {
+        if (inGarderobe && entersExit(x, y)) {
             teleportToStreet();
             return;
         }
@@ -109,7 +112,7 @@ public class Player {
                 (int) PLAYER_HEIGHT_IN_PIXELS
         );
 
-        List<Rectangle> solids = game.isInGarderobe()
+        List<Rectangle> solids = inGarderobe
                 ? GARDEROBE_SOLID_OBJECTS
                 : STREET_SOLID_OBJECTS;
 
@@ -117,7 +120,7 @@ public class Player {
     }
 
     private boolean collidesWithEnemy(float nextX, float nextY) {
-        if (!game.isInGarderobe()) {
+        if (!inGarderobe) {
             return false;
         }
 
@@ -157,22 +160,55 @@ public class Player {
 
     private void teleportToGarderobe() {
         lastTeleportTime = System.currentTimeMillis();
-        game.setInGarderobe(true);
+        inGarderobe = true;
 
-        x = 500f;
-        y = 100f;
+        float[] safePosition = findSafeTeleportPosition(500f, 100f);
+        x = safePosition[0];
+        y = safePosition[1];
 
         System.out.println("Entered Garderobe");
     }
 
     private void teleportToStreet() {
         lastTeleportTime = System.currentTimeMillis();
-        game.setInGarderobe(false);
+        inGarderobe = false;
 
-        x = 1100f;
-        y = 250f;
+        float[] safePosition = findSafeTeleportPosition(1100f, 250f);
+        x = safePosition[0];
+        y = safePosition[1];
 
         System.out.println("Returned to Street");
+    }
+
+    private float[] findSafeTeleportPosition(float preferredX, float preferredY) {
+        float clampedPreferredX = Math.max(ARENA_LOWER_BOUND_X, Math.min(preferredX, ARENA_UPPER_BOUND_X - PLAYER_WIDTH_IN_PIXELS));
+        float clampedPreferredY = Math.max(ARENA_LOWER_BOUND_Y, Math.min(preferredY, ARENA_UPPER_BOUND_Y - PLAYER_HEIGHT_IN_PIXELS));
+
+        if (isSafePosition(clampedPreferredX, clampedPreferredY)) {
+            return new float[]{clampedPreferredX, clampedPreferredY};
+        }
+
+        for (int radius = 1; radius <= TELEPORT_SEARCH_RADIUS; radius++) {
+            for (int offsetX = -radius; offsetX <= radius; offsetX++) {
+                for (int offsetY = -radius; offsetY <= radius; offsetY++) {
+                    float candidateX = clampedPreferredX + offsetX * TELEPORT_SEARCH_STEP;
+                    float candidateY = clampedPreferredY + offsetY * TELEPORT_SEARCH_STEP;
+
+                    candidateX = Math.max(ARENA_LOWER_BOUND_X, Math.min(candidateX, ARENA_UPPER_BOUND_X - PLAYER_WIDTH_IN_PIXELS));
+                    candidateY = Math.max(ARENA_LOWER_BOUND_Y, Math.min(candidateY, ARENA_UPPER_BOUND_Y - PLAYER_HEIGHT_IN_PIXELS));
+
+                    if (isSafePosition(candidateX, candidateY)) {
+                        return new float[]{candidateX, candidateY};
+                    }
+                }
+            }
+        }
+
+        return new float[]{clampedPreferredX, clampedPreferredY};
+    }
+
+    private boolean isSafePosition(float nextX, float nextY) {
+        return !collidesWithSolidObject(nextX, nextY) && !collidesWithEnemy(nextX, nextY);
     }
 
     private static Rectangle createScaledObstacle(float x, float y, float w, float h) {
@@ -194,16 +230,21 @@ public class Player {
         state.setX(x);
         state.setY(y);
         state.setLives(lives);
+        state.setInGarderobe(inGarderobe);
         return state;
     }
 
     public void shoot(Direction direction) {
+        if (lives <= 0) {
+            return;
+        }
         game.addBullet(new Bullet(
                 x + PLAYER_WIDTH_IN_PIXELS / 2,
                 y + PLAYER_HEIGHT_IN_PIXELS / 2,
                 direction,
                 id,
-                false
+                false,
+                inGarderobe
         ));
     }
 

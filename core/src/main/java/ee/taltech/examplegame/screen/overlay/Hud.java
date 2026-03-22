@@ -23,6 +23,7 @@ public class Hud {
     private final Label playerLivesLabel;
     private final Label enemyLivesLabel;
     private final Label statusLabel;
+    private final Label centerStatusLabel;
 
 
     /**
@@ -45,10 +46,17 @@ public class Hud {
         playerLivesLabel = createLabelWithBackground("Player HP: " + PLAYER_LIVES_COUNT, Color.WHITE, 24);
         enemyLivesLabel = createLabelWithBackground("Bots left: 0", Color.WHITE, 24);
         statusLabel = createLabelWithBackground("Kill all bots", Color.WHITE, 28);
+        centerStatusLabel = createLabelWithBackground("You lost", Color.WHITE, 42);
+        centerStatusLabel.setVisible(false);
         table.add(playerLivesLabel).padRight(16);
         table.add(enemyLivesLabel).padRight(16);
         table.add(statusLabel);
         stage.addActor(table);
+        Table centerTable = new Table();
+        centerTable.setFillParent(true);
+        centerTable.center();
+        centerTable.add(centerStatusLabel);
+        stage.addActor(centerTable);
     }
 
     /**
@@ -84,19 +92,30 @@ public class Hud {
             .map(PlayerState::getLives)
             .orElse(PLAYER_LIVES_COUNT);
 
-        int enemiesLeft = gameStateMessage.getEnemyStates().size();
+        boolean localPlayerInGarderobe = gameStateMessage.getPlayerStates()
+            .stream()
+            .filter(playerState -> playerState.getId() == localPlayerId)
+            .findFirst()
+            .map(PlayerState::isInGarderobe)
+            .orElse(false);
+
+        int enemiesLeft = localPlayerInGarderobe ? gameStateMessage.getEnemyStates().size() : 0;
 
         playerLivesLabel.setText("Player HP: " + playerLives);
         enemyLivesLabel.setText("Bots left: " + enemiesLeft);
-        statusLabel.setText(resolveStatus(playerLives, enemiesLeft));
+        statusLabel.setText(resolveStatus(playerLives, enemiesLeft, localPlayerInGarderobe));
+        centerStatusLabel.setVisible(playerLives <= 0);
     }
 
-    private String resolveStatus(int playerLives, int enemiesLeft) {
+    private String resolveStatus(int playerLives, int enemiesLeft, boolean localPlayerInGarderobe) {
+        if (playerLives <= 0) {
+            return "You lost";
+        }
+        if (!localPlayerInGarderobe) {
+            return "Go to Garderobe";
+        }
         if (enemiesLeft <= 0) {
             return "You win";
-        }
-        if (playerLives <= 0) {
-            return "Bot wins";
         }
         return "Kill all bots";
     }

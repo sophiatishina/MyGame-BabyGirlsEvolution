@@ -6,7 +6,7 @@ import ee.taltech.examplegame.Main;
 
 /**
  * Launches the desktop application.
- * Previously named DesktopLauncher, but renamed to Lwjgl3Launcher due to some unknown reason.
+ * Previously named DesktopLauncher, but reвnamed to Lwjgl3Launcher due to some unknown reason.
  * (Light-Weight-Java-Game-Library-3)
  */
 public class Lwjgl3Launcher {

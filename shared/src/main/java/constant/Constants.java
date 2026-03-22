@@ -6,19 +6,20 @@ public class Constants {
     public static final int PORT_TCP = 8080;
     public static final int PORT_UDP = 8081;
     // this should be changed depending on where the server is hosted
-    public static final String SERVER_IP = "193.40.157.245";
+    public static final String SERVER_IP = "localhost";
 
     // --- player constants ---
-    //Mängija elud = 50.
     public static final float PLAYER_SPEED = 2.0f;
     public static final int PLAYER_LIVES_COUNT = 50;
     public static final float PLAYER_HEIGHT_IN_PIXELS = 200;
     public static final float PLAYER_WIDTH_IN_PIXELS = 200;
 
+    // --- character constants ---
+
     // --- enemy constants ---
     public static final int ENEMY_LIVES_COUNT = 10;
     public static final int ENEMY_COUNT_IN_GARDEROBE = 1;
-    public static final float ENEMY_SPEED = 0.55f;
+    public static final float ENEMY_SPEED = 0.50f;
     public static final float ENEMY_HEIGHT_IN_PIXELS = PLAYER_HEIGHT_IN_PIXELS;
     public static final float ENEMY_WIDTH_IN_PIXELS = PLAYER_WIDTH_IN_PIXELS;
     public static final long ENEMY_SHOOT_TIMEOUT_IN_MILLIS = 1800;
@@ -28,8 +29,8 @@ public class Constants {
     public static final float ENEMY_LIFEBAR_WIDTH_IN_PIXELS = ENEMY_WIDTH_IN_PIXELS;
     public static final float ENEMY_LIFEBAR_HEIGHT_IN_PIXELS = 6f;
     public static final float ENEMY_LIFEBAR_OFFSET_Y = 10f;
-    public static final float CHARACTER_HITBOX_INSET_X = 30f;
-    public static final float CHARACTER_HITBOX_INSET_Y = 20f;
+    public static final float CHARACTER_HITBOX_INSET_X = 0f;
+    public static final float CHARACTER_HITBOX_INSET_Y = 0f;
     public static final float CHARACTER_HEIGHT_IN_PIXELS = ENEMY_HEIGHT_IN_PIXELS;
     public static final float CHARACTER_WIDTH_IN_PIXELS = ENEMY_WIDTH_IN_PIXELS;
     public static final long HIT_COOLDOWN = 300;

@@ -7,6 +7,8 @@ import java.awt.Rectangle;
 
 import static constant.Constants.CHARACTER_HITBOX_INSET_X;
 import static constant.Constants.CHARACTER_HITBOX_INSET_Y;
+import static constant.Constants.ENEMY_HITBOX_INSET_X;
+import static constant.Constants.ENEMY_HITBOX_INSET_Y;
 import static constant.Constants.ENEMY_WIDTH_IN_PIXELS;
 import static constant.Constants.ENEMY_HEIGHT_IN_PIXELS;
 import static constant.Constants.PLAYER_HEIGHT_IN_PIXELS;
@@ -31,10 +33,10 @@ public class HitBoxBuilder {
 
     public static Rectangle constructEnemyHitBox(float x, float y) {
         return new Rectangle(
-            Math.round(x + CHARACTER_HITBOX_INSET_X),
-            Math.round(y + CHARACTER_HITBOX_INSET_Y),
-            Math.round(ENEMY_WIDTH_IN_PIXELS - 2 * CHARACTER_HITBOX_INSET_X),
-            Math.round(ENEMY_HEIGHT_IN_PIXELS - 2 * CHARACTER_HITBOX_INSET_Y)
+            Math.round(x + ENEMY_HITBOX_INSET_X),
+            Math.round(y + ENEMY_HITBOX_INSET_Y),
+            Math.round(ENEMY_WIDTH_IN_PIXELS - 2 * ENEMY_HITBOX_INSET_X),
+            Math.round(ENEMY_HEIGHT_IN_PIXELS - 2 * ENEMY_HITBOX_INSET_Y)
         );
     }
 

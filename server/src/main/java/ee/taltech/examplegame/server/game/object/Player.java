@@ -30,12 +30,16 @@ public class Player {
 
     // GARDEROBE COLLISIONS
     private static final List<Rectangle> GARDEROBE_SOLID_OBJECTS = List.of(
-            createScaledObstacle(0, 0, 3840, 420),
-            createScaledObstacle(0, 0, 420, 2160),
-            createScaledObstacle(520, 420, 1600, 240),
-            createScaledObstacle(750, 820, 1650, 260),
-            createScaledObstacle(3500, 0, 1040, 820),
-            createScaledObstacle(3500, 820, 640, 760)
+            // top wall
+            createScaledObstacle(0, 0, 3840, 500),
+            // left wall
+            createScaledObstacle(0, 150, 120, 2010),
+            // right wall below the club door opening
+            createScaledObstacle(3750, 0, 120, 1210),
+            // bottom-left cabinet/machine
+            createScaledObstacle(120, 1740, 240, 240),
+            // central table
+            createScaledObstacle(1000, 900, 1300, 100)
     );
 
     // DOORS

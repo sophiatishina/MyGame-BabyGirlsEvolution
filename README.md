@@ -7,7 +7,8 @@ The game is focused on developing your character. You start as the weakest chara
 ### Keybinds:
 
 - W, A, S, D - moving
-- ↑ ↓ ← → — shooting
+- Mouse cursor - aiming
+- Left mouse button - shooting
 
 ### How to Play:
 1. Start the game and join the lobby.
@@ -40,7 +41,7 @@ The game is focused on developing your character. You start as the weakest chara
 |-------------------------|---------------------------------------------------------------------------------------------------------|
 | Multiplayer support     | Several players per game                                                                                |
 | AI enemies              | Bots attack players, can kill player and player can kill them                                           |
-| Killing / Death         | A system that manages character death and enemy kills                                                   | 
+| Killing / Death         | A system that manages character death and enemy kills                                                   |
 | Collisions              | A collision system with objects, walls, and obstacles to prevent the character from moving through them |
 
 
@@ -71,7 +72,7 @@ How to run the game:
 
    Set the server IP to localhost in Constants:
    - SERVER_IP = "localhost"
-   
+
    Open a terminal in the root folder of the project and run:
    - docker compose up -d
 

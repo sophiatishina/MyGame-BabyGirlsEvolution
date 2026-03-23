@@ -22,7 +22,8 @@ public class PlayerShootingListener extends Listener {
     @Override
     public void received(Connection connection, Object object) {
         if (object instanceof PlayerShootingMessage playerShootingMessage) {
-            Log.info("Player " + connection.getID() + " shot in direction: " + playerShootingMessage.getDirection());
+            Log.info("Player " + connection.getID() + " shot at: "
+                + playerShootingMessage.getTargetX() + ", " + playerShootingMessage.getTargetY());
 
             // Preventing player from shooting too often
             if (LocalTime.now().isAfter(date.plus(Duration.ofMillis(BULLET_TIMEOUT_IN_MILLIS)))) {
@@ -31,7 +32,7 @@ public class PlayerShootingListener extends Listener {
                 return;
             }
 
-            player.shoot(playerShootingMessage.getDirection());
+            player.shoot(playerShootingMessage.getTargetX(), playerShootingMessage.getTargetY());
         }
 
         super.received(connection, object);

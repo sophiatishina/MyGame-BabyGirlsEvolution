@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.StretchViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import ee.taltech.examplegame.network.ServerConnection;
@@ -24,30 +25,29 @@ import static constant.Constants.ARENA_UPPER_BOUND_X;
 import static constant.Constants.ARENA_UPPER_BOUND_Y;
 import static constant.Constants.BULLET_HEIGHT_IN_PIXELS;
 import static constant.Constants.BULLET_WIDTH_IN_PIXELS;
-import static constant.Constants.PLAYER_HEIGHT_IN_PIXELS;
-import static constant.Constants.PLAYER_WIDTH_IN_PIXELS;
 import static constant.Constants.ENEMY_HEIGHT_IN_PIXELS;
 import static constant.Constants.ENEMY_LIFEBAR_HEIGHT_IN_PIXELS;
 import static constant.Constants.ENEMY_LIFEBAR_OFFSET_Y;
 import static constant.Constants.ENEMY_LIFEBAR_WIDTH_IN_PIXELS;
 import static constant.Constants.ENEMY_LIVES_COUNT;
 import static constant.Constants.ENEMY_WIDTH_IN_PIXELS;
+import static constant.Constants.PLAYER_HEIGHT_IN_PIXELS;
+import static constant.Constants.PLAYER_WIDTH_IN_PIXELS;
 import static ee.taltech.examplegame.util.Sprites.taltechMapTexture;
-
 
 public class Arena {
     private static final float CAMERA_VIEW_WIDTH = 1280f;
     private static final float CAMERA_VIEW_HEIGHT = 720f;
+    private static final float CROSSHAIR_SIZE = 16f;
+    private static final float CROSSHAIR_THICKNESS = 2f;
 
     private final List<Player> players = new ArrayList<>();
     private final Map<Integer, EnemySprite> enemySprites = new HashMap<>();
     private List<BulletState> bullets = new ArrayList<>();
     private List<EnemyState> enemies = new ArrayList<>();
 
-
     private final OrthographicCamera camera;
     private final Viewport viewport;
-
 
     private final int localPlayerId;
     private final Map<Integer, Boolean> playerRooms = new HashMap<>();
@@ -82,21 +82,20 @@ public class Arena {
 
         gameStateMessage.getPlayerStates().forEach(playerState -> {
             var player = players
-                    .stream()
-                    .filter(p -> p.getId() == playerState.getId())
-                    .findFirst()
-                    .orElseGet(() -> {
-                        var newPlayer = new Player(playerState.getId());
-                        players.add(newPlayer);
-                        return newPlayer;
-                    });
+                .stream()
+                .filter(p -> p.getId() == playerState.getId())
+                .findFirst()
+                .orElseGet(() -> {
+                    var newPlayer = new Player(playerState.getId());
+                    players.add(newPlayer);
+                    return newPlayer;
+                });
 
             playerRooms.put(playerState.getId(), playerState.isInGarderobe());
             player.setX(playerState.getX());
             player.setY(playerState.getY());
             player.setLives(playerState.getLives());
             player.update(Gdx.graphics.getDeltaTime());
-
 
             if (playerState.getId() == localPlayerId) {
                 localPlayerX = playerState.getX() + PLAYER_WIDTH_IN_PIXELS * 0.5f;
@@ -111,7 +110,6 @@ public class Arena {
         syncEnemySprites(Gdx.graphics.getDeltaTime());
     }
 
-
     public void render(SpriteBatch spriteBatch) {
         viewport.apply();
         updateCamera(Gdx.graphics.getDeltaTime());
@@ -122,6 +120,7 @@ public class Arena {
         renderPlayers(spriteBatch);
         renderBullets(spriteBatch);
         renderEnemies(spriteBatch);
+        renderCrosshair(spriteBatch);
     }
 
     private void renderMap(SpriteBatch spriteBatch) {
@@ -165,7 +164,7 @@ public class Arena {
             ENEMY_LIFEBAR_HEIGHT_IN_PIXELS
         );
 
-        spriteBatch.setColor(Color.RED);
+        spriteBatch.setColor(Color.GREEN);
         spriteBatch.draw(
             Sprites.uiPixelTexture,
             barX,
@@ -194,20 +193,42 @@ public class Arena {
                 return;
             }
             spriteBatch.draw(
-                    Sprites.bulletTexture,
-                    bullet.getX(),
-                    bullet.getY(),
-                    BULLET_WIDTH_IN_PIXELS,
-                    BULLET_HEIGHT_IN_PIXELS
+                Sprites.bulletTexture,
+                bullet.getX(),
+                bullet.getY(),
+                BULLET_WIDTH_IN_PIXELS,
+                BULLET_HEIGHT_IN_PIXELS
             );
         });
+    }
 
+    private void renderCrosshair(SpriteBatch spriteBatch) {
+        Vector2 mouseWorldPosition = getMouseWorldPosition();
+        float centerX = mouseWorldPosition.x;
+        float centerY = mouseWorldPosition.y;
 
-
+        spriteBatch.setColor(Color.GREEN);
+        spriteBatch.draw(
+            Sprites.uiPixelTexture,
+            centerX - CROSSHAIR_SIZE * 0.5f,
+            centerY - CROSSHAIR_THICKNESS * 0.5f,
+            CROSSHAIR_SIZE,
+            CROSSHAIR_THICKNESS
+        );
+        spriteBatch.draw(
+            Sprites.uiPixelTexture,
+            centerX - CROSSHAIR_THICKNESS * 0.5f,
+            centerY - CROSSHAIR_SIZE * 0.5f,
+            CROSSHAIR_THICKNESS,
+            CROSSHAIR_SIZE
+        );
+        spriteBatch.setColor(Color.WHITE);
     }
 
     private void updateCamera(float delta) {
-        if (!localPlayerCoordsInitialized) return;
+        if (!localPlayerCoordsInitialized) {
+            return;
+        }
 
         float targetX = localPlayerX;
         float targetY = localPlayerY;
@@ -228,7 +249,6 @@ public class Arena {
         camera.update();
     }
 
-
     private void clampCameraToBounds() {
         float halfW = viewport.getWorldWidth() * 0.5f;
         float halfH = viewport.getWorldHeight() * 0.5f;
@@ -246,5 +266,11 @@ public class Arena {
 
     public void resize(int width, int height) {
         viewport.update(width, height, false);
+    }
+
+    public Vector2 getMouseWorldPosition() {
+        viewport.apply();
+        updateCamera(Gdx.graphics.getDeltaTime());
+        return viewport.unproject(new Vector2(Gdx.input.getX(), Gdx.input.getY()));
     }
 }

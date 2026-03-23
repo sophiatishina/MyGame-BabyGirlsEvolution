@@ -49,12 +49,11 @@ public class GameScreen extends ScreenAdapter {
         Gdx.gl.glClearColor(192 / 255f, 192 / 255f, 192 / 255f, 1); // to get that win 95 look
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
-        playerInputManager.handleMovementInput(); // send player movement info to server
-        playerInputManager.handleShootingInput();
-        handleScreenNavigation(game); // ESC - navigate back to Title screen
-
         GameStateMessage currentGameState = gameStateManager.getLatestGameStateMessage();
         arena.update(currentGameState);  // update players' and bullets' positions
+        playerInputManager.handleMovementInput(); // send player movement info to server
+        playerInputManager.handleShootingInput(arena);
+        handleScreenNavigation(game); // ESC - navigate back to Title screen
 
         // render players and bullets onto the screen
         spriteBatch.begin();

@@ -234,14 +234,15 @@ public class Player {
         return state;
     }
 
-    public void shoot(Direction direction) {
+    public void shoot(float targetX, float targetY) {
         if (lives <= 0) {
             return;
         }
         game.addBullet(new Bullet(
                 x + PLAYER_WIDTH_IN_PIXELS / 2,
                 y + PLAYER_HEIGHT_IN_PIXELS / 2,
-                direction,
+                targetX,
+                targetY,
                 id,
                 false,
                 inGarderobe

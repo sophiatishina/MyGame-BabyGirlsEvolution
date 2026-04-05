@@ -95,7 +95,7 @@ public class TitleScreen extends ScreenAdapter {
             public void clicked(InputEvent event, float x, float y) {
                 ServerConnection.getInstance().connect();
                 ServerConnection.getInstance().getClient().sendTCP(new GameJoinMessage());
-                game.setScreen(new GameScreen(game));
+                game.setScreen(new LobbyScreen(game));
             }
         });
 

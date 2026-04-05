@@ -2,7 +2,10 @@ button/Default .png
 button/Exit.png
 button/Start.png
 button/down.png
+button/play.png
+button/ramka.png
 button/up.png
+button/withbots.png
 fonts/PixelifySans-VariableFont_wght.ttf
 fonts/arial.ttf
 level1.tmx
@@ -16,7 +19,10 @@ sprites/enemy_left2.png
 sprites/enemy_right1.png
 sprites/enemy_right2.png
 sprites/enemy_up.png
+sprites/girl.png
 sprites/koalio-single.png
+sprites/r.png
+sprites/sexLobby.jpg
 sprites/taltech-map.png
 sprites/walkl.png
 sprites/walkl1.png

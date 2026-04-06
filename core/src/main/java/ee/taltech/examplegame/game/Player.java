@@ -1,16 +1,10 @@
 package ee.taltech.examplegame.game;
 
-import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.math.MathUtils;
-import ee.taltech.examplegame.util.Sprites;
 
-import static constant.Constants.ENEMY_LIFEBAR_HEIGHT_IN_PIXELS;
-import static constant.Constants.ENEMY_LIFEBAR_OFFSET_Y;
-import static constant.Constants.ENEMY_LIFEBAR_WIDTH_IN_PIXELS;
 import static constant.Constants.PLAYER_HEIGHT_IN_PIXELS;
 import static constant.Constants.PLAYER_LIVES_COUNT;
 import static constant.Constants.PLAYER_WIDTH_IN_PIXELS;
@@ -124,35 +118,7 @@ public class Player {
     }
 
     private void renderLifebar(SpriteBatch spriteBatch) {
-        float currentWidth = getCurrentWidth();
-        float currentHeight = getCurrentHeight();
-        float scaleFactor = currentWidth / PLAYER_WIDTH_IN_PIXELS;
-        float lifebarWidth = ENEMY_LIFEBAR_WIDTH_IN_PIXELS * scaleFactor;
-        float lifebarHeight = Math.max(3f, ENEMY_LIFEBAR_HEIGHT_IN_PIXELS * scaleFactor);
-        float lifebarOffsetY = ENEMY_LIFEBAR_OFFSET_Y * scaleFactor;
-        float barX = x - (lifebarWidth - currentWidth) * 0.5f;
-        float barY = y + currentHeight + lifebarOffsetY;
-        float healthRatio = MathUtils.clamp((float) lives / PLAYER_LIVES_COUNT, 0f, 1f);
-
-        spriteBatch.setColor(Color.DARK_GRAY);
-        spriteBatch.draw(
-            Sprites.uiPixelTexture,
-            barX,
-            barY,
-            lifebarWidth,
-            lifebarHeight
-        );
-
-        spriteBatch.setColor(Color.GREEN);
-        spriteBatch.draw(
-            Sprites.uiPixelTexture,
-            barX,
-            barY,
-            lifebarWidth * healthRatio,
-            lifebarHeight
-        );
-
-        spriteBatch.setColor(Color.WHITE);
+        UiRenderer.renderLifebar(spriteBatch, x, y, getCurrentWidth(), getCurrentHeight(), lives, PLAYER_LIVES_COUNT);
     }
 
     private float getCurrentWidth() {

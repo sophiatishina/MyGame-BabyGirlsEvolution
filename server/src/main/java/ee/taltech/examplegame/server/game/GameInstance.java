@@ -10,6 +10,7 @@ import ee.taltech.examplegame.server.listener.ServerListener;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -26,6 +27,11 @@ import static constant.Constants.*;
  */
 public class GameInstance extends Thread {
     private static final float[] GARDEROBE_ENEMY_SPAWN_POINT = new float[]{180f, 100f};
+    private static final float[][] MAIN_HALL_ENEMY_SPAWN_POINTS = new float[][]{
+        {860f, 600f},
+        {1180f, 760f},
+        {1480f, 640f}
+    };
 
     private final ServerListener server;
     private final GameStateHandler gameStateHandler = new GameStateHandler();
@@ -34,8 +40,10 @@ public class GameInstance extends Thread {
 
     private final Set<Connection> connections = new HashSet<>();  // Avoid a connection (player) joining the game twice
     private final List<Player> players = new ArrayList<>();
+    private final List<Long> pendingEnemyRespawns = new ArrayList<>();
     private List<Bullet> bullets = new ArrayList<>();
     private List<Enemy> enemies = new ArrayList<>();
+    private int nextMainHallSpawnIndex = 0;
 
     /**
      * Initializes the game instance.
@@ -84,31 +92,43 @@ public class GameInstance extends Thread {
         connections.add(connection);
     }
 
-    private void addEnemy(float x, float y, int lives) {
-        enemies.add(new Enemy(x, y, lives));
+    private void addEnemy(float x, float y, int lives, int roomId) {
+        enemies.add(new Enemy(x, y, lives, roomId));
     }
 
-    private void spawnGarderobeEnemies() {
-        for (int i = 0; i < ENEMY_COUNT_IN_GARDEROBE; i++) {
-            addEnemy(GARDEROBE_ENEMY_SPAWN_POINT[0], GARDEROBE_ENEMY_SPAWN_POINT[1], ENEMY_LIVES_COUNT);
+    private void spawnInitialMainHallEnemies() {
+        for (int i = 0; i < ENEMY_COUNT_IN_MAIN_HALL; i++) {
+            spawnMainHallEnemy();
         }
+    }
+
+    private void spawnInitialGarderobeEnemies() {
+        for (int i = 0; i < ENEMY_COUNT_IN_GARDEROBE; i++) {
+            addEnemy(GARDEROBE_ENEMY_SPAWN_POINT[0], GARDEROBE_ENEMY_SPAWN_POINT[1], ENEMY_LIVES_COUNT, ROOM_GARDEROBE);
+        }
+    }
+
+    private void spawnMainHallEnemy() {
+        float[] spawnPoint = MAIN_HALL_ENEMY_SPAWN_POINTS[nextMainHallSpawnIndex % MAIN_HALL_ENEMY_SPAWN_POINTS.length];
+        nextMainHallSpawnIndex++;
+        addEnemy(spawnPoint[0], spawnPoint[1], ENEMY_LIVES_COUNT, ROOM_MAIN_HALL);
     }
 
     private void updateEnemies() {
-        List<Player> alivePlayers = players.stream()
-            .filter(player -> player.getLives() > 0 && player.getRoomId() == ROOM_GARDEROBE)
-            .toList();
-
-        if (alivePlayers.isEmpty()) {
-            return;
-        }
-
         for (Enemy enemy : enemies) {
             if (enemy.getLives() <= 0) {
                 continue;
             }
 
-            Player target = alivePlayers.get(0);
+            List<Player> alivePlayersInRoom = players.stream()
+                .filter(player -> player.getLives() > 0 && player.getRoomId() == enemy.getRoomId())
+                .toList();
+
+            if (alivePlayersInRoom.isEmpty()) {
+                continue;
+            }
+
+            Player target = alivePlayersInRoom.get(0);
             enemy.follow(target);
 
             if (enemy.canShootAt(target) && enemy.canShootNow()) {
@@ -119,12 +139,12 @@ public class GameInstance extends Thread {
 
     private void enemyShoot(Enemy enemy, Player target) {
         bullets.add(new Bullet(
-            enemy.getX() + ENEMY_WIDTH_IN_PIXELS / 2,
-            enemy.getY() + ENEMY_HEIGHT_IN_PIXELS / 2,
+            enemy.getX() + enemy.getCurrentWidth() / 2,
+            enemy.getY() + enemy.getCurrentHeight() / 2,
             enemy.getShootingDirection(target),
             enemy.getId(),
             true,
-            ROOM_GARDEROBE
+            enemy.getRoomId()
         ));
     }
 
@@ -143,7 +163,33 @@ public class GameInstance extends Thread {
     }
 
     private void removeDeadEnemies() {
+        long now = System.currentTimeMillis();
+        List<Enemy> deadEnemies = enemies.stream()
+            .filter(enemy -> enemy.getLives() <= 0)
+            .toList();
+
+        deadEnemies.stream()
+            .filter(enemy -> enemy.getRoomId() == ROOM_MAIN_HALL)
+            .forEach(enemy -> pendingEnemyRespawns.add(now + ENEMY_RESPAWN_TIMEOUT_IN_MILLIS));
+
         enemies.removeIf(enemy -> enemy.getLives() <= 0);
+    }
+
+    private void respawnMainHallEnemies() {
+        long now = System.currentTimeMillis();
+        long activeMainHallEnemies = enemies.stream()
+            .filter(enemy -> enemy.getLives() > 0)
+            .filter(enemy -> enemy.getRoomId() == ROOM_MAIN_HALL)
+            .count();
+
+        pendingEnemyRespawns.sort(Comparator.naturalOrder());
+        while (!pendingEnemyRespawns.isEmpty()
+            && pendingEnemyRespawns.get(0) <= now
+            && activeMainHallEnemies < ENEMY_COUNT_IN_MAIN_HALL) {
+            pendingEnemyRespawns.remove(0);
+            spawnMainHallEnemy();
+            activeMainHallEnemies++;
+        }
     }
 
 
@@ -155,7 +201,8 @@ public class GameInstance extends Thread {
     public void run() {
         boolean isGameRunning = true;
 
-        spawnGarderobeEnemies();
+        spawnInitialGarderobeEnemies();
+        spawnInitialMainHallEnemies();
 
         while (isGameRunning) {
             gameStateHandler.incrementGameTimeIfPlayersPresent();
@@ -166,6 +213,7 @@ public class GameInstance extends Thread {
 
             enemyDealtDamageHandler.handleEnemyDamage(players, enemies);
             removeDeadEnemies();
+            respawnMainHallEnemies();
 
             var gameStateMessage = gameStateHandler.getGameStateMessage(players, bullets, enemies);
             connections.forEach(connection -> connection.sendUDP(gameStateMessage));

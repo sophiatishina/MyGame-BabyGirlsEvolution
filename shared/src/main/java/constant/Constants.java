@@ -14,11 +14,11 @@ public class Constants {
     public static final float PLAYER_HEIGHT_IN_PIXELS = 200;
     public static final float PLAYER_WIDTH_IN_PIXELS = 200;
 
-    // --- character constants ---
-
     // --- enemy constants ---
     public static final int ENEMY_LIVES_COUNT = 10;
     public static final int ENEMY_COUNT_IN_GARDEROBE = 1;
+    public static final int ENEMY_COUNT_IN_MAIN_HALL = 3;
+    public static final long ENEMY_RESPAWN_TIMEOUT_IN_MILLIS = 10000L;
     public static final float ENEMY_SPEED = 0.50f;
     public static final float ENEMY_HEIGHT_IN_PIXELS = PLAYER_HEIGHT_IN_PIXELS;
     public static final float ENEMY_WIDTH_IN_PIXELS = PLAYER_WIDTH_IN_PIXELS;

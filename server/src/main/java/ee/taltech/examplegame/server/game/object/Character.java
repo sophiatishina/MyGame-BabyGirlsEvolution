@@ -4,6 +4,8 @@ import lombok.Getter;
 import lombok.Setter;
 import message.dto.Direction;
 
+import java.awt.Rectangle;
+
 import static constant.Constants.ARENA_LOWER_BOUND_X;
 import static constant.Constants.ARENA_LOWER_BOUND_Y;
 import static constant.Constants.ARENA_UPPER_BOUND_X;
@@ -22,14 +24,16 @@ import static constant.Constants.HIT_COOLDOWN;
  */
 @Getter
 @Setter
-public abstract class Character {
+public abstract class Character implements CollisionTarget {
 
+    private final int id;
     private float x;
     private float y;
     private int lives;
     private long lastTimeOfReceivingDamage;
 
-    protected Character(float x, float y, int lives) {
+    protected Character(int id, float x, float y, int lives) {
+        this.id = id;
         this.x = x;
         this.y = y;
         this.lives = lives;
@@ -70,4 +74,10 @@ public abstract class Character {
         setY(Math.clamp(y, ARENA_LOWER_BOUND_Y, ARENA_UPPER_BOUND_Y - CHARACTER_HEIGHT_IN_PIXELS));
 
     }
+
+    @Override
+    public abstract Rectangle getHitBox();
+
+    @Override
+    public abstract boolean acceptsBulletFrom(Bullet bullet);
 }

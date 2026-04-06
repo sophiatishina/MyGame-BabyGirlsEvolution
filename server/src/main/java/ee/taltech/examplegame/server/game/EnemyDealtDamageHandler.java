@@ -4,11 +4,7 @@ import com.esotericsoftware.minlog.Log;
 import ee.taltech.examplegame.server.game.object.Enemy;
 import ee.taltech.examplegame.server.game.object.Player;
 
-import java.awt.Rectangle;
 import java.util.List;
-
-import static constant.Constants.ROOM_GARDEROBE;
-
 
 /**
  * Handles damage dealt by the enemies.
@@ -23,13 +19,11 @@ public class EnemyDealtDamageHandler {
      */
     public void handleEnemyDamage(List<Player> players, List<Enemy> enemies) {
         for (Enemy enemy : enemies) {
-            Rectangle enemyHitBox = HitBoxBuilder.constructEnemyHitBox(enemy);
             for (Player player : players) {
-                if (player.getRoomId() != ROOM_GARDEROBE) {
+                if (player.getRoomId() != enemy.getRoomId()) {
                     continue;
                 }
-                Rectangle playerHitBox = HitBoxBuilder.constructPlayerHitBox(player);
-                if (playerHitBox.intersects(enemyHitBox)) {
+                if (player.getHitBox().intersects(enemy.getHitBox())) {
                     player.decreaseLives();
                     Log.info("Player was hit. " + player.getLives() + " lives left.");
                 }

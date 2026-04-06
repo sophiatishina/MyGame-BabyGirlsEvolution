@@ -3,6 +3,7 @@ package ee.taltech.examplegame.server.game.object;
 import com.esotericsoftware.kryonet.Connection;
 import ee.taltech.examplegame.server.game.GameInstance;
 import ee.taltech.examplegame.server.game.HitBoxBuilder;
+import ee.taltech.examplegame.server.game.HitBoxProfile;
 import ee.taltech.examplegame.server.listener.PlayerMovementListener;
 import ee.taltech.examplegame.server.listener.PlayerShootingListener;
 import lombok.Getter;
@@ -17,7 +18,7 @@ import static constant.Constants.*;
 
 @Getter
 @Setter
-public class Player {
+public class Player extends Character {
     private static final float MAP_SOURCE_WIDTH = 3840f;
     private static final float MAP_SOURCE_HEIGHT = 2160f;
     private static final float MAIN_HALL_SCALE = 0.42f;
@@ -62,63 +63,62 @@ public class Player {
     private final PlayerMovementListener movementListener = new PlayerMovementListener(this);
     private final PlayerShootingListener shootingListener = new PlayerShootingListener(this);
 
-    private final int id;
     private final GameInstance game;
-
-    private float x = 1100f;
-    private float y = 250f;
-    private int lives = PLAYER_LIVES_COUNT;
     private int roomId = ROOM_STREET;
 
     private long lastTeleportTime = 0L;
-    private long lastTimeOfReceivingDamage = 0L;
 
     public Player(Connection connection, GameInstance game) {
+        super(connection.getID(), 1100f, 250f, PLAYER_LIVES_COUNT);
         this.connection = connection;
-        this.id = connection.getID();
         this.game = game;
         this.connection.addListener(movementListener);
         this.connection.addListener(shootingListener);
     }
 
     public void move(Direction direction) {
-        if (direction == null || lives <= 0) return;
+        if (direction == null || getLives() <= 0) return;
 
-        float oldX = x;
-        float oldY = y;
+        float nextX = getX();
+        float nextY = getY();
+        float oldX = nextX;
+        float oldY = nextY;
 
         switch (direction) {
-            case UP -> y += PLAYER_SPEED;
-            case DOWN -> y -= PLAYER_SPEED;
-            case LEFT -> x -= PLAYER_SPEED;
-            case RIGHT -> x += PLAYER_SPEED;
+            case UP -> nextY += PLAYER_SPEED;
+            case DOWN -> nextY -= PLAYER_SPEED;
+            case LEFT -> nextX -= PLAYER_SPEED;
+            case RIGHT -> nextX += PLAYER_SPEED;
         }
 
-        x = Math.max(ARENA_LOWER_BOUND_X, Math.min(x, ARENA_UPPER_BOUND_X - getCurrentWidth()));
-        y = Math.max(ARENA_LOWER_BOUND_Y, Math.min(y, ARENA_UPPER_BOUND_Y - getCurrentHeight()));
+        nextX = Math.max(ARENA_LOWER_BOUND_X, Math.min(nextX, ARENA_UPPER_BOUND_X - getCurrentWidth()));
+        nextY = Math.max(ARENA_LOWER_BOUND_Y, Math.min(nextY, ARENA_UPPER_BOUND_Y - getCurrentHeight()));
 
         // ENTER GARDEROBE
-        if (roomId == ROOM_STREET && entersEntrance(x, y)) {
+        if (roomId == ROOM_STREET && entersEntrance(nextX, nextY)) {
             teleportToGarderobe();
             return;
         }
 
-        if (roomId == ROOM_GARDEROBE && entersMainHall(x, y)) {
+        if (roomId == ROOM_GARDEROBE && entersMainHall(nextX, nextY)) {
             teleportToMainHall();
             return;
         }
 
         // EXIT BACK TO STREET
-        if (roomId == ROOM_GARDEROBE && entersExit(x, y)) {
+        if (roomId == ROOM_GARDEROBE && entersExit(nextX, nextY)) {
             teleportToStreet();
             return;
         }
 
         // COLLISION CHECK
-        if (collidesWithSolidObject(x, y) || collidesWithEnemy(x, y)) {
-            x = oldX;
-            y = oldY;
+        if (collidesWithSolidObject(nextX, nextY) || collidesWithEnemy(nextX, nextY)) {
+            nextX = oldX;
+            nextY = oldY;
         }
+
+        setX(nextX);
+        setY(nextY);
     }
 
     private boolean collidesWithSolidObject(float nextX, float nextY) {
@@ -139,15 +139,12 @@ public class Player {
     }
 
     private boolean collidesWithEnemy(float nextX, float nextY) {
-        if (roomId != ROOM_GARDEROBE) {
-            return false;
-        }
-
-        Rectangle playerHitBox = HitBoxBuilder.constructPlayerHitBox(nextX, nextY, getCurrentWidth(), getCurrentHeight());
+        Rectangle playerHitBox = HitBoxBuilder.constructHitBox(nextX, nextY, getCurrentWidth(), getCurrentHeight(), HitBoxProfile.PLAYER);
 
         return game.getEnemies().stream()
             .filter(enemy -> enemy.getLives() > 0)
-            .map(HitBoxBuilder::constructEnemyHitBox)
+            .filter(enemy -> enemy.getRoomId() == roomId)
+            .map(Enemy::getHitBox)
             .anyMatch(playerHitBox::intersects);
     }
 
@@ -195,8 +192,8 @@ public class Player {
         roomId = ROOM_GARDEROBE;
 
         float[] safePosition = findSafeTeleportPosition(500f, 100f);
-        x = safePosition[0];
-        y = safePosition[1];
+        setX(safePosition[0]);
+        setY(safePosition[1]);
 
         System.out.println("Entered Garderobe");
     }
@@ -206,8 +203,8 @@ public class Player {
         roomId = ROOM_STREET;
 
         float[] safePosition = findSafeTeleportPosition(1100f, 250f);
-        x = safePosition[0];
-        y = safePosition[1];
+        setX(safePosition[0]);
+        setY(safePosition[1]);
 
         System.out.println("Returned to Street");
     }
@@ -217,8 +214,8 @@ public class Player {
         roomId = ROOM_MAIN_HALL;
 
         float[] safePosition = findSafeTeleportPosition(50f, 800f);
-        x = safePosition[0];
-        y = safePosition[1];
+        setX(safePosition[0]);
+        setY(safePosition[1]);
 
         System.out.println("Entered Main Hall");
     }
@@ -270,34 +267,26 @@ public class Player {
     public PlayerState getState() {
         PlayerState state = new PlayerState();
         state.setId(connection.getID());
-        state.setX(x);
-        state.setY(y);
-        state.setLives(lives);
+        state.setX(getX());
+        state.setY(getY());
+        state.setLives(getLives());
         state.setRoomId(roomId);
         return state;
     }
 
     public void shoot(float targetX, float targetY) {
-        if (lives <= 0) {
+        if (getLives() <= 0) {
             return;
         }
         game.addBullet(new Bullet(
-                x + getCurrentWidth() / 2,
-                y + getCurrentHeight() / 2,
+                getX() + getCurrentWidth() / 2,
+                getY() + getCurrentHeight() / 2,
                 targetX,
                 targetY,
-                id,
+                getId(),
                 false,
                 roomId
         ));
-    }
-
-    public void decreaseLives() {
-        long currentTime = System.currentTimeMillis();
-        if (currentTime - lastTimeOfReceivingDamage > HIT_COOLDOWN && lives > 0) {
-            lives--;
-            lastTimeOfReceivingDamage = currentTime;
-        }
     }
 
     public void dispose() {
@@ -307,6 +296,16 @@ public class Player {
 
     public boolean isInGarderobe() {
         return roomId == ROOM_GARDEROBE;
+    }
+
+    @Override
+    public Rectangle getHitBox() {
+        return HitBoxBuilder.constructHitBox(this, getCurrentWidth(), getCurrentHeight(), HitBoxProfile.PLAYER);
+    }
+
+    @Override
+    public boolean acceptsBulletFrom(Bullet bullet) {
+        return bullet.isShotByEnemy();
     }
 
     public float getCurrentWidth() {

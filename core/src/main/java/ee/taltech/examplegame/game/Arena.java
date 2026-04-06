@@ -25,12 +25,7 @@ import static constant.Constants.ARENA_UPPER_BOUND_X;
 import static constant.Constants.ARENA_UPPER_BOUND_Y;
 import static constant.Constants.BULLET_HEIGHT_IN_PIXELS;
 import static constant.Constants.BULLET_WIDTH_IN_PIXELS;
-import static constant.Constants.ENEMY_HEIGHT_IN_PIXELS;
-import static constant.Constants.ENEMY_LIFEBAR_HEIGHT_IN_PIXELS;
-import static constant.Constants.ENEMY_LIFEBAR_OFFSET_Y;
-import static constant.Constants.ENEMY_LIFEBAR_WIDTH_IN_PIXELS;
 import static constant.Constants.ENEMY_LIVES_COUNT;
-import static constant.Constants.ENEMY_WIDTH_IN_PIXELS;
 import static constant.Constants.PLAYER_HEIGHT_IN_PIXELS;
 import static constant.Constants.PLAYER_WIDTH_IN_PIXELS;
 import static constant.Constants.ROOM_GARDEROBE;
@@ -147,41 +142,21 @@ public class Arena {
     }
 
     private void renderEnemies(SpriteBatch spriteBatch) {
-        if (currentRoomId != ROOM_GARDEROBE) {
-            return;
-        }
-
-        enemies.forEach(enemy -> {
+        enemies.stream()
+            .filter(enemy -> enemy.getRoomId() == currentRoomId)
+            .forEach(enemy -> {
             EnemySprite enemySprite = enemySprites.computeIfAbsent(enemy.getId(), ignored -> new EnemySprite());
             enemySprite.render(spriteBatch);
-            renderEnemyLifebar(spriteBatch, enemySprite, enemy.getLives());
+            UiRenderer.renderLifebar(
+                spriteBatch,
+                enemySprite.getX(),
+                enemySprite.getY(),
+                enemySprite.getCurrentWidth(),
+                enemySprite.getCurrentHeight(),
+                enemy.getLives(),
+                ENEMY_LIVES_COUNT
+            );
         });
-    }
-
-    private void renderEnemyLifebar(SpriteBatch spriteBatch, EnemySprite enemySprite, int lives) {
-        float barX = enemySprite.getX() - (ENEMY_LIFEBAR_WIDTH_IN_PIXELS - ENEMY_WIDTH_IN_PIXELS) * 0.5f;
-        float barY = enemySprite.getY() + ENEMY_HEIGHT_IN_PIXELS + ENEMY_LIFEBAR_OFFSET_Y;
-        float healthRatio = MathUtils.clamp((float) lives / ENEMY_LIVES_COUNT, 0f, 1f);
-
-        spriteBatch.setColor(Color.DARK_GRAY);
-        spriteBatch.draw(
-            Sprites.uiPixelTexture,
-            barX,
-            barY,
-            ENEMY_LIFEBAR_WIDTH_IN_PIXELS,
-            ENEMY_LIFEBAR_HEIGHT_IN_PIXELS
-        );
-
-        spriteBatch.setColor(Color.GREEN);
-        spriteBatch.draw(
-            Sprites.uiPixelTexture,
-            barX,
-            barY,
-            ENEMY_LIFEBAR_WIDTH_IN_PIXELS * healthRatio,
-            ENEMY_LIFEBAR_HEIGHT_IN_PIXELS
-        );
-
-        spriteBatch.setColor(Color.WHITE);
     }
 
     private void syncEnemySprites(float delta) {

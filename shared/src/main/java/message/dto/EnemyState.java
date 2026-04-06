@@ -8,4 +8,5 @@ public class EnemyState {
     private float x;
     private float y;
     private int lives;
+    private int roomId;
 }

@@ -2,6 +2,7 @@ package ee.taltech.examplegame.server.game;
 
 import com.esotericsoftware.minlog.Log;
 import ee.taltech.examplegame.server.game.object.Bullet;
+import ee.taltech.examplegame.server.game.object.CollisionTarget;
 import ee.taltech.examplegame.server.game.object.Enemy;
 import ee.taltech.examplegame.server.game.object.Player;
 
@@ -13,7 +14,6 @@ import static constant.Constants.ARENA_LOWER_BOUND_X;
 import static constant.Constants.ARENA_LOWER_BOUND_Y;
 import static constant.Constants.ARENA_UPPER_BOUND_X;
 import static constant.Constants.ARENA_UPPER_BOUND_Y;
-import static constant.Constants.ROOM_GARDEROBE;
 /**
  * Handles bullet collisions with players and arena boundaries.
  */
@@ -27,30 +27,24 @@ public class BulletCollisionHandler {
      * @return A list of remaining bullets after handling collisions.
      */
     public List<Bullet> handleCollisions(List<Bullet> bullets, List<Player> players, List<Enemy> enemies) {
+        List<CollisionTarget> targets = new ArrayList<>();
+        targets.addAll(players);
+        targets.addAll(enemies);
+        return handleCollisions(bullets, targets);
+    }
+
+    private List<Bullet> handleCollisions(List<Bullet> bullets, List<CollisionTarget> targets) {
         List<Bullet> bulletsToBeRemoved = new ArrayList<>();
 
-        for (Player player : players) {
-            Rectangle hitBox = HitBoxBuilder.constructPlayerHitBox(player);
+        for (CollisionTarget target : targets) {
+            Rectangle hitBox = target.getHitBox();
             for (Bullet bullet : bullets) {
-                if (bullet.isShotByEnemy()
-                    && bullet.getRoomId() == player.getRoomId()
+                if (target.acceptsBulletFrom(bullet)
+                    && bullet.getRoomId() == target.getRoomId()
                     && hitBox.contains(bullet.getX(), bullet.getY())) {
-                    player.decreaseLives();
+                    target.decreaseLives();
                     bulletsToBeRemoved.add(bullet);
-                    Log.info("Player with id " + player.getId() + " was hit. " + player.getLives() + " lives left.");
-                }
-            }
-        }
-
-        for (Enemy enemy : enemies) {
-            Rectangle hitBox = HitBoxBuilder.constructEnemyHitBox(enemy);
-            for (Bullet bullet : bullets) {
-                if (!bullet.isShotByEnemy()
-                    && bullet.getRoomId() == ROOM_GARDEROBE
-                    && hitBox.contains(bullet.getX(), bullet.getY())) {
-                    enemy.decreaseLives();
-                    bulletsToBeRemoved.add(bullet);
-                    Log.info("Enemy with id " + enemy.getId() + " was hit. " + enemy.getLives() + " lives left.");
+                    Log.info("Target with id " + target.getId() + " was hit. " + target.getLives() + " lives left.");
                 }
             }
         }

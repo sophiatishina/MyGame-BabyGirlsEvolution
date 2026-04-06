@@ -9,6 +9,7 @@ import message.dto.EnemyState;
 
 import static constant.Constants.ENEMY_HEIGHT_IN_PIXELS;
 import static constant.Constants.ENEMY_WIDTH_IN_PIXELS;
+import static constant.Constants.ROOM_MAIN_HALL;
 import static ee.taltech.examplegame.util.Sprites.enemyDownRegion;
 import static ee.taltech.examplegame.util.Sprites.enemyLeftRegion1;
 import static ee.taltech.examplegame.util.Sprites.enemyLeftRegion2;
@@ -20,6 +21,7 @@ public class EnemySprite {
     private static final float MOVEMENT_EPSILON = 0.01f;
     private static final float WALK_FRAME_DURATION = 0.26f;
     private static final float POSITION_LERP = 0.14f;
+    private static final float MAIN_HALL_SCALE = 0.42f;
 
     private final Animation<TextureRegion> walkRight = new Animation<>(WALK_FRAME_DURATION, enemyRightRegion1, enemyRightRegion2);
     private final Animation<TextureRegion> walkLeft = new Animation<>(WALK_FRAME_DURATION, enemyLeftRegion1, enemyLeftRegion2);
@@ -32,8 +34,10 @@ public class EnemySprite {
     private boolean moving;
     private Direction facing = Direction.RIGHT;
     private boolean initialized;
+    private int roomId;
 
     public void update(EnemyState enemyState, float delta) {
+        roomId = enemyState.getRoomId();
         if (!initialized) {
             x = enemyState.getX();
             y = enemyState.getY();
@@ -74,8 +78,8 @@ public class EnemySprite {
             getCurrentFrame(),
             x,
             y,
-            ENEMY_WIDTH_IN_PIXELS,
-            ENEMY_HEIGHT_IN_PIXELS
+            getCurrentWidth(),
+            getCurrentHeight()
         );
     }
 
@@ -85,6 +89,14 @@ public class EnemySprite {
 
     public float getY() {
         return y;
+    }
+
+    public float getCurrentWidth() {
+        return roomId == ROOM_MAIN_HALL ? ENEMY_WIDTH_IN_PIXELS * MAIN_HALL_SCALE : ENEMY_WIDTH_IN_PIXELS;
+    }
+
+    public float getCurrentHeight() {
+        return roomId == ROOM_MAIN_HALL ? ENEMY_HEIGHT_IN_PIXELS * MAIN_HALL_SCALE : ENEMY_HEIGHT_IN_PIXELS;
     }
 
     private TextureRegion getCurrentFrame() {

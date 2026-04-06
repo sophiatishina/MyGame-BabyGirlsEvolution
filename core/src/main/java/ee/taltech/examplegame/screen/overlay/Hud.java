@@ -101,8 +101,10 @@ public class Hud {
             .map(PlayerState::getRoomId)
             .orElse(0);
 
-        boolean localPlayerInGarderobe = localPlayerRoomId == ROOM_GARDEROBE;
-        int enemiesLeft = localPlayerInGarderobe ? gameStateMessage.getEnemyStates().size() : 0;
+        int enemiesLeft = (int) gameStateMessage.getEnemyStates()
+            .stream()
+            .filter(enemyState -> enemyState.getRoomId() == localPlayerRoomId)
+            .count();
 
         playerLivesLabel.setText("Player HP: " + playerLives);
         enemyLivesLabel.setText("Bots left: " + enemiesLeft);
@@ -115,15 +117,12 @@ public class Hud {
             return "You lost";
         }
         if (localPlayerRoomId == ROOM_MAIN_HALL) {
-            return "Main Hall";
+            return "Survive in Main Hall";
         }
         if (localPlayerRoomId != ROOM_GARDEROBE) {
             return "Go to Garderobe";
         }
-        if (enemiesLeft <= 0) {
-            return "You win";
-        }
-        return "Kill all bots";
+        return enemiesLeft <= 0 ? "Go to Main Hall" : "Kill all bots";
     }
 
 }

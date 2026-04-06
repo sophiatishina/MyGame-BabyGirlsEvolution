@@ -1,8 +1,8 @@
 package ee.taltech.examplegame.server.game.object;
 
 import ee.taltech.examplegame.server.game.HitBoxBuilder;
+import ee.taltech.examplegame.server.game.HitBoxProfile;
 import lombok.Getter;
-import lombok.Setter;
 import message.dto.Direction;
 import message.dto.EnemyState;
 
@@ -19,8 +19,7 @@ import static constant.Constants.ENEMY_SHOOT_RANGE_IN_PIXELS;
 import static constant.Constants.ENEMY_SHOOT_TIMEOUT_IN_MILLIS;
 import static constant.Constants.ENEMY_SPEED;
 import static constant.Constants.ENEMY_WIDTH_IN_PIXELS;
-import static constant.Constants.PLAYER_HEIGHT_IN_PIXELS;
-import static constant.Constants.PLAYER_WIDTH_IN_PIXELS;
+import static constant.Constants.ROOM_MAIN_HALL;
 
 
 /**
@@ -28,24 +27,21 @@ import static constant.Constants.PLAYER_WIDTH_IN_PIXELS;
  * Movement/player following happens here.
  */
 @Getter
-@Setter
 public class Enemy extends Character{
+    private static final float MAIN_HALL_SCALE = 0.42f;
 
-    private int id;
     private static int idCounter = 1;
-    // How close the enemy must be on an axis to be considered "aligned" with the player.
-    // Stops the AI from overshooting and getting stuck.
-    private static final float ALIGNMENT_THRESHOLD = 0.3f;
     private long lastShotTime;
+    private final int roomId;
 
     /**
      * Initializes a new enemy with x and y coordinates.
      * Also sets enemy's hp.
      */
-    public Enemy(float x, float y, int lives) {
+    public Enemy(float x, float y, int lives, int roomId) {
         // Initialize the Character superclass with starting position and lives
-        super(x, y, lives);
-        this.id = idCounter++;
+        super(idCounter++, x, y, lives);
+        this.roomId = roomId;
     }
 
     /**
@@ -64,29 +60,29 @@ public class Enemy extends Character{
             targetY += player.getY() > currentY ? ENEMY_SPEED : -ENEMY_SPEED;
         }
 
-        targetX = Math.clamp(targetX, ARENA_LOWER_BOUND_X, ARENA_UPPER_BOUND_X - ENEMY_WIDTH_IN_PIXELS);
-        targetY = Math.clamp(targetY, ARENA_LOWER_BOUND_Y, ARENA_UPPER_BOUND_Y - ENEMY_HEIGHT_IN_PIXELS);
+        targetX = Math.clamp(targetX, ARENA_LOWER_BOUND_X, ARENA_UPPER_BOUND_X - getCurrentWidth());
+        targetY = Math.clamp(targetY, ARENA_LOWER_BOUND_Y, ARENA_UPPER_BOUND_Y - getCurrentHeight());
 
-        Rectangle playerHitBox = HitBoxBuilder.constructPlayerHitBox(player);
-        if (!HitBoxBuilder.constructEnemyHitBox(targetX, targetY).intersects(playerHitBox)) {
+        Rectangle playerHitBox = player.getHitBox();
+        if (!HitBoxBuilder.constructHitBox(targetX, targetY, getCurrentWidth(), getCurrentHeight(), HitBoxProfile.ENEMY).intersects(playerHitBox)) {
             setX(targetX);
             setY(targetY);
             return;
         }
 
-        if (!HitBoxBuilder.constructEnemyHitBox(targetX, currentY).intersects(playerHitBox)) {
+        if (!HitBoxBuilder.constructHitBox(targetX, currentY, getCurrentWidth(), getCurrentHeight(), HitBoxProfile.ENEMY).intersects(playerHitBox)) {
             setX(targetX);
             return;
         }
 
-        if (!HitBoxBuilder.constructEnemyHitBox(currentX, targetY).intersects(playerHitBox)) {
+        if (!HitBoxBuilder.constructHitBox(currentX, targetY, getCurrentWidth(), getCurrentHeight(), HitBoxProfile.ENEMY).intersects(playerHitBox)) {
             setY(targetY);
         }
     }
 
     public boolean canShootAt(Player player) {
-        float enemyCenterX = getX() + ENEMY_WIDTH_IN_PIXELS * 0.5f;
-        float enemyCenterY = getY() + ENEMY_HEIGHT_IN_PIXELS * 0.5f;
+        float enemyCenterX = getX() + getCurrentWidth() * 0.5f;
+        float enemyCenterY = getY() + getCurrentHeight() * 0.5f;
         float playerCenterX = player.getX() + player.getCurrentWidth() * 0.5f;
         float playerCenterY = player.getY() + player.getCurrentHeight() * 0.5f;
         float dx = enemyCenterX - playerCenterX;
@@ -121,29 +117,35 @@ public class Enemy extends Character{
         return true;
     }
 
+    public float getCurrentWidth() {
+        return roomId == ROOM_MAIN_HALL ? ENEMY_WIDTH_IN_PIXELS * MAIN_HALL_SCALE : ENEMY_WIDTH_IN_PIXELS;
+    }
+
+    public float getCurrentHeight() {
+        return roomId == ROOM_MAIN_HALL ? ENEMY_HEIGHT_IN_PIXELS * MAIN_HALL_SCALE : ENEMY_HEIGHT_IN_PIXELS;
+    }
+
+    @Override
+    public Rectangle getHitBox() {
+        return HitBoxBuilder.constructHitBox(this, getCurrentWidth(), getCurrentHeight(), HitBoxProfile.ENEMY);
+    }
+
+    @Override
+    public boolean acceptsBulletFrom(Bullet bullet) {
+        return !bullet.isShotByEnemy();
+    }
+
 
     /**
      * Returns the current state of the enemy, consisting of their position and remaining lives.
      */
     public EnemyState getState() {
         EnemyState enemyState = new EnemyState();
-        enemyState.setId(id);
+        enemyState.setId(getId());
         enemyState.setX(getX());
         enemyState.setY(getY());
         enemyState.setLives(getLives());
+        enemyState.setRoomId(roomId);
         return enemyState;
-    }
-
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) return true;
-        if (obj == null || getClass() != obj.getClass()) return false;
-        Enemy enemy = (Enemy) obj;
-        return id == enemy.id;
-    }
-
-    @Override
-    public int hashCode() {
-        return Integer.hashCode(id);
     }
 }

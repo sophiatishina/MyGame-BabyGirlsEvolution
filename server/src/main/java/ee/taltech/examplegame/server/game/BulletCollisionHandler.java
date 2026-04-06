@@ -13,6 +13,7 @@ import static constant.Constants.ARENA_LOWER_BOUND_X;
 import static constant.Constants.ARENA_LOWER_BOUND_Y;
 import static constant.Constants.ARENA_UPPER_BOUND_X;
 import static constant.Constants.ARENA_UPPER_BOUND_Y;
+import static constant.Constants.ROOM_GARDEROBE;
 /**
  * Handles bullet collisions with players and arena boundaries.
  */
@@ -32,7 +33,7 @@ public class BulletCollisionHandler {
             Rectangle hitBox = HitBoxBuilder.constructPlayerHitBox(player);
             for (Bullet bullet : bullets) {
                 if (bullet.isShotByEnemy()
-                    && bullet.isInGarderobe() == player.isInGarderobe()
+                    && bullet.getRoomId() == player.getRoomId()
                     && hitBox.contains(bullet.getX(), bullet.getY())) {
                     player.decreaseLives();
                     bulletsToBeRemoved.add(bullet);
@@ -45,7 +46,7 @@ public class BulletCollisionHandler {
             Rectangle hitBox = HitBoxBuilder.constructEnemyHitBox(enemy);
             for (Bullet bullet : bullets) {
                 if (!bullet.isShotByEnemy()
-                    && bullet.isInGarderobe()
+                    && bullet.getRoomId() == ROOM_GARDEROBE
                     && hitBox.contains(bullet.getX(), bullet.getY())) {
                     enemy.decreaseLives();
                     bulletsToBeRemoved.add(bullet);

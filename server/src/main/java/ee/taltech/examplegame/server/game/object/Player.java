@@ -41,10 +41,12 @@ public class Player {
             // central table
             createScaledObstacle(1000, 900, 1300, 100)
     );
+    private static final List<Rectangle> MAIN_HALL_SOLID_OBJECTS = List.of();
 
     // DOORS
     private static final Rectangle ENTRANCE_TRIGGER = createScaledObstacle(2500, 600, 220, 200);
     private static final Rectangle EXIT_TRIGGER = createScaledObstacle(0, 1800, 500, 400);
+    private static final Rectangle MAIN_HALL_TRIGGER = createScaledObstacle(3030, 220, 520, 760);
 
     private static final long TELEPORT_COOLDOWN_MS = 750L;
     private static final float TELEPORT_SEARCH_STEP = 40f;
@@ -60,7 +62,7 @@ public class Player {
     private float x = 1100f;
     private float y = 250f;
     private int lives = PLAYER_LIVES_COUNT;
-    private boolean inGarderobe = false;
+    private int roomId = ROOM_STREET;
 
     private long lastTeleportTime = 0L;
     private long lastTimeOfReceivingDamage = 0L;
@@ -90,13 +92,18 @@ public class Player {
         y = Math.max(ARENA_LOWER_BOUND_Y, Math.min(y, ARENA_UPPER_BOUND_Y - PLAYER_HEIGHT_IN_PIXELS));
 
         // ENTER GARDEROBE
-        if (!inGarderobe && entersEntrance(x, y)) {
+        if (roomId == ROOM_STREET && entersEntrance(x, y)) {
             teleportToGarderobe();
             return;
         }
 
+        if (roomId == ROOM_GARDEROBE && entersMainHall(x, y)) {
+            teleportToMainHall();
+            return;
+        }
+
         // EXIT BACK TO STREET
-        if (inGarderobe && entersExit(x, y)) {
+        if (roomId == ROOM_GARDEROBE && entersExit(x, y)) {
             teleportToStreet();
             return;
         }
@@ -116,15 +123,17 @@ public class Player {
                 (int) PLAYER_HEIGHT_IN_PIXELS
         );
 
-        List<Rectangle> solids = inGarderobe
-                ? GARDEROBE_SOLID_OBJECTS
-                : STREET_SOLID_OBJECTS;
+        List<Rectangle> solids = switch (roomId) {
+            case ROOM_GARDEROBE -> GARDEROBE_SOLID_OBJECTS;
+            case ROOM_MAIN_HALL -> MAIN_HALL_SOLID_OBJECTS;
+            default -> STREET_SOLID_OBJECTS;
+        };
 
         return solids.stream().anyMatch(playerHitBox::intersects);
     }
 
     private boolean collidesWithEnemy(float nextX, float nextY) {
-        if (!inGarderobe) {
+        if (roomId != ROOM_GARDEROBE) {
             return false;
         }
 
@@ -162,9 +171,22 @@ public class Player {
         return playerHitBox.intersects(EXIT_TRIGGER);
     }
 
+    private boolean entersMainHall(float nextX, float nextY) {
+        if (System.currentTimeMillis() - lastTeleportTime < TELEPORT_COOLDOWN_MS) return false;
+
+        Rectangle playerHitBox = new Rectangle(
+                Math.round(nextX),
+                Math.round(nextY),
+                (int) PLAYER_WIDTH_IN_PIXELS,
+                (int) PLAYER_HEIGHT_IN_PIXELS
+        );
+
+        return playerHitBox.intersects(MAIN_HALL_TRIGGER);
+    }
+
     private void teleportToGarderobe() {
         lastTeleportTime = System.currentTimeMillis();
-        inGarderobe = true;
+        roomId = ROOM_GARDEROBE;
 
         float[] safePosition = findSafeTeleportPosition(500f, 100f);
         x = safePosition[0];
@@ -175,13 +197,24 @@ public class Player {
 
     private void teleportToStreet() {
         lastTeleportTime = System.currentTimeMillis();
-        inGarderobe = false;
+        roomId = ROOM_STREET;
 
         float[] safePosition = findSafeTeleportPosition(1100f, 250f);
         x = safePosition[0];
         y = safePosition[1];
 
         System.out.println("Returned to Street");
+    }
+
+    private void teleportToMainHall() {
+        lastTeleportTime = System.currentTimeMillis();
+        roomId = ROOM_MAIN_HALL;
+
+        float[] safePosition = findSafeTeleportPosition(220f, 420f);
+        x = safePosition[0];
+        y = safePosition[1];
+
+        System.out.println("Entered Main Hall");
     }
 
     private float[] findSafeTeleportPosition(float preferredX, float preferredY) {
@@ -234,7 +267,7 @@ public class Player {
         state.setX(x);
         state.setY(y);
         state.setLives(lives);
-        state.setInGarderobe(inGarderobe);
+        state.setRoomId(roomId);
         return state;
     }
 
@@ -249,7 +282,7 @@ public class Player {
                 targetY,
                 id,
                 false,
-                inGarderobe
+                roomId
         ));
     }
 
@@ -264,5 +297,9 @@ public class Player {
     public void dispose() {
         connection.removeListener(movementListener);
         connection.removeListener(shootingListener);
+    }
+
+    public boolean isInGarderobe() {
+        return roomId == ROOM_GARDEROBE;
     }
 }

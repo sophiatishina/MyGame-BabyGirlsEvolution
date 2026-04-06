@@ -33,6 +33,9 @@ import static constant.Constants.ENEMY_LIVES_COUNT;
 import static constant.Constants.ENEMY_WIDTH_IN_PIXELS;
 import static constant.Constants.PLAYER_HEIGHT_IN_PIXELS;
 import static constant.Constants.PLAYER_WIDTH_IN_PIXELS;
+import static constant.Constants.ROOM_GARDEROBE;
+import static constant.Constants.ROOM_MAIN_HALL;
+import static constant.Constants.ROOM_STREET;
 import static ee.taltech.examplegame.util.Sprites.taltechMapTexture;
 
 public class Arena {
@@ -50,7 +53,7 @@ public class Arena {
     private final Viewport viewport;
 
     private final int localPlayerId;
-    private final Map<Integer, Boolean> playerRooms = new HashMap<>();
+    private final Map<Integer, Integer> playerRooms = new HashMap<>();
 
     private float localPlayerX = 0f;
     private float localPlayerY = 0f;
@@ -59,7 +62,7 @@ public class Arena {
     private final float cameraLerp = 0.12f;
     private final float snapDistance = 200f;
 
-    private boolean inGarderobe = false;
+    private int currentRoomId = ROOM_STREET;
 
     public Arena() {
         localPlayerId = ServerConnection.getInstance().getClient().getID();
@@ -91,7 +94,7 @@ public class Arena {
                     return newPlayer;
                 });
 
-            playerRooms.put(playerState.getId(), playerState.isInGarderobe());
+            playerRooms.put(playerState.getId(), playerState.getRoomId());
             player.setX(playerState.getX());
             player.setY(playerState.getY());
             player.setLives(playerState.getLives());
@@ -101,7 +104,7 @@ public class Arena {
                 localPlayerX = playerState.getX() + PLAYER_WIDTH_IN_PIXELS * 0.5f;
                 localPlayerY = playerState.getY() + PLAYER_HEIGHT_IN_PIXELS * 0.5f;
                 localPlayerCoordsInitialized = true;
-                inGarderobe = playerState.isInGarderobe();
+                currentRoomId = playerState.getRoomId();
             }
         });
 
@@ -124,22 +127,22 @@ public class Arena {
     }
 
     private void renderMap(SpriteBatch spriteBatch) {
-        if (inGarderobe) {
-            spriteBatch.draw(Sprites.garderobeMapTexture, 0, 0, ARENA_UPPER_BOUND_X, ARENA_UPPER_BOUND_Y);
-        } else {
-            spriteBatch.draw(taltechMapTexture, 0, 0, ARENA_UPPER_BOUND_X, ARENA_UPPER_BOUND_Y);
+        switch (currentRoomId) {
+            case ROOM_GARDEROBE -> spriteBatch.draw(Sprites.garderobeMapTexture, 0, 0, ARENA_UPPER_BOUND_X, ARENA_UPPER_BOUND_Y);
+            case ROOM_MAIN_HALL -> spriteBatch.draw(Sprites.mainHallMapTexture, 0, 0, ARENA_UPPER_BOUND_X, ARENA_UPPER_BOUND_Y);
+            default -> spriteBatch.draw(taltechMapTexture, 0, 0, ARENA_UPPER_BOUND_X, ARENA_UPPER_BOUND_Y);
         }
     }
 
     private void renderPlayers(SpriteBatch spriteBatch) {
         players.stream()
             .filter(player -> player.getLives() > 0)
-            .filter(player -> playerRooms.getOrDefault(player.getId(), false) == inGarderobe)
+            .filter(player -> playerRooms.getOrDefault(player.getId(), ROOM_STREET) == currentRoomId)
             .forEach(player -> player.render(spriteBatch));
     }
 
     private void renderEnemies(SpriteBatch spriteBatch) {
-        if (!inGarderobe) {
+        if (currentRoomId != ROOM_GARDEROBE) {
             return;
         }
 
@@ -189,7 +192,7 @@ public class Arena {
 
     private void renderBullets(SpriteBatch spriteBatch) {
         bullets.forEach(bullet -> {
-            if (bullet.isInGarderobe() != inGarderobe) {
+            if (bullet.getRoomId() != currentRoomId) {
                 return;
             }
             spriteBatch.draw(

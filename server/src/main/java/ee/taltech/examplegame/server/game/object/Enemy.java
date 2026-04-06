@@ -87,8 +87,8 @@ public class Enemy extends Character{
     public boolean canShootAt(Player player) {
         float enemyCenterX = getX() + ENEMY_WIDTH_IN_PIXELS * 0.5f;
         float enemyCenterY = getY() + ENEMY_HEIGHT_IN_PIXELS * 0.5f;
-        float playerCenterX = player.getX() + PLAYER_WIDTH_IN_PIXELS * 0.5f;
-        float playerCenterY = player.getY() + PLAYER_HEIGHT_IN_PIXELS * 0.5f;
+        float playerCenterX = player.getX() + player.getCurrentWidth() * 0.5f;
+        float playerCenterY = player.getY() + player.getCurrentHeight() * 0.5f;
         float dx = enemyCenterX - playerCenterX;
         float dy = enemyCenterY - playerCenterY;
         float distanceToPlayer = (float) Math.sqrt(dx * dx + dy * dy);

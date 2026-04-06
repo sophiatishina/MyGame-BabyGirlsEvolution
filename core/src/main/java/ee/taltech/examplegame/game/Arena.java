@@ -41,8 +41,12 @@ import static ee.taltech.examplegame.util.Sprites.taltechMapTexture;
 public class Arena {
     private static final float CAMERA_VIEW_WIDTH = 1280f;
     private static final float CAMERA_VIEW_HEIGHT = 720f;
+    private static final float DEFAULT_CAMERA_ZOOM = 1f;
+    private static final float MAIN_HALL_CAMERA_ZOOM = 0.5f;
     private static final float CROSSHAIR_SIZE = 16f;
     private static final float CROSSHAIR_THICKNESS = 2f;
+    private static final float MAIN_HALL_BULLET_SCALE = 0.5f;
+    private static final float MAIN_HALL_CROSSHAIR_SCALE = 0.5f;
 
     private final List<Player> players = new ArrayList<>();
     private final Map<Integer, EnemySprite> enemySprites = new HashMap<>();
@@ -98,6 +102,7 @@ public class Arena {
             player.setX(playerState.getX());
             player.setY(playerState.getY());
             player.setLives(playerState.getLives());
+            player.setRoomId(playerState.getRoomId());
             player.update(Gdx.graphics.getDeltaTime());
 
             if (playerState.getId() == localPlayerId) {
@@ -195,12 +200,13 @@ public class Arena {
             if (bullet.getRoomId() != currentRoomId) {
                 return;
             }
+            float bulletScale = currentRoomId == ROOM_MAIN_HALL ? MAIN_HALL_BULLET_SCALE : 1f;
             spriteBatch.draw(
                 Sprites.bulletTexture,
                 bullet.getX(),
                 bullet.getY(),
-                BULLET_WIDTH_IN_PIXELS,
-                BULLET_HEIGHT_IN_PIXELS
+                BULLET_WIDTH_IN_PIXELS * bulletScale,
+                BULLET_HEIGHT_IN_PIXELS * bulletScale
             );
         });
     }
@@ -209,21 +215,24 @@ public class Arena {
         Vector2 mouseWorldPosition = getMouseWorldPosition();
         float centerX = mouseWorldPosition.x;
         float centerY = mouseWorldPosition.y;
+        float crosshairScale = currentRoomId == ROOM_MAIN_HALL ? MAIN_HALL_CROSSHAIR_SCALE : 1f;
+        float crosshairSize = CROSSHAIR_SIZE * crosshairScale;
+        float crosshairThickness = CROSSHAIR_THICKNESS * crosshairScale;
 
         spriteBatch.setColor(Color.GREEN);
         spriteBatch.draw(
             Sprites.uiPixelTexture,
-            centerX - CROSSHAIR_SIZE * 0.5f,
-            centerY - CROSSHAIR_THICKNESS * 0.5f,
-            CROSSHAIR_SIZE,
-            CROSSHAIR_THICKNESS
+            centerX - crosshairSize * 0.5f,
+            centerY - crosshairThickness * 0.5f,
+            crosshairSize,
+            crosshairThickness
         );
         spriteBatch.draw(
             Sprites.uiPixelTexture,
-            centerX - CROSSHAIR_THICKNESS * 0.5f,
-            centerY - CROSSHAIR_SIZE * 0.5f,
-            CROSSHAIR_THICKNESS,
-            CROSSHAIR_SIZE
+            centerX - crosshairThickness * 0.5f,
+            centerY - crosshairSize * 0.5f,
+            crosshairThickness,
+            crosshairSize
         );
         spriteBatch.setColor(Color.WHITE);
     }
@@ -232,6 +241,8 @@ public class Arena {
         if (!localPlayerCoordsInitialized) {
             return;
         }
+
+        camera.zoom = currentRoomId == ROOM_MAIN_HALL ? MAIN_HALL_CAMERA_ZOOM : DEFAULT_CAMERA_ZOOM;
 
         float targetX = localPlayerX;
         float targetY = localPlayerY;
@@ -253,8 +264,8 @@ public class Arena {
     }
 
     private void clampCameraToBounds() {
-        float halfW = viewport.getWorldWidth() * 0.5f;
-        float halfH = viewport.getWorldHeight() * 0.5f;
+        float halfW = viewport.getWorldWidth() * camera.zoom * 0.5f;
+        float halfH = viewport.getWorldHeight() * camera.zoom * 0.5f;
 
         float minX = halfW;
         float minY = halfH;

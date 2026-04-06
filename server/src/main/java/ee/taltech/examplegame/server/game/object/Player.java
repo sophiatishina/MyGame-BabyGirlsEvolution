@@ -20,6 +20,7 @@ import static constant.Constants.*;
 public class Player {
     private static final float MAP_SOURCE_WIDTH = 3840f;
     private static final float MAP_SOURCE_HEIGHT = 2160f;
+    private static final float MAIN_HALL_SCALE = 0.42f;
 
     // STREET COLLISIONS
     private static final List<Rectangle> STREET_SOLID_OBJECTS = List.of(
@@ -41,7 +42,12 @@ public class Player {
             // central table
             createScaledObstacle(1000, 900, 1300, 100)
     );
-    private static final List<Rectangle> MAIN_HALL_SOLID_OBJECTS = List.of();
+    private static final List<Rectangle> MAIN_HALL_SOLID_OBJECTS = List.of(
+            createScaledObstacle(0, 0, 855, 300),
+            createScaledObstacle(855, 0, 800, 250),
+            createScaledObstacle(1655, 0, 200, 200),
+            createScaledObstacle(1855, 0, 500, 120)
+    );
 
     // DOORS
     private static final Rectangle ENTRANCE_TRIGGER = createScaledObstacle(2500, 600, 220, 200);
@@ -88,8 +94,8 @@ public class Player {
             case RIGHT -> x += PLAYER_SPEED;
         }
 
-        x = Math.max(ARENA_LOWER_BOUND_X, Math.min(x, ARENA_UPPER_BOUND_X - PLAYER_WIDTH_IN_PIXELS));
-        y = Math.max(ARENA_LOWER_BOUND_Y, Math.min(y, ARENA_UPPER_BOUND_Y - PLAYER_HEIGHT_IN_PIXELS));
+        x = Math.max(ARENA_LOWER_BOUND_X, Math.min(x, ARENA_UPPER_BOUND_X - getCurrentWidth()));
+        y = Math.max(ARENA_LOWER_BOUND_Y, Math.min(y, ARENA_UPPER_BOUND_Y - getCurrentHeight()));
 
         // ENTER GARDEROBE
         if (roomId == ROOM_STREET && entersEntrance(x, y)) {
@@ -119,8 +125,8 @@ public class Player {
         Rectangle playerHitBox = new Rectangle(
                 Math.round(nextX),
                 Math.round(nextY),
-                (int) PLAYER_WIDTH_IN_PIXELS,
-                (int) PLAYER_HEIGHT_IN_PIXELS
+                Math.round(getCurrentWidth()),
+                Math.round(getCurrentHeight())
         );
 
         List<Rectangle> solids = switch (roomId) {
@@ -137,7 +143,7 @@ public class Player {
             return false;
         }
 
-        Rectangle playerHitBox = HitBoxBuilder.constructPlayerHitBox(nextX, nextY);
+        Rectangle playerHitBox = HitBoxBuilder.constructPlayerHitBox(nextX, nextY, getCurrentWidth(), getCurrentHeight());
 
         return game.getEnemies().stream()
             .filter(enemy -> enemy.getLives() > 0)
@@ -151,8 +157,8 @@ public class Player {
         Rectangle playerHitBox = new Rectangle(
                 Math.round(nextX),
                 Math.round(nextY),
-                (int) PLAYER_WIDTH_IN_PIXELS,
-                (int) PLAYER_HEIGHT_IN_PIXELS
+                Math.round(getCurrentWidth()),
+                Math.round(getCurrentHeight())
         );
 
         return playerHitBox.intersects(ENTRANCE_TRIGGER);
@@ -164,8 +170,8 @@ public class Player {
         Rectangle playerHitBox = new Rectangle(
                 Math.round(nextX),
                 Math.round(nextY),
-                (int) PLAYER_WIDTH_IN_PIXELS,
-                (int) PLAYER_HEIGHT_IN_PIXELS
+                Math.round(getCurrentWidth()),
+                Math.round(getCurrentHeight())
         );
 
         return playerHitBox.intersects(EXIT_TRIGGER);
@@ -177,8 +183,8 @@ public class Player {
         Rectangle playerHitBox = new Rectangle(
                 Math.round(nextX),
                 Math.round(nextY),
-                (int) PLAYER_WIDTH_IN_PIXELS,
-                (int) PLAYER_HEIGHT_IN_PIXELS
+                Math.round(getCurrentWidth()),
+                Math.round(getCurrentHeight())
         );
 
         return playerHitBox.intersects(MAIN_HALL_TRIGGER);
@@ -210,7 +216,7 @@ public class Player {
         lastTeleportTime = System.currentTimeMillis();
         roomId = ROOM_MAIN_HALL;
 
-        float[] safePosition = findSafeTeleportPosition(220f, 420f);
+        float[] safePosition = findSafeTeleportPosition(50f, 800f);
         x = safePosition[0];
         y = safePosition[1];
 
@@ -218,8 +224,8 @@ public class Player {
     }
 
     private float[] findSafeTeleportPosition(float preferredX, float preferredY) {
-        float clampedPreferredX = Math.max(ARENA_LOWER_BOUND_X, Math.min(preferredX, ARENA_UPPER_BOUND_X - PLAYER_WIDTH_IN_PIXELS));
-        float clampedPreferredY = Math.max(ARENA_LOWER_BOUND_Y, Math.min(preferredY, ARENA_UPPER_BOUND_Y - PLAYER_HEIGHT_IN_PIXELS));
+        float clampedPreferredX = Math.max(ARENA_LOWER_BOUND_X, Math.min(preferredX, ARENA_UPPER_BOUND_X - getCurrentWidth()));
+        float clampedPreferredY = Math.max(ARENA_LOWER_BOUND_Y, Math.min(preferredY, ARENA_UPPER_BOUND_Y - getCurrentHeight()));
 
         if (isSafePosition(clampedPreferredX, clampedPreferredY)) {
             return new float[]{clampedPreferredX, clampedPreferredY};
@@ -231,8 +237,8 @@ public class Player {
                     float candidateX = clampedPreferredX + offsetX * TELEPORT_SEARCH_STEP;
                     float candidateY = clampedPreferredY + offsetY * TELEPORT_SEARCH_STEP;
 
-                    candidateX = Math.max(ARENA_LOWER_BOUND_X, Math.min(candidateX, ARENA_UPPER_BOUND_X - PLAYER_WIDTH_IN_PIXELS));
-                    candidateY = Math.max(ARENA_LOWER_BOUND_Y, Math.min(candidateY, ARENA_UPPER_BOUND_Y - PLAYER_HEIGHT_IN_PIXELS));
+                    candidateX = Math.max(ARENA_LOWER_BOUND_X, Math.min(candidateX, ARENA_UPPER_BOUND_X - getCurrentWidth()));
+                    candidateY = Math.max(ARENA_LOWER_BOUND_Y, Math.min(candidateY, ARENA_UPPER_BOUND_Y - getCurrentHeight()));
 
                     if (isSafePosition(candidateX, candidateY)) {
                         return new float[]{candidateX, candidateY};
@@ -276,8 +282,8 @@ public class Player {
             return;
         }
         game.addBullet(new Bullet(
-                x + PLAYER_WIDTH_IN_PIXELS / 2,
-                y + PLAYER_HEIGHT_IN_PIXELS / 2,
+                x + getCurrentWidth() / 2,
+                y + getCurrentHeight() / 2,
                 targetX,
                 targetY,
                 id,
@@ -301,5 +307,13 @@ public class Player {
 
     public boolean isInGarderobe() {
         return roomId == ROOM_GARDEROBE;
+    }
+
+    public float getCurrentWidth() {
+        return roomId == ROOM_MAIN_HALL ? PLAYER_WIDTH_IN_PIXELS * MAIN_HALL_SCALE : PLAYER_WIDTH_IN_PIXELS;
+    }
+
+    public float getCurrentHeight() {
+        return roomId == ROOM_MAIN_HALL ? PLAYER_HEIGHT_IN_PIXELS * MAIN_HALL_SCALE : PLAYER_HEIGHT_IN_PIXELS;
     }
 }

@@ -47,15 +47,19 @@ public class HitBoxBuilder {
      * @return A Rectangle representing the player's hitbox.
      */
     public static Rectangle constructPlayerHitBox(Player player) {
-        return constructPlayerHitBox(player.getX(), player.getY());
+        return constructPlayerHitBox(player.getX(), player.getY(), player.getCurrentWidth(), player.getCurrentHeight());
     }
 
     public static Rectangle constructPlayerHitBox(float x, float y) {
+        return constructPlayerHitBox(x, y, PLAYER_WIDTH_IN_PIXELS, PLAYER_HEIGHT_IN_PIXELS);
+    }
+
+    public static Rectangle constructPlayerHitBox(float x, float y, float width, float height) {
         return new Rectangle(
             Math.round(x + CHARACTER_HITBOX_INSET_X),
             Math.round(y + CHARACTER_HITBOX_INSET_Y),
-            Math.round(PLAYER_WIDTH_IN_PIXELS - 2 * CHARACTER_HITBOX_INSET_X),
-            Math.round(PLAYER_HEIGHT_IN_PIXELS - 2 * CHARACTER_HITBOX_INSET_Y)
+            Math.round(width - 2 * CHARACTER_HITBOX_INSET_X),
+            Math.round(height - 2 * CHARACTER_HITBOX_INSET_Y)
         );
     }
 }

@@ -14,14 +14,17 @@ import static constant.Constants.ENEMY_LIFEBAR_WIDTH_IN_PIXELS;
 import static constant.Constants.PLAYER_HEIGHT_IN_PIXELS;
 import static constant.Constants.PLAYER_LIVES_COUNT;
 import static constant.Constants.PLAYER_WIDTH_IN_PIXELS;
+import static constant.Constants.ROOM_MAIN_HALL;
 
 public class Player {
+    private static final float MAIN_HALL_SCALE = 0.42f;
 
     private final int id;
 
     private float x;
     private float y;
     private int lives = PLAYER_LIVES_COUNT;
+    private int roomId;
 
     private float stateTime = 0;
 
@@ -90,6 +93,10 @@ public class Player {
         this.lives = lives;
     }
 
+    public void setRoomId(int roomId) {
+        this.roomId = roomId;
+    }
+
     public int getLives() {
         return lives;
     }
@@ -109,16 +116,22 @@ public class Player {
                 frame,
                 x,
                 y,
-                PLAYER_WIDTH_IN_PIXELS,
-                PLAYER_HEIGHT_IN_PIXELS
+                getCurrentWidth(),
+                getCurrentHeight()
         );
 
         renderLifebar(spriteBatch);
     }
 
     private void renderLifebar(SpriteBatch spriteBatch) {
-        float barX = x - (ENEMY_LIFEBAR_WIDTH_IN_PIXELS - PLAYER_WIDTH_IN_PIXELS) * 0.5f;
-        float barY = y + PLAYER_HEIGHT_IN_PIXELS + ENEMY_LIFEBAR_OFFSET_Y;
+        float currentWidth = getCurrentWidth();
+        float currentHeight = getCurrentHeight();
+        float scaleFactor = currentWidth / PLAYER_WIDTH_IN_PIXELS;
+        float lifebarWidth = ENEMY_LIFEBAR_WIDTH_IN_PIXELS * scaleFactor;
+        float lifebarHeight = Math.max(3f, ENEMY_LIFEBAR_HEIGHT_IN_PIXELS * scaleFactor);
+        float lifebarOffsetY = ENEMY_LIFEBAR_OFFSET_Y * scaleFactor;
+        float barX = x - (lifebarWidth - currentWidth) * 0.5f;
+        float barY = y + currentHeight + lifebarOffsetY;
         float healthRatio = MathUtils.clamp((float) lives / PLAYER_LIVES_COUNT, 0f, 1f);
 
         spriteBatch.setColor(Color.DARK_GRAY);
@@ -126,8 +139,8 @@ public class Player {
             Sprites.uiPixelTexture,
             barX,
             barY,
-            ENEMY_LIFEBAR_WIDTH_IN_PIXELS,
-            ENEMY_LIFEBAR_HEIGHT_IN_PIXELS
+            lifebarWidth,
+            lifebarHeight
         );
 
         spriteBatch.setColor(Color.GREEN);
@@ -135,10 +148,18 @@ public class Player {
             Sprites.uiPixelTexture,
             barX,
             barY,
-            ENEMY_LIFEBAR_WIDTH_IN_PIXELS * healthRatio,
-            ENEMY_LIFEBAR_HEIGHT_IN_PIXELS
+            lifebarWidth * healthRatio,
+            lifebarHeight
         );
 
         spriteBatch.setColor(Color.WHITE);
+    }
+
+    private float getCurrentWidth() {
+        return roomId == ROOM_MAIN_HALL ? PLAYER_WIDTH_IN_PIXELS * MAIN_HALL_SCALE : PLAYER_WIDTH_IN_PIXELS;
+    }
+
+    private float getCurrentHeight() {
+        return roomId == ROOM_MAIN_HALL ? PLAYER_HEIGHT_IN_PIXELS * MAIN_HALL_SCALE : PLAYER_HEIGHT_IN_PIXELS;
     }
 }

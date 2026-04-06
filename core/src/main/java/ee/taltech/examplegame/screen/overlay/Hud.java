@@ -13,6 +13,8 @@ import message.GameStateMessage;
 import message.dto.PlayerState;
 
 import static constant.Constants.PLAYER_LIVES_COUNT;
+import static constant.Constants.ROOM_GARDEROBE;
+import static constant.Constants.ROOM_MAIN_HALL;
 import static ee.taltech.examplegame.component.LabelComponents.createLabelWithBackground;
 
 public class Hud {
@@ -92,26 +94,30 @@ public class Hud {
             .map(PlayerState::getLives)
             .orElse(PLAYER_LIVES_COUNT);
 
-        boolean localPlayerInGarderobe = gameStateMessage.getPlayerStates()
+        int localPlayerRoomId = gameStateMessage.getPlayerStates()
             .stream()
             .filter(playerState -> playerState.getId() == localPlayerId)
             .findFirst()
-            .map(PlayerState::isInGarderobe)
-            .orElse(false);
+            .map(PlayerState::getRoomId)
+            .orElse(0);
 
+        boolean localPlayerInGarderobe = localPlayerRoomId == ROOM_GARDEROBE;
         int enemiesLeft = localPlayerInGarderobe ? gameStateMessage.getEnemyStates().size() : 0;
 
         playerLivesLabel.setText("Player HP: " + playerLives);
         enemyLivesLabel.setText("Bots left: " + enemiesLeft);
-        statusLabel.setText(resolveStatus(playerLives, enemiesLeft, localPlayerInGarderobe));
+        statusLabel.setText(resolveStatus(playerLives, enemiesLeft, localPlayerRoomId));
         centerStatusLabel.setVisible(playerLives <= 0);
     }
 
-    private String resolveStatus(int playerLives, int enemiesLeft, boolean localPlayerInGarderobe) {
+    private String resolveStatus(int playerLives, int enemiesLeft, int localPlayerRoomId) {
         if (playerLives <= 0) {
             return "You lost";
         }
-        if (!localPlayerInGarderobe) {
+        if (localPlayerRoomId == ROOM_MAIN_HALL) {
+            return "Main Hall";
+        }
+        if (localPlayerRoomId != ROOM_GARDEROBE) {
             return "Go to Garderobe";
         }
         if (enemiesLeft <= 0) {

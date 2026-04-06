@@ -17,9 +17,9 @@ public class Bullet {
     private float y;
     private final int shotById;
     private final boolean shotByEnemy;
-    private final boolean inGarderobe;
+    private final int roomId;
 
-    public Bullet(float x, float y, Direction direction, int shotById, boolean shotByEnemy, boolean inGarderobe) {
+    public Bullet(float x, float y, Direction direction, int shotById, boolean shotByEnemy, int roomId) {
         this.x = x;
         this.y = y;
         this.direction = direction;
@@ -35,10 +35,10 @@ public class Bullet {
         };
         this.shotById = shotById;
         this.shotByEnemy = shotByEnemy;
-        this.inGarderobe = inGarderobe;
+        this.roomId = roomId;
     }
 
-    public Bullet(float x, float y, float targetX, float targetY, int shotById, boolean shotByEnemy, boolean inGarderobe) {
+    public Bullet(float x, float y, float targetX, float targetY, int shotById, boolean shotByEnemy, int roomId) {
         this.x = x;
         this.y = y;
         this.direction = null;
@@ -57,7 +57,7 @@ public class Bullet {
 
         this.shotById = shotById;
         this.shotByEnemy = shotByEnemy;
-        this.inGarderobe = inGarderobe;
+        this.roomId = roomId;
     }
 
     public void update() {
@@ -69,7 +69,7 @@ public class Bullet {
         BulletState bulletState = new BulletState();
         bulletState.setX(x);
         bulletState.setY(y);
-        bulletState.setInGarderobe(inGarderobe);
+        bulletState.setRoomId(roomId);
         return bulletState;
     }
 }

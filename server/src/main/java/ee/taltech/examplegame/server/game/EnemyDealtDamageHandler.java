@@ -7,6 +7,8 @@ import ee.taltech.examplegame.server.game.object.Player;
 import java.awt.Rectangle;
 import java.util.List;
 
+import static constant.Constants.ROOM_GARDEROBE;
+
 
 /**
  * Handles damage dealt by the enemies.
@@ -23,7 +25,7 @@ public class EnemyDealtDamageHandler {
         for (Enemy enemy : enemies) {
             Rectangle enemyHitBox = HitBoxBuilder.constructEnemyHitBox(enemy);
             for (Player player : players) {
-                if (!player.isInGarderobe()) {
+                if (player.getRoomId() != ROOM_GARDEROBE) {
                     continue;
                 }
                 Rectangle playerHitBox = HitBoxBuilder.constructPlayerHitBox(player);

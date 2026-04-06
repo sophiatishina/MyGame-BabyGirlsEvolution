@@ -6,7 +6,7 @@ public class Constants {
     public static final int PORT_TCP = 8080;
     public static final int PORT_UDP = 8081;
     // this should be changed depending on where the server is hosted
-    public static final String SERVER_IP = "193.40.157.245";
+    public static final String SERVER_IP = "localhost";
 
     // --- player constants ---
     public static final float PLAYER_SPEED = 2.0f;
@@ -53,5 +53,8 @@ public class Constants {
     public static final int ARENA_UPPER_BOUND_X = 1920;
     public static final int ARENA_LOWER_BOUND_Y = 0;
     public static final int ARENA_UPPER_BOUND_Y = 1080;
+    public static final int ROOM_STREET = 0;
+    public static final int ROOM_GARDEROBE = 1;
+    public static final int ROOM_MAIN_HALL = 2;
 
 }

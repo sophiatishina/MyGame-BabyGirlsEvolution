@@ -96,7 +96,7 @@ public class GameInstance extends Thread {
 
     private void updateEnemies() {
         List<Player> alivePlayers = players.stream()
-            .filter(player -> player.getLives() > 0 && player.isInGarderobe())
+            .filter(player -> player.getLives() > 0 && player.getRoomId() == ROOM_GARDEROBE)
             .toList();
 
         if (alivePlayers.isEmpty()) {
@@ -124,7 +124,7 @@ public class GameInstance extends Thread {
             enemy.getShootingDirection(target),
             enemy.getId(),
             true,
-            true
+            ROOM_GARDEROBE
         ));
     }
 

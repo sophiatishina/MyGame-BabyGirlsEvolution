@@ -12,7 +12,15 @@ import message.dto.Direction;
 import message.dto.PlayerState;
 
 import java.awt.Rectangle;
+import java.awt.Shape;
+import java.awt.geom.Area;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
+
+import javax.imageio.ImageIO;
 
 import static constant.Constants.*;
 
@@ -22,38 +30,38 @@ public class Player extends Character {
     private static final float MAP_SOURCE_WIDTH = 3840f;
     private static final float MAP_SOURCE_HEIGHT = 2160f;
     private static final float MAIN_HALL_SCALE = 0.42f;
+    private static final float MAIN_HALL_COLLISION_INSET_X = 18f;
+    private static final float MAIN_HALL_COLLISION_INSET_Y = 12f;
 
     // STREET COLLISIONS
-    private static final List<Rectangle> STREET_SOLID_OBJECTS = List.of(
-            createScaledObstacle(0, 0, 3840, 750),
-            createScaledObstacle(0, 900, 1200, 1260),
-            createScaledObstacle(3000, 1350, 520, 650)
+    private static final List<Shape> STREET_SOLID_OBJECTS = List.of(
+            createScaledRectangle(0, 0, 3840, 750),
+            createScaledRectangle(0, 900, 1200, 1260),
+            createScaledRectangle(3000, 1350, 520, 650)
     );
 
     // GARDEROBE COLLISIONS
-    private static final List<Rectangle> GARDEROBE_SOLID_OBJECTS = List.of(
+    private static final List<Shape> GARDEROBE_SOLID_OBJECTS = List.of(
             // top wall
-            createScaledObstacle(0, 0, 3840, 500),
+            createScaledRectangle(0, 0, 3840, 500),
             // left wall
-            createScaledObstacle(0, 150, 120, 2010),
+            createScaledRectangle(0, 150, 120, 2010),
             // right wall below the club door opening
-            createScaledObstacle(3750, 0, 120, 1210),
+            createScaledRectangle(3750, 0, 120, 1210),
             // bottom-left cabinet/machine
-            createScaledObstacle(120, 1740, 240, 240),
+            createScaledRectangle(120, 1740, 240, 240),
             // central table
-            createScaledObstacle(1000, 900, 1300, 100)
+            createScaledRectangle(1000, 900, 1300, 100)
     );
-    private static final List<Rectangle> MAIN_HALL_SOLID_OBJECTS = List.of(
-            createScaledObstacle(0, 0, 855, 300),
-            createScaledObstacle(855, 0, 800, 250),
-            createScaledObstacle(1655, 0, 200, 200),
-            createScaledObstacle(1855, 0, 500, 120)
+    private static final MainHallCollisionMask MAIN_HALL_COLLISION_MASK = MainHallCollisionMask.load(
+            "assets/sprites/MainHall.jpg",
+            "assets/sprites/MainHallCollision.png"
     );
 
     // DOORS
-    private static final Rectangle ENTRANCE_TRIGGER = createScaledObstacle(2500, 600, 220, 200);
-    private static final Rectangle EXIT_TRIGGER = createScaledObstacle(0, 1800, 500, 400);
-    private static final Rectangle MAIN_HALL_TRIGGER = createScaledObstacle(3030, 220, 520, 760);
+    private static final Rectangle ENTRANCE_TRIGGER = createScaledRectangle(2500, 600, 220, 200);
+    private static final Rectangle EXIT_TRIGGER = createScaledRectangle(0, 1800, 500, 400);
+    private static final Rectangle MAIN_HALL_TRIGGER = createScaledRectangle(3030, 220, 520, 760);
 
     private static final long TELEPORT_COOLDOWN_MS = 750L;
     private static final float TELEPORT_SEARCH_STEP = 40f;
@@ -129,13 +137,13 @@ public class Player extends Character {
                 Math.round(getCurrentHeight())
         );
 
-        List<Rectangle> solids = switch (roomId) {
-            case ROOM_GARDEROBE -> GARDEROBE_SOLID_OBJECTS;
-            case ROOM_MAIN_HALL -> MAIN_HALL_SOLID_OBJECTS;
-            default -> STREET_SOLID_OBJECTS;
-        };
+        if (roomId == ROOM_MAIN_HALL) {
+            return MAIN_HALL_COLLISION_MASK.intersects(createMainHallCollisionHitBox(nextX, nextY));
+        }
 
-        return solids.stream().anyMatch(playerHitBox::intersects);
+        List<Shape> solids = roomId == ROOM_GARDEROBE ? GARDEROBE_SOLID_OBJECTS : STREET_SOLID_OBJECTS;
+
+        return solids.stream().anyMatch(solid -> intersects(playerHitBox, solid));
     }
 
     private boolean collidesWithEnemy(float nextX, float nextY) {
@@ -251,7 +259,21 @@ public class Player extends Character {
         return !collidesWithSolidObject(nextX, nextY) && !collidesWithEnemy(nextX, nextY);
     }
 
-    private static Rectangle createScaledObstacle(float x, float y, float w, float h) {
+    private Rectangle createMainHallCollisionHitBox(float nextX, float nextY) {
+        int insetX = Math.round(MAIN_HALL_COLLISION_INSET_X);
+        int insetY = Math.round(MAIN_HALL_COLLISION_INSET_Y);
+        int width = Math.max(1, Math.round(getCurrentWidth()) - insetX * 2);
+        int height = Math.max(1, Math.round(getCurrentHeight()) - insetY * 2);
+
+        return new Rectangle(
+                Math.round(nextX) + insetX,
+                Math.round(nextY) + insetY,
+                width,
+                height
+        );
+    }
+
+    private static Rectangle createScaledRectangle(float x, float y, float w, float h) {
         float scaleX = ARENA_UPPER_BOUND_X / MAP_SOURCE_WIDTH;
         float scaleY = ARENA_UPPER_BOUND_Y / MAP_SOURCE_HEIGHT;
         float convertedY = MAP_SOURCE_HEIGHT - y - h;
@@ -262,6 +284,145 @@ public class Player extends Character {
                 Math.round(w * scaleX),
                 Math.round(h * scaleY)
         );
+    }
+
+    private static boolean intersects(Rectangle hitBox, Shape solid) {
+        Area intersectionArea = new Area(hitBox);
+        intersectionArea.intersect(new Area(solid));
+        return !intersectionArea.isEmpty();
+    }
+
+    private static final class MainHallCollisionMask {
+        private static final int COLOR_DELTA_RED_MIN = 35;
+        private static final int COLOR_DELTA_GREEN_MIN = 25;
+        private static final int COLOR_DELTA_BLUE_MAX = 40;
+        private static final int COLOR_SCORE_MIN = 95;
+        private static final int EDGE_SHRINK_RADIUS = 36;
+
+        private final int width;
+        private final int height;
+        private final boolean[] solidPixels;
+
+        private MainHallCollisionMask(int width, int height, boolean[] solidPixels) {
+            this.width = width;
+            this.height = height;
+            this.solidPixels = solidPixels;
+        }
+
+        private static MainHallCollisionMask load(String baseMapPath, String overlayPath) {
+            try {
+                BufferedImage baseMap = ImageIO.read(new File(baseMapPath));
+                BufferedImage overlay = ImageIO.read(new File(overlayPath));
+
+                if (baseMap == null || overlay == null) {
+                    throw new IOException("Failed to read main hall collision images");
+                }
+                if (baseMap.getWidth() != overlay.getWidth() || baseMap.getHeight() != overlay.getHeight()) {
+                    throw new IllegalStateException("Main hall collision overlay size does not match base map");
+                }
+
+                int width = overlay.getWidth();
+                int height = overlay.getHeight();
+                boolean[] solidPixels = new boolean[width * height];
+
+                for (int y = 0; y < height; y++) {
+                    for (int x = 0; x < width; x++) {
+                        int baseRgb = baseMap.getRGB(x, y);
+                        int overlayRgb = overlay.getRGB(x, y);
+
+                        int baseRed = (baseRgb >> 16) & 0xFF;
+                        int baseGreen = (baseRgb >> 8) & 0xFF;
+                        int baseBlue = baseRgb & 0xFF;
+                        int overlayRed = (overlayRgb >> 16) & 0xFF;
+                        int overlayGreen = (overlayRgb >> 8) & 0xFF;
+                        int overlayBlue = overlayRgb & 0xFF;
+
+                        int deltaRed = overlayRed - baseRed;
+                        int deltaGreen = overlayGreen - baseGreen;
+                        int deltaBlue = overlayBlue - baseBlue;
+                        int colorScore = deltaRed + deltaGreen - Math.max(deltaBlue, 0);
+
+                        if (deltaRed >= COLOR_DELTA_RED_MIN
+                                && deltaGreen >= COLOR_DELTA_GREEN_MIN
+                                && deltaBlue <= COLOR_DELTA_BLUE_MAX
+                                && colorScore >= COLOR_SCORE_MIN) {
+                            solidPixels[y * width + x] = true;
+                        }
+                    }
+                }
+
+                solidPixels = erode(solidPixels, width, height, EDGE_SHRINK_RADIUS);
+
+                return new MainHallCollisionMask(width, height, solidPixels);
+            } catch (IOException e) {
+                throw new UncheckedIOException("Failed to load main hall collision overlay", e);
+            }
+        }
+
+        private boolean intersects(Rectangle hitBox) {
+            float scaleX = ARENA_UPPER_BOUND_X / MAP_SOURCE_WIDTH;
+            float scaleY = ARENA_UPPER_BOUND_Y / MAP_SOURCE_HEIGHT;
+
+            int sourceMinX = clamp(Math.round(hitBox.x / scaleX), 0, width - 1);
+            int sourceMaxX = clamp(Math.round((hitBox.x + hitBox.width) / scaleX), 0, width - 1);
+            int sourceTopY = clamp(Math.round(MAP_SOURCE_HEIGHT - ((hitBox.y + hitBox.height) / scaleY)), 0, height - 1);
+            int sourceBottomY = clamp(Math.round(MAP_SOURCE_HEIGHT - (hitBox.y / scaleY)), 0, height - 1);
+
+            for (int y = sourceTopY; y <= sourceBottomY; y++) {
+                int rowOffset = y * width;
+                for (int x = sourceMinX; x <= sourceMaxX; x++) {
+                    if (solidPixels[rowOffset + x]) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static int clamp(int value, int min, int max) {
+            return Math.max(min, Math.min(value, max));
+        }
+
+        private static boolean[] erode(boolean[] source, int width, int height, int radius) {
+            if (radius <= 0) {
+                return source;
+            }
+
+            boolean[] eroded = new boolean[source.length];
+
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    int index = y * width + x;
+                    if (!source[index]) {
+                        continue;
+                    }
+
+                    boolean keepPixel = true;
+                    for (int offsetY = -radius; offsetY <= radius && keepPixel; offsetY++) {
+                        int sampleY = y + offsetY;
+                        if (sampleY < 0 || sampleY >= height) {
+                            keepPixel = false;
+                            break;
+                        }
+                        for (int offsetX = -radius; offsetX <= radius; offsetX++) {
+                            if (offsetX * offsetX + offsetY * offsetY > radius * radius) {
+                                continue;
+                            }
+
+                            int sampleX = x + offsetX;
+                            if (sampleX < 0 || sampleX >= width || !source[sampleY * width + sampleX]) {
+                                keepPixel = false;
+                                break;
+                            }
+                        }
+                    }
+
+                    eroded[index] = keepPixel;
+                }
+            }
+
+            return eroded;
+        }
     }
 
     public PlayerState getState() {

@@ -11,6 +11,7 @@ fonts/arial.ttf
 level1.tmx
 sprites/Garderobe.png
 sprites/MainHall.jpg
+sprites/MainHallCollision.png
 sprites/MainMenuLogo.png
 sprites/bullet.png
 sprites/enemy.png

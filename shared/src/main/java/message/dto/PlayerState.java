@@ -11,6 +11,7 @@ public class PlayerState {
     private float y;
     private int lives;
     private int roomId;
+    private int score;
 
     public boolean isInGarderobe() {
         return roomId == ROOM_GARDEROBE;

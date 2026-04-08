@@ -24,7 +24,6 @@ sprites/enemy_right1.png
 sprites/enemy_right2.png
 sprites/enemy_up.png
 sprites/girl.png
-sprites/koalio-single.png
 sprites/line.png
 sprites/r.png
 sprites/ramkashop.png

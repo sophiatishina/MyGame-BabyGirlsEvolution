@@ -98,6 +98,7 @@ public class Arena {
             player.setY(playerState.getY());
             player.setLives(playerState.getLives());
             player.setRoomId(playerState.getRoomId());
+            player.setScore(playerState.getScore());
             player.update(Gdx.graphics.getDeltaTime());
 
             if (playerState.getId() == localPlayerId) {

@@ -14,6 +14,7 @@ import static constant.Constants.ARENA_LOWER_BOUND_X;
 import static constant.Constants.ARENA_LOWER_BOUND_Y;
 import static constant.Constants.ARENA_UPPER_BOUND_X;
 import static constant.Constants.ARENA_UPPER_BOUND_Y;
+import static constant.Constants.SCORE_PER_BOT_KILL;
 /**
  * Handles bullet collisions with players and arena boundaries.
  */
@@ -30,10 +31,6 @@ public class BulletCollisionHandler {
         List<CollisionTarget> targets = new ArrayList<>();
         targets.addAll(players);
         targets.addAll(enemies);
-        return handleCollisions(bullets, targets);
-    }
-
-    private List<Bullet> handleCollisions(List<Bullet> bullets, List<CollisionTarget> targets) {
         List<Bullet> bulletsToBeRemoved = new ArrayList<>();
 
         for (CollisionTarget target : targets) {
@@ -42,8 +39,12 @@ public class BulletCollisionHandler {
                 if (target.acceptsBulletFrom(bullet)
                     && bullet.getRoomId() == target.getRoomId()
                     && hitBox.contains(bullet.getX(), bullet.getY())) {
+                    int targetLivesBeforeHit = target.getLives();
                     target.decreaseLives();
                     bulletsToBeRemoved.add(bullet);
+                    if (target instanceof Enemy && targetLivesBeforeHit > 0 && target.getLives() <= 0) {
+                        awardScoreToShooter(players, bullet.getShotById());
+                    }
                     Log.info("Target with id " + target.getId() + " was hit. " + target.getLives() + " lives left.");
                 }
             }
@@ -52,6 +53,13 @@ public class BulletCollisionHandler {
         bulletsToBeRemoved.addAll(findOutOfBoundsBullets(bullets));
         bullets.removeAll(bulletsToBeRemoved);  // remove bullets that hit a player or move out of bounds
         return bullets;
+    }
+
+    private void awardScoreToShooter(List<Player> players, int shooterId) {
+        players.stream()
+            .filter(player -> player.getId() == shooterId)
+            .findFirst()
+            .ifPresent(player -> player.addScore(SCORE_PER_BOT_KILL));
     }
 
     /**

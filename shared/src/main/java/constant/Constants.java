@@ -13,6 +13,8 @@ public class Constants {
     public static final int PLAYER_LIVES_COUNT = 50;
     public static final float PLAYER_HEIGHT_IN_PIXELS = 200;
     public static final float PLAYER_WIDTH_IN_PIXELS = 200;
+    public static final int SCORE_PER_BOT_KILL = 10;
+    public static final int LEVEL_TWO_SCORE_THRESHOLD = 30;
 
     // --- enemy constants ---
     public static final int ENEMY_LIVES_COUNT = 10;

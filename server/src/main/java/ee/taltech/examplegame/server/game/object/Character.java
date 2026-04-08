@@ -39,7 +39,6 @@ public abstract class Character implements CollisionTarget {
         this.lives = lives;
     }
 
-
     /**
      * Decrease lives by 1 if hit by an enemy.
      * Implements a cooldown to prevent multiple rapid hits.

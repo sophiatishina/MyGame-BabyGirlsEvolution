@@ -12,6 +12,8 @@ import message.dto.Direction;
 import message.dto.PlayerState;
 
 import java.awt.Rectangle;
+import java.awt.Shape;
+import java.awt.geom.Area;
 import java.util.List;
 
 import static constant.Constants.*;
@@ -24,40 +26,46 @@ public class Player extends Character {
     private static final float MAIN_HALL_SCALE = 0.42f;
 
     // STREET COLLISIONS
-    private static final List<Rectangle> STREET_SOLID_OBJECTS = List.of(
-            createScaledObstacle(0, 0, 3840, 750),
-            createScaledObstacle(0, 900, 1200, 1260),
-            createScaledObstacle(3000, 1350, 520, 650)
+    private static final List<Shape> STREET_SOLID_OBJECTS = List.of(
+            createScaledRectangle(0, 0, 3840, 750),
+            createScaledRectangle(0, 900, 1200, 1260),
+            createScaledRectangle(3000, 1350, 520, 650)
     );
 
     // GARDEROBE COLLISIONS
-    private static final List<Rectangle> GARDEROBE_SOLID_OBJECTS = List.of(
+    private static final List<Shape> GARDEROBE_SOLID_OBJECTS = List.of(
             // top wall
-            createScaledObstacle(0, 0, 3840, 500),
+            createScaledRectangle(0, 0, 3840, 500),
             // left wall
-            createScaledObstacle(0, 150, 120, 2010),
+            createScaledRectangle(0, 150, 120, 2010),
             // right wall below the club door opening
-            createScaledObstacle(3750, 0, 120, 1210),
+            createScaledRectangle(3750, 0, 120, 1210),
             // bottom-left cabinet/machine
-            createScaledObstacle(120, 1740, 240, 240),
+            createScaledRectangle(120, 1740, 240, 240),
             // central table
-            createScaledObstacle(1000, 900, 1300, 100)
+            createScaledRectangle(1000, 900, 1300, 100)
     );
-    private static final List<Rectangle> MAIN_HALL_SOLID_OBJECTS = List.of(
-            createScaledObstacle(0, 0, 855, 300),
-            createScaledObstacle(855, 0, 800, 250),
-            createScaledObstacle(1655, 0, 200, 200),
-            createScaledObstacle(1855, 0, 500, 120)
+
+    // MAIN HALL COLLISIONS - Gradually adding furniture
+    private static final List<Shape> MAIN_HALL_SOLID_OBJECTS = List.of(
+            // Walls
+            createScaledRectangle(0, 0, 3840, 150),       // Top wall
+            createScaledRectangle(0, 2050, 3840, 110),    // Bottom wall
+            createScaledRectangle(0, 0, 80, 2160),        // Left wall
+            createScaledRectangle(3760, 0, 80, 2160),     // Right wall
+            
+            // Bar area (top center)
+            createScaledRectangle(800, 200, 2240, 280)
     );
 
     // DOORS
-    private static final Rectangle ENTRANCE_TRIGGER = createScaledObstacle(2500, 600, 220, 200);
-    private static final Rectangle EXIT_TRIGGER = createScaledObstacle(0, 1800, 500, 400);
-    private static final Rectangle MAIN_HALL_TRIGGER = createScaledObstacle(3030, 220, 520, 760);
+    private static final Rectangle ENTRANCE_TRIGGER = createScaledRectangle(2500, 600, 220, 200);
+    private static final Rectangle EXIT_TRIGGER = createScaledRectangle(0, 1800, 500, 400);
+    private static final Rectangle MAIN_HALL_TRIGGER = createScaledRectangle(3030, 220, 520, 760);
 
     private static final long TELEPORT_COOLDOWN_MS = 750L;
     private static final float TELEPORT_SEARCH_STEP = 40f;
-    private static final int TELEPORT_SEARCH_RADIUS = 8;
+    private static final int TELEPORT_SEARCH_RADIUS = 16;
 
     private final Connection connection;
     private final PlayerMovementListener movementListener = new PlayerMovementListener(this);
@@ -129,13 +137,14 @@ public class Player extends Character {
                 Math.round(getCurrentHeight())
         );
 
-        List<Rectangle> solids = switch (roomId) {
-            case ROOM_GARDEROBE -> GARDEROBE_SOLID_OBJECTS;
-            case ROOM_MAIN_HALL -> MAIN_HALL_SOLID_OBJECTS;
-            default -> STREET_SOLID_OBJECTS;
-        };
+        List<Shape> solids;
+        if (roomId == ROOM_MAIN_HALL) {
+            solids = MAIN_HALL_SOLID_OBJECTS;
+        } else {
+            solids = roomId == ROOM_GARDEROBE ? GARDEROBE_SOLID_OBJECTS : STREET_SOLID_OBJECTS;
+        }
 
-        return solids.stream().anyMatch(playerHitBox::intersects);
+        return solids.stream().anyMatch(solid -> intersects(playerHitBox, solid));
     }
 
     private boolean collidesWithEnemy(float nextX, float nextY) {
@@ -213,7 +222,7 @@ public class Player extends Character {
         lastTeleportTime = System.currentTimeMillis();
         roomId = ROOM_MAIN_HALL;
 
-        float[] safePosition = findSafeTeleportPosition(50f, 800f);
+        float[] safePosition = findSafeTeleportPosition(200f, 780f);
         setX(safePosition[0]);
         setY(safePosition[1]);
 
@@ -251,7 +260,8 @@ public class Player extends Character {
         return !collidesWithSolidObject(nextX, nextY) && !collidesWithEnemy(nextX, nextY);
     }
 
-    private static Rectangle createScaledObstacle(float x, float y, float w, float h) {
+
+    private static Rectangle createScaledRectangle(float x, float y, float w, float h) {
         float scaleX = ARENA_UPPER_BOUND_X / MAP_SOURCE_WIDTH;
         float scaleY = ARENA_UPPER_BOUND_Y / MAP_SOURCE_HEIGHT;
         float convertedY = MAP_SOURCE_HEIGHT - y - h;
@@ -263,6 +273,13 @@ public class Player extends Character {
                 Math.round(h * scaleY)
         );
     }
+
+    private static boolean intersects(Rectangle hitBox, Shape solid) {
+        Area intersectionArea = new Area(hitBox);
+        intersectionArea.intersect(new Area(solid));
+        return !intersectionArea.isEmpty();
+    }
+
 
     public PlayerState getState() {
         PlayerState state = new PlayerState();

@@ -23,6 +23,7 @@ public class Hud {
     private final Stage stage;
     private final Integer localPlayerId;
     private final Label playerLivesLabel;
+    private final Label playerScoreLabel;
     private final Label enemyLivesLabel;
     private final Label statusLabel;
     private final Label centerStatusLabel;
@@ -46,11 +47,13 @@ public class Hud {
         Table table = createHudTable();
         table.setDebug(false);  // true - outline all table cells, labels with a red line (makes table non-transparent)
         playerLivesLabel = createLabelWithBackground("Player HP: " + PLAYER_LIVES_COUNT, Color.WHITE, 24);
+        playerScoreLabel = createLabelWithBackground("Score: 0", Color.WHITE, 24);
         enemyLivesLabel = createLabelWithBackground("Bots left: 0", Color.WHITE, 24);
         statusLabel = createLabelWithBackground("Kill all bots", Color.WHITE, 28);
         centerStatusLabel = createLabelWithBackground("You lost", Color.WHITE, 42);
         centerStatusLabel.setVisible(false);
         table.add(playerLivesLabel).padRight(16);
+        table.add(playerScoreLabel).padRight(16);
         table.add(enemyLivesLabel).padRight(16);
         table.add(statusLabel);
         stage.addActor(table);
@@ -101,12 +104,20 @@ public class Hud {
             .map(PlayerState::getRoomId)
             .orElse(0);
 
+        int playerScore = gameStateMessage.getPlayerStates()
+            .stream()
+            .filter(playerState -> playerState.getId() == localPlayerId)
+            .findFirst()
+            .map(PlayerState::getScore)
+            .orElse(0);
+
         int enemiesLeft = (int) gameStateMessage.getEnemyStates()
             .stream()
             .filter(enemyState -> enemyState.getRoomId() == localPlayerRoomId)
             .count();
 
         playerLivesLabel.setText("Player HP: " + playerLives);
+        playerScoreLabel.setText("Score: " + playerScore);
         enemyLivesLabel.setText("Bots left: " + enemiesLeft);
         statusLabel.setText(resolveStatus(playerLives, enemiesLeft, localPlayerRoomId));
         centerStatusLabel.setVisible(playerLives <= 0);

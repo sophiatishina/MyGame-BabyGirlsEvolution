@@ -6,12 +6,10 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
 public class Sprites {
     //Tegelasel ja kuulil on õige pilt.
-    public static final Texture playerTexture = new Texture("sprites/koalio-single.png");
     public static final Texture taltechMapTexture = new Texture("sprites/taltech-map.png");
     public static final Texture garderobeMapTexture = new Texture("sprites/Garderobe.png");
     public static final Texture mainHallMapTexture = new Texture("sprites/MainHall.jpg");
     public static final Texture bulletTexture = new Texture("sprites/bullet.png");
-    public static final Texture enemyTexture = new Texture("sprites/enemy.png");
     public static final Texture enemyRightTexture1 = new Texture("sprites/enemy_right1.png");
     public static final Texture enemyRightTexture2 = new Texture("sprites/enemy_right2.png");
     public static final Texture enemyLeftTexture1 = new Texture("sprites/enemy_left1.png");

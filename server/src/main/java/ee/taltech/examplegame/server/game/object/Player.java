@@ -73,6 +73,7 @@ public class Player extends Character {
 
     private final GameInstance game;
     private int roomId = ROOM_STREET;
+    private int score = 0;
 
     private long lastTeleportTime = 0L;
 
@@ -288,7 +289,12 @@ public class Player extends Character {
         state.setY(getY());
         state.setLives(getLives());
         state.setRoomId(roomId);
+        state.setScore(score);
         return state;
+    }
+
+    public void addScore(int scoreDelta) {
+        score += scoreDelta;
     }
 
     public void shoot(float targetX, float targetY) {

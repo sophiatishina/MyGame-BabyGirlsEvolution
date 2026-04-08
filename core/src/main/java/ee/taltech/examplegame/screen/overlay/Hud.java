@@ -16,6 +16,7 @@ import static constant.Constants.PLAYER_LIVES_COUNT;
 import static constant.Constants.ROOM_GARDEROBE;
 import static constant.Constants.ROOM_MAIN_HALL;
 import static ee.taltech.examplegame.component.LabelComponents.createLabelWithBackground;
+import static ee.taltech.examplegame.util.Sprites.uiPixelTexture;
 
 public class Hud {
 
@@ -27,6 +28,7 @@ public class Hud {
     private final Label enemyLivesLabel;
     private final Label statusLabel;
     private final Label centerStatusLabel;
+    private boolean localPlayerLost;
 
 
     /**
@@ -82,6 +84,15 @@ public class Hud {
      */
     public void render(GameStateMessage gameStateMessage) {
         updateLabels(gameStateMessage);
+        if (localPlayerLost) {
+            Viewport viewport = stage.getViewport();
+            SpriteBatch batch = (SpriteBatch) stage.getBatch();
+            batch.begin();
+            batch.setColor(0f, 0f, 0f, 0.45f);
+            batch.draw(uiPixelTexture, 0, 0, viewport.getWorldWidth(), viewport.getWorldHeight());
+            batch.setColor(Color.WHITE);
+            batch.end();
+        }
         stage.draw();
     }
 
@@ -120,7 +131,9 @@ public class Hud {
         playerScoreLabel.setText("Score: " + playerScore);
         enemyLivesLabel.setText("Bots left: " + enemiesLeft);
         statusLabel.setText(resolveStatus(playerLives, enemiesLeft, localPlayerRoomId));
-        centerStatusLabel.setVisible(playerLives <= 0);
+        localPlayerLost = playerLives <= 0;
+        centerStatusLabel.setVisible(localPlayerLost);
+        centerStatusLabel.toFront();
     }
 
     private String resolveStatus(int playerLives, int enemiesLeft, int localPlayerRoomId) {

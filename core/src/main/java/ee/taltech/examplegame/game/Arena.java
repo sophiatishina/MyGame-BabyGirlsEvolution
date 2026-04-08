@@ -38,6 +38,7 @@ public class Arena {
     private static final float CAMERA_VIEW_HEIGHT = 720f;
     private static final float DEFAULT_CAMERA_ZOOM = 1f;
     private static final float MAIN_HALL_CAMERA_ZOOM = 0.5f;
+    private static final float MAIN_HALL_SCALE = 0.42f;
     private static final float CROSSHAIR_SIZE = 16f;
     private static final float CROSSHAIR_THICKNESS = 2f;
     private static final float MAIN_HALL_BULLET_SCALE = 0.5f;
@@ -102,8 +103,14 @@ public class Arena {
             player.update(Gdx.graphics.getDeltaTime());
 
             if (playerState.getId() == localPlayerId) {
-                localPlayerX = playerState.getX() + PLAYER_WIDTH_IN_PIXELS * 0.5f;
-                localPlayerY = playerState.getY() + PLAYER_HEIGHT_IN_PIXELS * 0.5f;
+                float playerWidth = playerState.getRoomId() == ROOM_MAIN_HALL
+                    ? PLAYER_WIDTH_IN_PIXELS * MAIN_HALL_SCALE
+                    : PLAYER_WIDTH_IN_PIXELS;
+                float playerHeight = playerState.getRoomId() == ROOM_MAIN_HALL
+                    ? PLAYER_HEIGHT_IN_PIXELS * MAIN_HALL_SCALE
+                    : PLAYER_HEIGHT_IN_PIXELS;
+                localPlayerX = playerState.getX() + playerWidth * 0.5f;
+                localPlayerY = playerState.getY() + playerHeight * 0.5f;
                 localPlayerCoordsInitialized = true;
                 currentRoomId = playerState.getRoomId();
             }
@@ -259,8 +266,6 @@ public class Arena {
     }
 
     public Vector2 getMouseWorldPosition() {
-        viewport.apply();
-        updateCamera(Gdx.graphics.getDeltaTime());
         return viewport.unproject(new Vector2(Gdx.input.getX(), Gdx.input.getY()));
     }
 }

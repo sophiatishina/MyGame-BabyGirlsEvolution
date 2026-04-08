@@ -1,12 +1,12 @@
 package ee.taltech.examplegame.game;
 
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.MathUtils;
 import ee.taltech.examplegame.util.Sprites;
+import message.dto.Direction;
 
 import static constant.Constants.LEVEL_TWO_SCORE_THRESHOLD;
 import static constant.Constants.PLAYER_HEIGHT_IN_PIXELS;
@@ -26,43 +26,33 @@ public class Player {
     private int lives = PLAYER_LIVES_COUNT;
     private int roomId;
     private int score = 0;
+    private boolean scoreInitialized;
 
     private float stateTime = 0;
+    private float previousX;
+    private float previousY;
+    private boolean positionInitialized;
 
-    private boolean movingLeft = false;
-    private boolean movingRight = false;
     private boolean moving = false;
+    private Direction facing = Direction.RIGHT;
 
-    private Animation<TextureRegion> walkRight;
-    private Animation<TextureRegion> walkLeft;
-
-    private Texture walkr1;
-    private Texture walkr2;
-    private Texture walkl1;
-    private Texture walkl2;
-    private Texture levelTwoTexture;
+    private final Animation<TextureRegion> walkRight;
+    private final Animation<TextureRegion> walkLeft;
+    private final Animation<TextureRegion> secondWalkRight;
+    private final Animation<TextureRegion> secondWalkLeft;
     private float transformationTimeLeft = 0f;
-    private boolean wasLevelTwo = false;
 
     public Player(int id) {
         this.id = id;
 
-        walkr1 = new Texture("sprites/walkr1.png");
-        walkr2 = new Texture("sprites/walkr2.png");
-        walkl1 = new Texture("sprites/walkl1.png");
-        walkl2 = new Texture("sprites/walkl2.png");
-        levelTwoTexture = new Texture("sprites/r.png");
-
-        TextureRegion r1 = new TextureRegion(walkr1);
-        TextureRegion r2 = new TextureRegion(walkr2);
-        TextureRegion l1 = new TextureRegion(walkl1);
-        TextureRegion l2 = new TextureRegion(walkl2);
-
-        walkRight = new Animation<>(0.15f, r1, r2);
-        walkLeft = new Animation<>(0.15f, l1, l2);
+        walkRight = new Animation<>(0.15f, new TextureRegion(Sprites.playerWalkRightTexture1), new TextureRegion(Sprites.playerWalkRightTexture2));
+        walkLeft = new Animation<>(0.15f, new TextureRegion(Sprites.playerWalkLeftTexture1), new TextureRegion(Sprites.playerWalkLeftTexture2));
+        secondWalkRight = new Animation<>(0.15f, Sprites.secondRightRegion1, Sprites.secondRightRegion2);
+        secondWalkLeft = new Animation<>(0.15f, Sprites.secondLeftRegion1, Sprites.secondLeftRegion2);
     }
 
     public void update(float delta) {
+        updateMovementState();
         if (transformationTimeLeft > 0f) {
             transformationTimeLeft = Math.max(0f, transformationTimeLeft - delta);
         }
@@ -72,20 +62,6 @@ public class Player {
     }
 
     public void setX(float x) {
-        float diff = x - this.x;
-
-        if (diff > 0.01f) {
-            movingRight = true;
-            movingLeft = false;
-            moving = true;
-        } else if (diff < -0.01f) {
-            movingLeft = true;
-            movingRight = false;
-            moving = true;
-        } else {
-            moving = false;
-        }
-
         this.x = x;
     }
 
@@ -110,32 +86,31 @@ public class Player {
     }
 
     public void setScore(int score) {
-        boolean isNowLevelTwo = score >= LEVEL_TWO_SCORE_THRESHOLD;
-        if (!wasLevelTwo && isNowLevelTwo) {
+        boolean crossedLevelTwoThreshold = scoreInitialized
+            && this.score < LEVEL_TWO_SCORE_THRESHOLD
+            && score >= LEVEL_TWO_SCORE_THRESHOLD;
+
+        if (crossedLevelTwoThreshold) {
             transformationTimeLeft = TRANSFORMATION_DURATION;
         }
+
         this.score = score;
-        wasLevelTwo = isNowLevelTwo;
+        scoreInitialized = true;
     }
 
     public void render(SpriteBatch spriteBatch) {
         TextureRegion baseFrame = resolveBaseFrame();
+        TextureRegion levelTwoFrame = resolveLevelTwoFrame();
         boolean isLevelTwo = score >= LEVEL_TWO_SCORE_THRESHOLD;
 
         if (transformationTimeLeft > 0f) {
-            renderTransformation(spriteBatch, baseFrame);
+            renderTransformation(spriteBatch, baseFrame, levelTwoFrame);
             renderLifebar(spriteBatch);
             return;
         }
 
         if (isLevelTwo) {
-            spriteBatch.draw(
-                levelTwoTexture,
-                x,
-                y,
-                getCurrentWidth(),
-                getCurrentHeight()
-            );
+            drawContained(spriteBatch, levelTwoFrame, x, y, getCurrentWidth(), getCurrentHeight());
             renderLifebar(spriteBatch);
             return;
         }
@@ -152,19 +127,47 @@ public class Player {
     }
 
     private TextureRegion resolveBaseFrame() {
-        TextureRegion frame;
-
-        if (movingRight) {
-            frame = walkRight.getKeyFrame(stateTime, true);
-        } else if (movingLeft) {
-            frame = walkLeft.getKeyFrame(stateTime, true);
-        } else {
-            frame = walkRight.getKeyFrame(0);
-        }
-        return frame;
+        return switch (facing) {
+            case LEFT -> moving ? walkLeft.getKeyFrame(stateTime, true) : walkLeft.getKeyFrame(0);
+            case UP -> walkRight.getKeyFrame(0);
+            case DOWN -> walkRight.getKeyFrame(0);
+            case RIGHT -> moving ? walkRight.getKeyFrame(stateTime, true) : walkRight.getKeyFrame(0);
+        };
     }
 
-    private void renderTransformation(SpriteBatch spriteBatch, TextureRegion baseFrame) {
+    private TextureRegion resolveLevelTwoFrame() {
+        return switch (facing) {
+            case LEFT -> moving ? secondWalkLeft.getKeyFrame(stateTime, true) : Sprites.secondLeftRegion1;
+            case UP -> Sprites.secondUpRegion;
+            case DOWN -> Sprites.secondDownRegion;
+            case RIGHT -> moving ? secondWalkRight.getKeyFrame(stateTime, true) : Sprites.secondRightRegion1;
+        };
+    }
+
+    private void updateMovementState() {
+        if (!positionInitialized) {
+            previousX = x;
+            previousY = y;
+            positionInitialized = true;
+            moving = false;
+            return;
+        }
+
+        float dx = x - previousX;
+        float dy = y - previousY;
+        moving = Math.abs(dx) > 0.01f || Math.abs(dy) > 0.01f;
+
+        if (moving) {
+            facing = Math.abs(dx) > Math.abs(dy)
+                ? (dx >= 0f ? Direction.RIGHT : Direction.LEFT)
+                : (dy >= 0f ? Direction.UP : Direction.DOWN);
+        }
+
+        previousX = x;
+        previousY = y;
+    }
+
+    private void renderTransformation(SpriteBatch spriteBatch, TextureRegion baseFrame, TextureRegion levelTwoFrame) {
         float progress = 1f - transformationTimeLeft / TRANSFORMATION_DURATION;
         float width = getCurrentWidth();
         float height = getCurrentHeight();
@@ -187,10 +190,10 @@ public class Player {
         spriteBatch.draw(baseFrame, auraX, auraY, auraWidth, auraHeight);
 
         spriteBatch.setColor(1f, 0.88f, 0.35f, auraAlpha * 0.35f);
-        spriteBatch.draw(levelTwoTexture, auraX, auraY, auraWidth, auraHeight);
+        drawContained(spriteBatch, levelTwoFrame, auraX, auraY, auraWidth, auraHeight);
 
         spriteBatch.setColor(1f, 1f, 1f, newAlpha);
-        spriteBatch.draw(levelTwoTexture, x, y, width, height);
+        drawContained(spriteBatch, levelTwoFrame, x, y, width, height);
 
         renderTransformationSparks(spriteBatch, centerX, centerY, width, height, progress);
         renderTransformationRing(spriteBatch, centerX, centerY, width, height, progress);
@@ -247,6 +250,23 @@ public class Player {
 
     private void renderLifebar(SpriteBatch spriteBatch) {
         UiRenderer.renderLifebar(spriteBatch, x, y, getCurrentWidth(), getCurrentHeight(), lives, PLAYER_LIVES_COUNT);
+    }
+
+    private void drawContained(SpriteBatch spriteBatch, TextureRegion frame, float x, float y, float boxWidth, float boxHeight) {
+        float sourceWidth = frame.getRegionWidth();
+        float sourceHeight = frame.getRegionHeight();
+        if (sourceWidth <= 0f || sourceHeight <= 0f) {
+            spriteBatch.draw(frame, x, y, boxWidth, boxHeight);
+            return;
+        }
+
+        float scale = Math.min(boxWidth / sourceWidth, boxHeight / sourceHeight);
+        float drawWidth = sourceWidth * scale;
+        float drawHeight = sourceHeight * scale;
+        float drawX = x + (boxWidth - drawWidth) * 0.5f;
+        float drawY = y + (boxHeight - drawHeight) * 0.5f;
+
+        spriteBatch.draw(frame, drawX, drawY, drawWidth, drawHeight);
     }
 
     private float getCurrentWidth() {

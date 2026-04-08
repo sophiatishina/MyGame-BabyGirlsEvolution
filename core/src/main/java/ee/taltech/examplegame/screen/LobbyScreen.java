@@ -41,6 +41,7 @@ public class LobbyScreen extends ScreenAdapter {
     Texture gun;
     String hoveredItem = "";
     BitmapFont font = new BitmapFont();
+    private Texture multiplyBtn;
 
     boolean showShop = false;
 
@@ -48,6 +49,7 @@ public class LobbyScreen extends ScreenAdapter {
 
     private Stage stage;
     private ImageButton withBotsActor;
+    private ImageButton multiplyActor;
 
     public LobbyScreen(Game game) {
         this.game = game;
@@ -64,6 +66,7 @@ public class LobbyScreen extends ScreenAdapter {
         cancelBtn = new Texture("sprites/cancel.png");
         knife = new Texture("button/knife.png");
         gun = new Texture("button/gun.png");
+        multiplyBtn = new Texture("button/multiply.png");
 
         stage = new Stage(new ScreenViewport());
         Gdx.input.setInputProcessor(stage);
@@ -72,9 +75,15 @@ public class LobbyScreen extends ScreenAdapter {
                 new TextureRegionDrawable(new TextureRegion(withBotsBtn));
         withBotsActor = new ImageButton(drawable);
 
-        withBotsActor.setTransform(true);
+        TextureRegionDrawable multiplyDrawable =
+            new TextureRegionDrawable(new TextureRegion(multiplyBtn));
 
+        multiplyActor = new ImageButton(multiplyDrawable);
+
+        withBotsActor.setTransform(true);
         withBotsActor.setVisible(false);
+        multiplyActor.setTransform(true);
+        multiplyActor.setVisible(false);
 
         // hover как в Title
         final float hoverScale = 1.08f;
@@ -97,6 +106,7 @@ public class LobbyScreen extends ScreenAdapter {
         };
 
         withBotsActor.addListener(hoverListener);
+        multiplyActor.addListener(hoverListener);
         withBotsActor.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
@@ -107,6 +117,7 @@ public class LobbyScreen extends ScreenAdapter {
         });
 
         stage.addActor(withBotsActor);
+        stage.addActor(multiplyActor);
     }
 
     @Override
@@ -123,8 +134,8 @@ public class LobbyScreen extends ScreenAdapter {
         float cancelHeight = 60;
         float cancelX = 0;
         float cancelY = 0;
-        float cancelOffsetX = 70; // отступ от правого края рамки
-        float cancelOffsetY = 50; // отступ от верхнего края рамки
+        float cancelOffsetX = 70;
+        float cancelOffsetY = 50;
 
         batch.begin();
 
@@ -161,10 +172,10 @@ public class LobbyScreen extends ScreenAdapter {
         float shopY = Gdx.graphics.getHeight() - shopHeight - 40;
 
         batch.draw(shopBtn, shopX, shopY, shopWidth, shopHeight);
-        float lineHeight = 200; // толщина линии
+        float lineHeight = 200;
         
-        float lineY = shopY - 110; // чуть ниже кнопки
-        batch.draw(line,0, lineY, Gdx.graphics.getWidth(), // на всю ширину экрана
+        float lineY = shopY - 110;
+        batch.draw(line,0, lineY, Gdx.graphics.getWidth(),
             lineHeight
         );
         if (showShop) {
@@ -180,21 +191,14 @@ public class LobbyScreen extends ScreenAdapter {
 
             batch.draw(cancelBtn, cancelX, cancelY, cancelWidth, cancelHeight);
             // gun knife
-            // размер карточек
             float itemWidth = 550;
             float itemHeight = 500;
 
-            // стартовая позиция (внутри рамки)
             float startX = frameX + 140;
             float startY = frameY + h - itemHeight + 20;
 
-            // расстояние между предметами
             float spacing = 0;
-
-            // рисуем knife
             batch.draw(knife, startX, startY, itemWidth, itemHeight);
-
-            // рисуем gun справа от knife
             batch.draw(gun, startX + itemWidth + spacing, startY, itemWidth, itemHeight);
 
             float mouseX = Gdx.input.getX();
@@ -237,8 +241,8 @@ public class LobbyScreen extends ScreenAdapter {
         }
 
         if (showFrame) {
-            float w = 800;
-            float h = 400;
+            float w = 1200;
+            float h = 700;
 
             float frameX = Gdx.graphics.getWidth()/2f - w/2f;
             float frameY = Gdx.graphics.getHeight()/2f - h/2f;
@@ -248,7 +252,7 @@ public class LobbyScreen extends ScreenAdapter {
             float btnW = 400;
             float btnH = 300;
 
-            float btnInsideX = frameX + 110;
+            float btnInsideX = frameX + 220;
             float btnInsideY = frameY + h/2f - btnH/2f;
 
             batch.draw(withBotsBtn, btnInsideX, btnInsideY, btnW, btnH);
@@ -256,6 +260,20 @@ public class LobbyScreen extends ScreenAdapter {
             withBotsActor.setVisible(true);
             withBotsActor.setSize(btnW, btnH);
             withBotsActor.setPosition(btnInsideX, btnInsideY);
+
+            // multiply
+
+            float multiplyX = btnInsideX + btnW - 20;
+            float multiplyY = btnInsideY;
+
+            batch.draw(multiplyBtn, multiplyX, multiplyY, btnW, btnH);
+
+            multiplyActor.setVisible(true);
+            multiplyActor.setSize(btnW, btnH);
+            multiplyActor.setPosition(multiplyX, multiplyY);
+        } else {
+            withBotsActor.setVisible(false);
+            multiplyActor.setVisible(false);
         }
         batch.draw(line, 0, lineY, Gdx.graphics.getWidth(), lineHeight);
         if (!hoveredItem.isEmpty()) {

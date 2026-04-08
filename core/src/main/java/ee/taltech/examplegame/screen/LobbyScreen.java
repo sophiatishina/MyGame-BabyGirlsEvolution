@@ -6,6 +6,7 @@ import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.Actor;
@@ -32,6 +33,16 @@ public class LobbyScreen extends ScreenAdapter {
     Texture playBtn;
     Texture frame;
     Texture withBotsBtn;
+    Texture shopBtn;
+    Texture shopFrame;
+    Texture line;
+    Texture cancelBtn;
+    Texture knife;
+    Texture gun;
+    String hoveredItem = "";
+    BitmapFont font = new BitmapFont();
+
+    boolean showShop = false;
 
     boolean showFrame = false;
 
@@ -47,6 +58,12 @@ public class LobbyScreen extends ScreenAdapter {
         playBtn = new Texture("button/play.png");
         frame = new Texture("button/ramka.png");
         withBotsBtn = new Texture("button/withbots.png");
+        shopBtn = new Texture("sprites/shop.png");
+        shopFrame = new Texture("sprites/ramkashop.png");
+        line = new Texture("sprites/line.png");
+        cancelBtn = new Texture("sprites/cancel.png");
+        knife = new Texture("button/knife.png");
+        gun = new Texture("button/gun.png");
 
         stage = new Stage(new ScreenViewport());
         Gdx.input.setInputProcessor(stage);
@@ -57,7 +74,6 @@ public class LobbyScreen extends ScreenAdapter {
 
         withBotsActor.setTransform(true);
 
-        // ❗ СКРЫТА ПО УМОЛЧАНИЮ
         withBotsActor.setVisible(false);
 
         // hover как в Title
@@ -81,8 +97,6 @@ public class LobbyScreen extends ScreenAdapter {
         };
 
         withBotsActor.addListener(hoverListener);
-
-        // 💣 ЛОГИКА КАК В TITLE
         withBotsActor.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
@@ -105,6 +119,12 @@ public class LobbyScreen extends ScreenAdapter {
 
         float x = Gdx.graphics.getWidth()/2f - playerWidth/2f;
         float y = 40;
+        float cancelWidth = 80;
+        float cancelHeight = 60;
+        float cancelX = 0;
+        float cancelY = 0;
+        float cancelOffsetX = 70; // отступ от правого края рамки
+        float cancelOffsetY = 50; // отступ от верхнего края рамки
 
         batch.begin();
 
@@ -134,8 +154,68 @@ public class LobbyScreen extends ScreenAdapter {
         float btnY = 0;
 
         batch.draw(playBtn, btnX, btnY, btnWidth, btnHeight);
+        // SHOP
+        float shopWidth = 130;
+        float shopHeight = 60;
+        float shopX = Gdx.graphics.getWidth() - shopWidth - 280;
+        float shopY = Gdx.graphics.getHeight() - shopHeight - 40;
 
-        // 👉 клик по PLAY
+        batch.draw(shopBtn, shopX, shopY, shopWidth, shopHeight);
+        float lineHeight = 200; // толщина линии
+        
+        float lineY = shopY - 110; // чуть ниже кнопки
+        batch.draw(line,0, lineY, Gdx.graphics.getWidth(), // на всю ширину экрана
+            lineHeight
+        );
+        if (showShop) {
+            float w = 1350;
+            float h = 600;
+
+            float frameX = Gdx.graphics.getWidth()/2f - w/2f;
+            float frameY = Gdx.graphics.getHeight()/2f - h/2f;
+
+            batch.draw(shopFrame, frameX, frameY, w, h);
+            cancelX = frameX + w - cancelWidth - cancelOffsetX;
+            cancelY = frameY + h - cancelHeight - cancelOffsetY;
+
+            batch.draw(cancelBtn, cancelX, cancelY, cancelWidth, cancelHeight);
+            // gun knife
+            // размер карточек
+            float itemWidth = 550;
+            float itemHeight = 500;
+
+            // стартовая позиция (внутри рамки)
+            float startX = frameX + 140;
+            float startY = frameY + h - itemHeight + 20;
+
+            // расстояние между предметами
+            float spacing = 0;
+
+            // рисуем knife
+            batch.draw(knife, startX, startY, itemWidth, itemHeight);
+
+            // рисуем gun справа от knife
+            batch.draw(gun, startX + itemWidth + spacing, startY, itemWidth, itemHeight);
+
+            float mouseX = Gdx.input.getX();
+            float mouseY = Gdx.graphics.getHeight() - Gdx.input.getY();
+            hoveredItem = "";
+            // knife
+            if (mouseX >= startX && mouseX <= startX + itemWidth &&
+                mouseY >= startY && mouseY <= startY + itemHeight) {
+
+                hoveredItem = "Knife: fast attack, high bleed damage";
+            }
+
+            // gun
+            float gunX = startX + itemWidth + spacing;
+            if (mouseX >= gunX && mouseX <= gunX + itemWidth &&
+                mouseY >= startY && mouseY <= startY + itemHeight) {
+
+                hoveredItem = "Gun: medium damage, long range";
+            }
+        }
+        
         if (Gdx.input.justTouched()) {
             float touchX = Gdx.input.getX();
             float touchY = Gdx.graphics.getHeight() - Gdx.input.getY();
@@ -144,6 +224,15 @@ public class LobbyScreen extends ScreenAdapter {
                 touchY >= btnY && touchY <= btnY + btnHeight) {
 
                 showFrame = true;
+            }
+            if (touchX >= shopX && touchX <= shopX + shopWidth &&
+                touchY >= shopY && touchY <= shopY + shopHeight) {
+                    showShop = true;
+            }
+            if (showShop &&
+                touchX >= cancelX && touchX <= cancelX + cancelWidth &&
+                touchY >= cancelY && touchY <= cancelY + cancelHeight) {
+                    showShop = false;
             }
         }
 
@@ -164,12 +253,14 @@ public class LobbyScreen extends ScreenAdapter {
 
             batch.draw(withBotsBtn, btnInsideX, btnInsideY, btnW, btnH);
 
-            // 👉 теперь показываем кнопку
             withBotsActor.setVisible(true);
             withBotsActor.setSize(btnW, btnH);
             withBotsActor.setPosition(btnInsideX, btnInsideY);
         }
-
+        batch.draw(line, 0, lineY, Gdx.graphics.getWidth(), lineHeight);
+        if (!hoveredItem.isEmpty()) {
+            font.draw(batch, hoveredItem, 50, 50);
+}
         batch.end();
 
         stage.act(delta);
@@ -190,5 +281,9 @@ public class LobbyScreen extends ScreenAdapter {
         frame.dispose();
         withBotsBtn.dispose();
         stage.dispose();
+        shopBtn.dispose();
+        shopFrame.dispose();
+        line.dispose();
+        cancelBtn.dispose();
     }
 }

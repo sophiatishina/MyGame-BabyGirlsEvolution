@@ -2,6 +2,8 @@ button/Default .png
 button/Exit.png
 button/Start.png
 button/down.png
+button/gun.png
+button/knife.png
 button/play.png
 button/ramka.png
 button/up.png
@@ -11,10 +13,9 @@ fonts/arial.ttf
 level1.tmx
 sprites/Garderobe.png
 sprites/MainHall.jpg
-sprites/MainHall.png
-sprites/MainHallCollision.png
 sprites/MainMenuLogo.png
 sprites/bullet.png
+sprites/cancel.png
 sprites/enemy.png
 sprites/enemy_down.png
 sprites/enemy_left1.png
@@ -24,8 +25,11 @@ sprites/enemy_right2.png
 sprites/enemy_up.png
 sprites/girl.png
 sprites/koalio-single.png
+sprites/line.png
 sprites/r.png
+sprites/ramkashop.png
 sprites/sexLobby.jpg
+sprites/shop.png
 sprites/taltech-map.png
 sprites/walkl.png
 sprites/walkl1.png

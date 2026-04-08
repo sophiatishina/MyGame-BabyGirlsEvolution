@@ -1,5 +1,6 @@
 package ee.taltech.examplegame.util;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -10,18 +11,34 @@ public class Sprites {
     public static final Texture garderobeMapTexture = new Texture("sprites/Garderobe.png");
     public static final Texture mainHallMapTexture = new Texture("sprites/MainHall.jpg");
     public static final Texture bulletTexture = new Texture("sprites/bullet.png");
+    public static final Texture playerWalkRightTexture1 = new Texture("sprites/walkr1.png");
+    public static final Texture playerWalkRightTexture2 = new Texture("sprites/walkr2.png");
+    public static final Texture playerWalkLeftTexture1 = new Texture("sprites/walkl1.png");
+    public static final Texture playerWalkLeftTexture2 = new Texture("sprites/walkl2.png");
     public static final Texture enemyRightTexture1 = new Texture("sprites/enemy_right1.png");
     public static final Texture enemyRightTexture2 = new Texture("sprites/enemy_right2.png");
     public static final Texture enemyLeftTexture1 = new Texture("sprites/enemy_left1.png");
     public static final Texture enemyLeftTexture2 = new Texture("sprites/enemy_left2.png");
     public static final Texture enemyUpTexture = new Texture("sprites/enemy_up.png");
     public static final Texture enemyDownTexture = new Texture("sprites/enemy_down.png");
+    public static final Texture secondRightTexture1 = new Texture("sprites/second_right1.PNG");
+    public static final Texture secondRightTexture2 = new Texture("sprites/second_right2.PNG");
+    public static final Texture secondLeftTexture1 = new Texture("sprites/second_left1.PNG");
+    public static final Texture secondLeftTexture2 = new Texture("sprites/second_left2.PNG");
+    public static final Texture secondUpTexture = new Texture("sprites/second_up.PNG");
+    public static final Texture secondDownTexture = new Texture("sprites/second_down.PNG");
     public static final TextureRegion enemyRightRegion1 = new TextureRegion(enemyRightTexture1);
     public static final TextureRegion enemyRightRegion2 = new TextureRegion(enemyRightTexture2);
     public static final TextureRegion enemyLeftRegion1 = new TextureRegion(enemyLeftTexture1);
     public static final TextureRegion enemyLeftRegion2 = new TextureRegion(enemyLeftTexture2);
     public static final TextureRegion enemyUpRegion = new TextureRegion(enemyUpTexture);
     public static final TextureRegion enemyDownRegion = new TextureRegion(enemyDownTexture);
+    public static final TextureRegion secondRightRegion1 = createTrimmedRegion("sprites/second_right1.PNG", secondRightTexture1);
+    public static final TextureRegion secondRightRegion2 = createTrimmedRegion("sprites/second_right2.PNG", secondRightTexture2);
+    public static final TextureRegion secondLeftRegion1 = createTrimmedRegion("sprites/second_left1.PNG", secondLeftTexture1);
+    public static final TextureRegion secondLeftRegion2 = createTrimmedRegion("sprites/second_left2.PNG", secondLeftTexture2);
+    public static final TextureRegion secondUpRegion = createTrimmedRegion("sprites/second_up.PNG", secondUpTexture);
+    public static final TextureRegion secondDownRegion = createTrimmedRegion("sprites/second_down.PNG", secondDownTexture);
     public static final Texture uiPixelTexture = createUiPixelTexture();
 
     private static Texture createUiPixelTexture() {
@@ -31,5 +48,33 @@ public class Sprites {
         Texture texture = new Texture(pixmap);
         pixmap.dispose();
         return texture;
+    }
+
+    private static TextureRegion createTrimmedRegion(String path, Texture texture) {
+        Pixmap pixmap = new Pixmap(Gdx.files.internal(path));
+        int minX = pixmap.getWidth();
+        int minY = pixmap.getHeight();
+        int maxX = -1;
+        int maxY = -1;
+
+        for (int y = 0; y < pixmap.getHeight(); y++) {
+            for (int x = 0; x < pixmap.getWidth(); x++) {
+                if ((pixmap.getPixel(x, y) & 0x000000ff) == 0) {
+                    continue;
+                }
+                if (x < minX) minX = x;
+                if (y < minY) minY = y;
+                if (x > maxX) maxX = x;
+                if (y > maxY) maxY = y;
+            }
+        }
+
+        pixmap.dispose();
+
+        if (maxX < minX || maxY < minY) {
+            return new TextureRegion(texture);
+        }
+
+        return new TextureRegion(texture, minX, minY, maxX - minX + 1, maxY - minY + 1);
     }
 }

@@ -10,6 +10,7 @@ button/up.png
 button/withbots.png
 fonts/PixelifySans-VariableFont_wght.ttf
 fonts/arial.ttf
+fonts/second_right2.PNG
 level1.tmx
 sprites/Garderobe.png
 sprites/MainHall.jpg
@@ -27,6 +28,12 @@ sprites/girl.png
 sprites/line.png
 sprites/r.png
 sprites/ramkashop.png
+sprites/second_down.PNG
+sprites/second_left1.PNG
+sprites/second_left2.PNG
+sprites/second_right1.PNG
+sprites/second_right2.PNG
+sprites/second_up.PNG
 sprites/sexLobby.jpg
 sprites/shop.png
 sprites/taltech-map.png

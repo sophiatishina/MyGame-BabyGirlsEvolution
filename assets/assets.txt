@@ -4,6 +4,7 @@ button/Start.png
 button/down.png
 button/gun.png
 button/knife.png
+button/multiply.png
 button/play.png
 button/ramka.png
 button/up.png

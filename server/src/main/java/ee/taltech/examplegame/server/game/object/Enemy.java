@@ -7,6 +7,10 @@ import message.dto.Direction;
 import message.dto.EnemyState;
 
 import java.awt.Rectangle;
+import java.awt.Shape;
+import java.awt.geom.Area;
+import java.awt.geom.Path2D;
+import java.util.List;
 
 import static constant.Constants.ARENA_LOWER_BOUND_X;
 import static constant.Constants.ARENA_LOWER_BOUND_Y;
@@ -19,6 +23,7 @@ import static constant.Constants.ENEMY_SHOOT_RANGE_IN_PIXELS;
 import static constant.Constants.ENEMY_SHOOT_TIMEOUT_IN_MILLIS;
 import static constant.Constants.ENEMY_SPEED;
 import static constant.Constants.ENEMY_WIDTH_IN_PIXELS;
+import static constant.Constants.ROOM_GARDEROBE;
 import static constant.Constants.ROOM_MAIN_HALL;
 
 
@@ -28,7 +33,56 @@ import static constant.Constants.ROOM_MAIN_HALL;
  */
 @Getter
 public class Enemy extends Character{
+    private static final float MAP_SOURCE_WIDTH = 3840f;
+    private static final float MAP_SOURCE_HEIGHT = 2160f;
     private static final float MAIN_HALL_SCALE = 0.42f;
+    private static final float MAIN_HALL_TILED_WIDTH = 3840f;
+    private static final float MAIN_HALL_TILED_HEIGHT = 2176f;
+    private static final float SPAWN_SEARCH_STEP = 20f;
+    private static final int SPAWN_SEARCH_RADIUS = 20;
+
+    private static final List<Shape> STREET_SOLID_OBJECTS = List.of(
+            createScaledRectangle(0, 0, 2520, 770),
+            createScaledRectangle(2515, 0, 516, 487),
+            createScaledRectangle(3030, 0, 807, 1056),
+            createScaledRectangle(0, 1099, 1056, 502)
+    );
+
+    private static final List<Shape> GARDEROBE_SOLID_OBJECTS = List.of(
+            createScaledRectangle(0f, -3.52714f, 2934.58f, 495.351f),
+            createScaledRectangle(-14.1086f, 814.77f, 518.49f, 445.971f),
+            createScaledRectangle(984.073f, 966.437f, 1435.55f, 33.296f),
+            createScaledRectangle(3449.55f, 624.304f, 398.567f, 1232.52f)
+    );
+
+    private static final List<Shape> MAIN_HALL_SOLID_OBJECTS = List.of(
+            createTiledPolygon(698.374f, 1336.79f,
+                    "0,0 151.667,134.031 624.304,-59.9614 451.474,-176.357"),
+
+            createTiledPolygon(-3.52714f, 691.32f,
+                    "0,0 405.621,-105.814 620.777,45.8529 712.483,17.6357 984.073,229.264 994.654,331.551 430.311,500.854 691.32,871.204 493.8,931.166 998.181,1488.45 3.52714,1484.93"),
+
+            createTiledPolygon(0.0582464f, 406.691f,
+                    "-14.1086,67.0157 1333.6,-216.86 1415.92,-158.285 1822.09,-290.732 2248.17,-309.358 2446.68,-257.997 2724.42,-275.117 2756.22,-385.053 2916.17,-366.427 2916.05,-246.068 2918.73,-181.588 3848.03,83.5814 3869.22,-410.892 -7.11253,-413.746"),
+
+            createTiledPolygon(1149.85f, 1717.72f,
+                    "0,0 811.243,-356.241 1290.93,-59.9614 1280.35,84.6514 574.924,433.839 1333.26,261.009 1506.09,162.249 1939.93,444.42 352.714,455.001 7.05428,169.303"),
+
+            createTiledPolygon(1901.13f, 370.35f,
+                    "49.38,-10.5814 243.373,-45.8529 465.583,49.38 613.723,-5.68434e-14 800.661,63.4886 476.164,155.194"),
+
+            createTiledPolygon(2698.26f, 659.576f,
+                    "56.4343,-21.1629 370.35,-134.031 589.033,-63.4886 257.481,56.4343"),
+
+            createTiledPolygon(3569.47f, 663.103f,
+                    "3.52714,24.69 -310.389,165.776 -84.6514,250.427 218.683,105.814"),
+
+            createTiledPolygon(2730.01f, 892.367f,
+                    "10.5814,70.5428 -342.133,211.629 -345.66,306.861 215.156,631.359 525.544,455.001 1111.05,723.064 1118.1,-7.05428 797.134,253.954 553.761,317.443"),
+
+            createTiledPolygon(3103.89f, 1707.14f,
+                    "0,0 218.683,-141.086 638.413,88.1786 451.474,222.21")
+    );
 
     private static int idCounter = 1;
     private long lastShotTime;
@@ -64,20 +118,70 @@ public class Enemy extends Character{
         targetY = Math.clamp(targetY, ARENA_LOWER_BOUND_Y, ARENA_UPPER_BOUND_Y - getCurrentHeight());
 
         Rectangle playerHitBox = player.getHitBox();
-        if (!HitBoxBuilder.constructHitBox(targetX, targetY, getCurrentWidth(), getCurrentHeight(), HitBoxProfile.ENEMY).intersects(playerHitBox)) {
+        if (canMoveTo(playerHitBox, targetX, targetY)) {
             setX(targetX);
             setY(targetY);
             return;
         }
 
-        if (!HitBoxBuilder.constructHitBox(targetX, currentY, getCurrentWidth(), getCurrentHeight(), HitBoxProfile.ENEMY).intersects(playerHitBox)) {
+        if (canMoveTo(playerHitBox, targetX, currentY)) {
             setX(targetX);
             return;
         }
 
-        if (!HitBoxBuilder.constructHitBox(currentX, targetY, getCurrentWidth(), getCurrentHeight(), HitBoxProfile.ENEMY).intersects(playerHitBox)) {
+        if (canMoveTo(playerHitBox, currentX, targetY)) {
             setY(targetY);
         }
+    }
+
+    private boolean canMoveTo(Rectangle playerHitBox, float nextX, float nextY) {
+        Rectangle enemyHitBox = HitBoxBuilder.constructHitBox(nextX, nextY, getCurrentWidth(), getCurrentHeight(), HitBoxProfile.ENEMY);
+        return !enemyHitBox.intersects(playerHitBox) && !collidesWithSolidObject(nextX, nextY);
+    }
+
+    public float[] findSafeSpawnPosition(float preferredX, float preferredY) {
+        float clampedX = Math.max(ARENA_LOWER_BOUND_X, Math.min(preferredX, ARENA_UPPER_BOUND_X - getCurrentWidth()));
+        float clampedY = Math.max(ARENA_LOWER_BOUND_Y, Math.min(preferredY, ARENA_UPPER_BOUND_Y - getCurrentHeight()));
+
+        if (!collidesWithSolidObject(clampedX, clampedY)) {
+            return new float[]{clampedX, clampedY};
+        }
+
+        for (int radius = 1; radius <= SPAWN_SEARCH_RADIUS; radius++) {
+            for (int offsetX = -radius; offsetX <= radius; offsetX++) {
+                for (int offsetY = -radius; offsetY <= radius; offsetY++) {
+                    float candidateX = clampedX + offsetX * SPAWN_SEARCH_STEP;
+                    float candidateY = clampedY + offsetY * SPAWN_SEARCH_STEP;
+
+                    candidateX = Math.max(ARENA_LOWER_BOUND_X, Math.min(candidateX, ARENA_UPPER_BOUND_X - getCurrentWidth()));
+                    candidateY = Math.max(ARENA_LOWER_BOUND_Y, Math.min(candidateY, ARENA_UPPER_BOUND_Y - getCurrentHeight()));
+
+                    if (!collidesWithSolidObject(candidateX, candidateY)) {
+                        return new float[]{candidateX, candidateY};
+                    }
+                }
+            }
+        }
+
+        return new float[]{clampedX, clampedY};
+    }
+
+    private boolean collidesWithSolidObject(float nextX, float nextY) {
+        Rectangle enemyHitBox = new Rectangle(
+                Math.round(nextX),
+                Math.round(nextY),
+                Math.round(getCurrentWidth()),
+                Math.round(getCurrentHeight())
+        );
+
+        List<Shape> solids;
+        if (roomId == ROOM_MAIN_HALL) {
+            solids = MAIN_HALL_SOLID_OBJECTS;
+        } else {
+            solids = roomId == ROOM_GARDEROBE ? GARDEROBE_SOLID_OBJECTS : STREET_SOLID_OBJECTS;
+        }
+
+        return solids.stream().anyMatch(solid -> intersects(enemyHitBox, solid));
     }
 
     public boolean canShootAt(Player player) {
@@ -147,5 +251,54 @@ public class Enemy extends Character{
         enemyState.setLives(getLives());
         enemyState.setRoomId(roomId);
         return enemyState;
+    }
+
+    private static Rectangle createScaledRectangle(float x, float y, float w, float h) {
+        float scaleX = ARENA_UPPER_BOUND_X / MAP_SOURCE_WIDTH;
+        float scaleY = ARENA_UPPER_BOUND_Y / MAP_SOURCE_HEIGHT;
+        float convertedY = MAP_SOURCE_HEIGHT - y - h;
+
+        return new Rectangle(
+                Math.round(x * scaleX),
+                Math.round(convertedY * scaleY),
+                Math.round(w * scaleX),
+                Math.round(h * scaleY)
+        );
+    }
+
+    private static Shape createTiledPolygon(float objectX, float objectY, String points) {
+        float scaleX = ARENA_UPPER_BOUND_X / MAIN_HALL_TILED_WIDTH;
+        float scaleY = ARENA_UPPER_BOUND_Y / MAIN_HALL_TILED_HEIGHT;
+
+        Path2D.Float path = new Path2D.Float();
+        String[] vertices = points.split(" ");
+        boolean first = true;
+
+        for (String vertex : vertices) {
+            if (vertex.isBlank()) continue;
+
+            String[] xy = vertex.split(",");
+            float localX = Float.parseFloat(xy[0]);
+            float localY = Float.parseFloat(xy[1]);
+
+            float worldX = (objectX + localX) * scaleX;
+            float worldY = (MAIN_HALL_TILED_HEIGHT - (objectY + localY)) * scaleY;
+
+            if (first) {
+                path.moveTo(worldX, worldY);
+                first = false;
+            } else {
+                path.lineTo(worldX, worldY);
+            }
+        }
+
+        path.closePath();
+        return new Area(path);
+    }
+
+    private static boolean intersects(Rectangle hitBox, Shape solid) {
+        Area intersectionArea = new Area(hitBox);
+        intersectionArea.intersect(new Area(solid));
+        return !intersectionArea.isEmpty();
     }
 }

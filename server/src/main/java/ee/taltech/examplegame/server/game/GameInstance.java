@@ -26,7 +26,7 @@ import static constant.Constants.*;
  * it ensures that the game state updates at a fixed tick rate without blocking other processes in the main server.
  */
 public class GameInstance extends Thread {
-    private static final float[] GARDEROBE_ENEMY_SPAWN_POINT = new float[]{180f, 100f};
+    private static final float[] GARDEROBE_ENEMY_SPAWN_POINT = new float[]{500f, 100f};
     private static final float[][] MAIN_HALL_ENEMY_SPAWN_POINTS = new float[][]{
         {860f, 600f},
         {1180f, 760f},
@@ -111,7 +111,12 @@ public class GameInstance extends Thread {
     private void spawnMainHallEnemy() {
         float[] spawnPoint = MAIN_HALL_ENEMY_SPAWN_POINTS[nextMainHallSpawnIndex % MAIN_HALL_ENEMY_SPAWN_POINTS.length];
         nextMainHallSpawnIndex++;
-        addEnemy(spawnPoint[0], spawnPoint[1], ENEMY_LIVES_COUNT, ROOM_MAIN_HALL);
+
+        Enemy enemy = new Enemy(spawnPoint[0], spawnPoint[1], ENEMY_LIVES_COUNT, ROOM_MAIN_HALL);
+        float[] safeSpawnPoint = enemy.findSafeSpawnPosition(spawnPoint[0], spawnPoint[1]);
+        enemy.setX(safeSpawnPoint[0]);
+        enemy.setY(safeSpawnPoint[1]);
+        enemies.add(enemy);
     }
 
     private void updateEnemies() {

@@ -14,6 +14,7 @@ import message.dto.PlayerState;
 import java.awt.Rectangle;
 import java.awt.Shape;
 import java.awt.geom.Area;
+import java.awt.geom.Path2D;
 import java.util.List;
 
 import static constant.Constants.*;
@@ -27,45 +28,66 @@ public class Player extends Character {
 
     // STREET COLLISIONS
     private static final List<Shape> STREET_SOLID_OBJECTS = List.of(
-            createScaledRectangle(0, 0, 3840, 750),
-            createScaledRectangle(0, 900, 1200, 1260),
-            createScaledRectangle(3000, 1350, 520, 650)
+            createScaledRectangle(0, 0, 2520, 770),
+            createScaledRectangle(2515, 0, 516, 487),
+            createScaledRectangle(3030, 0, 807, 1056),
+            createScaledRectangle(0, 1099, 1056, 502)
     );
 
     // GARDEROBE COLLISIONS
     private static final List<Shape> GARDEROBE_SOLID_OBJECTS = List.of(
-            // top wall
-            createScaledRectangle(0, 0, 3840, 500),
-            // left wall
-            createScaledRectangle(0, 150, 120, 2010),
-            // right wall below the club door opening
-            createScaledRectangle(3750, 0, 120, 1210),
-            // bottom-left cabinet/machine
-            createScaledRectangle(120, 1740, 240, 240),
-            // central table
-            createScaledRectangle(1000, 900, 1300, 100)
+            createScaledRectangle(0f, -3.52714f, 2934.58f, 495.351f),
+            createScaledRectangle(-14.1086f, 814.77f, 518.49f, 445.971f),
+            createScaledRectangle(984.073f, 966.437f, 1435.55f, 33.296f),
+            createScaledRectangle(3449.55f, 624.304f, 398.567f, 1232.52f)
     );
 
-    // MAIN HALL COLLISIONS - Gradually adding furniture
+    // MAIN HALL COLLISIONS FROM UPDATED TILED MAP
+    private static final float MAIN_HALL_TILED_WIDTH = 3840f;
+    private static final float MAIN_HALL_TILED_HEIGHT = 2176f;
+
     private static final List<Shape> MAIN_HALL_SOLID_OBJECTS = List.of(
-            // Walls
-            createScaledRectangle(0, 0, 3840, 150),       // Top wall
-            createScaledRectangle(0, 2050, 3840, 110),    // Bottom wall
-            createScaledRectangle(0, 0, 80, 2160),        // Left wall
-            createScaledRectangle(3760, 0, 80, 2160),     // Right wall
-            
-            // Bar area (top center)
-            createScaledRectangle(800, 200, 2240, 280)
+            createTiledPolygon(698.374f, 1336.79f,
+                    "0,0 151.667,134.031 624.304,-59.9614 451.474,-176.357"),
+
+            createTiledPolygon(-3.52714f, 691.32f,
+                    "0,0 405.621,-105.814 620.777,45.8529 712.483,17.6357 984.073,229.264 994.654,331.551 430.311,500.854 691.32,871.204 493.8,931.166 998.181,1488.45 3.52714,1484.93"),
+
+            createTiledPolygon(0.0582464f, 406.691f,
+                    "-14.1086,67.0157 1333.6,-216.86 1415.92,-158.285 1822.09,-290.732 2248.17,-309.358 2446.68,-257.997 2724.42,-275.117 2756.22,-385.053 2916.17,-366.427 2916.05,-246.068 2918.73,-181.588 3848.03,83.5814 3869.22,-410.892 -7.11253,-413.746"),
+
+            createTiledPolygon(1149.85f, 1717.72f,
+                    "0,0 811.243,-356.241 1290.93,-59.9614 1280.35,84.6514 574.924,433.839 1333.26,261.009 1506.09,162.249 1939.93,444.42 352.714,455.001 7.05428,169.303"),
+
+            createTiledPolygon(1901.13f, 370.35f,
+                    "49.38,-10.5814 243.373,-45.8529 465.583,49.38 613.723,-5.68434e-14 800.661,63.4886 476.164,155.194"),
+
+            createTiledPolygon(2698.26f, 659.576f,
+                    "56.4343,-21.1629 370.35,-134.031 589.033,-63.4886 257.481,56.4343"),
+
+            createTiledPolygon(3569.47f, 663.103f,
+                    "3.52714,24.69 -310.389,165.776 -84.6514,250.427 218.683,105.814"),
+
+            createTiledPolygon(2730.01f, 892.367f,
+                    "10.5814,70.5428 -342.133,211.629 -345.66,306.861 215.156,631.359 525.544,455.001 1111.05,723.064 1118.1,-7.05428 797.134,253.954 553.761,317.443"),
+
+            createTiledPolygon(3103.89f, 1707.14f,
+                    "0,0 218.683,-141.086 638.413,88.1786 451.474,222.21")
     );
 
     // DOORS
-    private static final Rectangle ENTRANCE_TRIGGER = createScaledRectangle(2500, 600, 220, 200);
-    private static final Rectangle EXIT_TRIGGER = createScaledRectangle(0, 1800, 500, 400);
-    private static final Rectangle MAIN_HALL_TRIGGER = createScaledRectangle(3030, 220, 520, 760);
+    private static final Rectangle ENTRANCE_TRIGGER = createScaledRectangle(2650, 600, 100, 200);
+    private static final Rectangle EXIT_TRIGGER = createScaledRectangle(0, 1800, 100, 200);
+    private static final Rectangle MAIN_HALL_TRIGGER = createScaledRectangle(3250, 260, 100, 200);
+    private static final Rectangle MAIN_HALL_TO_GARDEROBE_TRIGGER =
+            new Rectangle(60, 700, 150, 200);
 
     private static final long TELEPORT_COOLDOWN_MS = 750L;
     private static final float TELEPORT_SEARCH_STEP = 40f;
     private static final int TELEPORT_SEARCH_RADIUS = 16;
+    private static final float DOOR_SPAWN_OFFSET = 20f;
+    private static final float MAIN_HALL_RETURN_OFFSET_X = DOOR_SPAWN_OFFSET * 6f;
+    private static final float MAIN_HALL_RETURN_OFFSET_Y = DOOR_SPAWN_OFFSET * 2.5f;
 
     private final Connection connection;
     private final PlayerMovementListener movementListener = new PlayerMovementListener(this);
@@ -109,8 +131,15 @@ public class Player extends Character {
             return;
         }
 
+        // GARDEROBE -> MAIN HALL
         if (roomId == ROOM_GARDEROBE && entersMainHall(nextX, nextY)) {
             teleportToMainHall();
+            return;
+        }
+
+        // MAIN HALL -> GARDEROBE
+        if (roomId == ROOM_MAIN_HALL && entersMainHallBack(nextX, nextY)) {
+            teleportToGarderobeFromMainHall();
             return;
         }
 
@@ -152,10 +181,10 @@ public class Player extends Character {
         Rectangle playerHitBox = HitBoxBuilder.constructHitBox(nextX, nextY, getCurrentWidth(), getCurrentHeight(), HitBoxProfile.PLAYER);
 
         return game.getEnemies().stream()
-            .filter(enemy -> enemy.getLives() > 0)
-            .filter(enemy -> enemy.getRoomId() == roomId)
-            .map(Enemy::getHitBox)
-            .anyMatch(playerHitBox::intersects);
+                .filter(enemy -> enemy.getLives() > 0)
+                .filter(enemy -> enemy.getRoomId() == roomId)
+                .map(Enemy::getHitBox)
+                .anyMatch(playerHitBox::intersects);
     }
 
     private boolean entersEntrance(float nextX, float nextY) {
@@ -197,11 +226,24 @@ public class Player extends Character {
         return playerHitBox.intersects(MAIN_HALL_TRIGGER);
     }
 
+    private boolean entersMainHallBack(float nextX, float nextY) {
+        if (System.currentTimeMillis() - lastTeleportTime < TELEPORT_COOLDOWN_MS) return false;
+
+        Rectangle playerHitBox = new Rectangle(
+                Math.round(nextX),
+                Math.round(nextY),
+                Math.round(getCurrentWidth()),
+                Math.round(getCurrentHeight())
+        );
+
+        return playerHitBox.intersects(MAIN_HALL_TO_GARDEROBE_TRIGGER);
+    }
+
     private void teleportToGarderobe() {
         lastTeleportTime = System.currentTimeMillis();
         roomId = ROOM_GARDEROBE;
 
-        float[] safePosition = findSafeTeleportPosition(500f, 100f);
+        float[] safePosition = findSpawnNearTrigger(EXIT_TRIGGER);
         setX(safePosition[0]);
         setY(safePosition[1]);
 
@@ -228,6 +270,17 @@ public class Player extends Character {
         setY(safePosition[1]);
 
         System.out.println("Entered Main Hall");
+    }
+
+    private void teleportToGarderobeFromMainHall() {
+        lastTeleportTime = System.currentTimeMillis();
+        roomId = ROOM_GARDEROBE;
+
+        float[] safePosition = findSpawnLeftOfTrigger(MAIN_HALL_TRIGGER);
+        setX(safePosition[0]);
+        setY(safePosition[1]);
+
+        System.out.println("Returned to Garderobe from Main Hall");
     }
 
     private float[] findSafeTeleportPosition(float preferredX, float preferredY) {
@@ -257,10 +310,21 @@ public class Player extends Character {
         return new float[]{clampedPreferredX, clampedPreferredY};
     }
 
+    private float[] findSpawnNearTrigger(Rectangle trigger) {
+        float preferredX = trigger.x + (trigger.width - getCurrentWidth()) / 2f;
+        float preferredY = trigger.y + trigger.height + DOOR_SPAWN_OFFSET;
+        return findSafeTeleportPosition(preferredX, preferredY);
+    }
+
+    private float[] findSpawnLeftOfTrigger(Rectangle trigger) {
+        float preferredX = trigger.x - getCurrentWidth() - MAIN_HALL_RETURN_OFFSET_X;
+        float preferredY = trigger.y - getCurrentHeight() - MAIN_HALL_RETURN_OFFSET_Y;
+        return findSafeTeleportPosition(preferredX, preferredY);
+    }
+
     private boolean isSafePosition(float nextX, float nextY) {
         return !collidesWithSolidObject(nextX, nextY) && !collidesWithEnemy(nextX, nextY);
     }
-
 
     private static Rectangle createScaledRectangle(float x, float y, float w, float h) {
         float scaleX = ARENA_UPPER_BOUND_X / MAP_SOURCE_WIDTH;
@@ -281,6 +345,35 @@ public class Player extends Character {
         return !intersectionArea.isEmpty();
     }
 
+    private static Shape createTiledPolygon(float objectX, float objectY, String points) {
+        float scaleX = ARENA_UPPER_BOUND_X / MAIN_HALL_TILED_WIDTH;
+        float scaleY = ARENA_UPPER_BOUND_Y / MAIN_HALL_TILED_HEIGHT;
+
+        Path2D.Float path = new Path2D.Float();
+        String[] vertices = points.split(" ");
+        boolean first = true;
+
+        for (String vertex : vertices) {
+            if (vertex.isBlank()) continue;
+
+            String[] xy = vertex.split(",");
+            float localX = Float.parseFloat(xy[0]);
+            float localY = Float.parseFloat(xy[1]);
+
+            float worldX = (objectX + localX) * scaleX;
+            float worldY = (MAIN_HALL_TILED_HEIGHT - (objectY + localY)) * scaleY;
+
+            if (first) {
+                path.moveTo(worldX, worldY);
+                first = false;
+            } else {
+                path.lineTo(worldX, worldY);
+            }
+        }
+
+        path.closePath();
+        return new Area(path);
+    }
 
     public PlayerState getState() {
         PlayerState state = new PlayerState();

@@ -25,8 +25,10 @@ sprites/enemy_left2.png
 sprites/enemy_right1.png
 sprites/enemy_right2.png
 sprites/enemy_up.png
+sprites/garderobe_map.tmx
 sprites/girl.png
 sprites/line.png
+sprites/mainhall_map.tmx
 sprites/r.png
 sprites/ramkashop.png
 sprites/second_down.PNG
@@ -37,6 +39,7 @@ sprites/second_right2.PNG
 sprites/second_up.PNG
 sprites/sexLobby.jpg
 sprites/shop.png
+sprites/street_map.tmx
 sprites/taltech-map.png
 sprites/walkl.png
 sprites/walkl1.png

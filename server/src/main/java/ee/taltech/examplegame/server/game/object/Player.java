@@ -25,6 +25,7 @@ public class Player extends Character {
     private static final float MAP_SOURCE_WIDTH = 3840f;
     private static final float MAP_SOURCE_HEIGHT = 2160f;
     private static final float MAIN_HALL_SCALE = 0.42f;
+    private static final float MAIN_HALL_SPEED_MULTIPLIER = 0.5f;
 
     // STREET COLLISIONS
     private static final List<Shape> STREET_SOLID_OBJECTS = List.of(
@@ -114,12 +115,13 @@ public class Player extends Character {
         float nextY = getY();
         float oldX = nextX;
         float oldY = nextY;
+        float movementSpeed = getCurrentMovementSpeed();
 
         switch (direction) {
-            case UP -> nextY += PLAYER_SPEED;
-            case DOWN -> nextY -= PLAYER_SPEED;
-            case LEFT -> nextX -= PLAYER_SPEED;
-            case RIGHT -> nextX += PLAYER_SPEED;
+            case UP -> nextY += movementSpeed;
+            case DOWN -> nextY -= movementSpeed;
+            case LEFT -> nextX -= movementSpeed;
+            case RIGHT -> nextX += movementSpeed;
         }
 
         nextX = Math.max(ARENA_LOWER_BOUND_X, Math.min(nextX, ARENA_UPPER_BOUND_X - getCurrentWidth()));
@@ -430,5 +432,9 @@ public class Player extends Character {
 
     public float getCurrentHeight() {
         return roomId == ROOM_MAIN_HALL ? PLAYER_HEIGHT_IN_PIXELS * MAIN_HALL_SCALE : PLAYER_HEIGHT_IN_PIXELS;
+    }
+
+    private float getCurrentMovementSpeed() {
+        return roomId == ROOM_MAIN_HALL ? PLAYER_SPEED * MAIN_HALL_SPEED_MULTIPLIER : PLAYER_SPEED;
     }
 }

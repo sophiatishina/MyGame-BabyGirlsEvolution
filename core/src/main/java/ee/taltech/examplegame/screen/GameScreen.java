@@ -11,6 +11,7 @@ import ee.taltech.examplegame.game.GameStateManager;
 import ee.taltech.examplegame.game.PlayerInputManager;
 import ee.taltech.examplegame.network.ServerConnection;
 import ee.taltech.examplegame.screen.overlay.Hud;
+import message.GamePauseMessage;
 import message.GameStateMessage;
 
 public class GameScreen extends ScreenAdapter {
@@ -22,6 +23,7 @@ public class GameScreen extends ScreenAdapter {
     private final SpriteBatch spriteBatch;
     private final Arena arena;
     private final Hud hud;
+    private GameStateMessage pausedGameState;
 
     /**
      * Initialize new GameScreen, where the main gameplay happens.
@@ -53,9 +55,17 @@ public class GameScreen extends ScreenAdapter {
             return;
         }
 
-        GameStateMessage currentGameState = gameStateManager.getLatestGameStateMessage();
-        arena.update(currentGameState);  // update players' and bullets' positions
-        if (!hud.isOverlayVisible()) {
+        GameStateMessage latestGameState = gameStateManager.getLatestGameStateMessage();
+        GameStateMessage currentGameState = latestGameState;
+
+        if (hud.isOverlayVisible()) {
+            if (pausedGameState == null) {
+                pausedGameState = latestGameState;
+            }
+            currentGameState = pausedGameState;
+        } else {
+            pausedGameState = null;
+            arena.update(currentGameState);  // update players' and bullets' positions
             playerInputManager.handleMovementInput(); // send player movement info to server
             playerInputManager.handleShootingInput(arena);
         }
@@ -76,8 +86,11 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private boolean handleOverlayInput() {
+        boolean overlayWasVisible = hud.isOverlayVisible();
+
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             hud.handleEscapePressed();
+            syncPauseStateIfNeeded(overlayWasVisible);
         }
 
         if (!hud.isOverlayVisible() || !Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
@@ -98,6 +111,18 @@ public class GameScreen extends ScreenAdapter {
             }
         }
 
+        syncPauseStateIfNeeded(overlayWasVisible);
         return false;
+    }
+
+    private void syncPauseStateIfNeeded(boolean overlayWasVisible) {
+        boolean overlayIsVisible = hud.isOverlayVisible();
+        if (overlayWasVisible == overlayIsVisible) {
+            return;
+        }
+
+        GamePauseMessage pauseMessage = new GamePauseMessage();
+        pauseMessage.setPaused(overlayIsVisible);
+        ServerConnection.getInstance().getClient().sendTCP(pauseMessage);
     }
 }

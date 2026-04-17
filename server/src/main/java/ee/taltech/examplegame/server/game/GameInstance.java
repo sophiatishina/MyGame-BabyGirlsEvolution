@@ -11,8 +11,10 @@ import ee.taltech.examplegame.server.listener.ServerListener;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static constant.Constants.*;
@@ -39,6 +41,7 @@ public class GameInstance extends Thread {
     private final EnemyDealtDamageHandler enemyDealtDamageHandler = new EnemyDealtDamageHandler();
 
     private final Set<Connection> connections = new HashSet<>();  // Avoid a connection (player) joining the game twice
+    private final Map<Integer, Boolean> pausedConnections = new HashMap<>();
     private final List<Player> players = new ArrayList<>();
     private final List<Long> pendingEnemyRespawns = new ArrayList<>();
     private List<Bullet> bullets = new ArrayList<>();
@@ -90,6 +93,18 @@ public class GameInstance extends Thread {
         Player newPlayer = new Player(connection, this);
         players.add(newPlayer);
         connections.add(connection);
+    }
+
+    public void setConnectionPaused(Connection connection, boolean paused) {
+        if (!connections.contains(connection)) {
+            return;
+        }
+
+        if (paused) {
+            pausedConnections.put(connection.getID(), true);
+        } else {
+            pausedConnections.remove(connection.getID());
+        }
     }
 
     private void addEnemy(float x, float y, int lives, int roomId) {
@@ -155,7 +170,12 @@ public class GameInstance extends Thread {
 
     public void removeConnection(Connection connection) {
         this.connections.remove(connection);
+        pausedConnections.remove(connection.getID());
         this.players.removeIf(player -> player.getConnection().equals(connection));
+    }
+
+    private boolean isPaused() {
+        return !pausedConnections.isEmpty();
     }
 
     /**
@@ -210,15 +230,17 @@ public class GameInstance extends Thread {
         spawnInitialMainHallEnemies();
 
         while (isGameRunning) {
-            gameStateHandler.incrementGameTimeIfPlayersPresent();
+            if (!isPaused()) {
+                gameStateHandler.incrementGameTimeIfPlayersPresent();
 
-            updateEnemies();
-            bullets.forEach(Bullet::update);
-            bullets = collisionHandler.handleCollisions(bullets, players, enemies);
+                updateEnemies();
+                bullets.forEach(Bullet::update);
+                bullets = collisionHandler.handleCollisions(bullets, players, enemies);
 
-            enemyDealtDamageHandler.handleEnemyDamage(players, enemies);
-            removeDeadEnemies();
-            respawnMainHallEnemies();
+                enemyDealtDamageHandler.handleEnemyDamage(players, enemies);
+                removeDeadEnemies();
+                respawnMainHallEnemies();
+            }
 
             var gameStateMessage = gameStateHandler.getGameStateMessage(players, bullets, enemies);
             connections.forEach(connection -> connection.sendUDP(gameStateMessage));

@@ -1,8 +1,12 @@
 package ee.taltech.examplegame.screen.overlay;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
@@ -16,18 +20,59 @@ import static constant.Constants.PLAYER_LIVES_COUNT;
 import static constant.Constants.ROOM_GARDEROBE;
 import static constant.Constants.ROOM_MAIN_HALL;
 import static ee.taltech.examplegame.component.LabelComponents.createLabelWithBackground;
+import static ee.taltech.examplegame.util.Sprites.escapeWindowTexture;
+import static ee.taltech.examplegame.util.Sprites.pauseExitToMenuButtonTexture;
+import static ee.taltech.examplegame.util.Sprites.pauseResumeButtonTexture;
+import static ee.taltech.examplegame.util.Sprites.pauseSettingsButtonTexture;
+import static ee.taltech.examplegame.util.Sprites.uiPixelTexture;
 
 public class Hud {
 
-    private static final Integer TABLE_PADDING_TOP = 20;
+    public enum OverlayAction {
+        NONE,
+        RESUME,
+        OPEN_SETTINGS,
+        EXIT_TO_MENU
+    }
+
+    private enum OverlayState {
+        HIDDEN,
+        PAUSE,
+        SETTINGS
+    }
+
+    private static final int TABLE_PADDING_TOP = 20;
+    private static final float LOSE_BACKDROP_ALPHA = 0.45f;
+    private static final float OVERLAY_BACKDROP_ALPHA = 0.55f;
+    private static final float ESCAPE_WINDOW_WIDTH_RATIO = 0.62f;
+    private static final float ESCAPE_WINDOW_MAX_WIDTH = 920f;
+    private static final float OVERLAY_WINDOW_FILL_ALPHA = 0.24f;
+    private static final float PAUSE_BUTTON_WIDTH_RATIO = 0.40f;
+    private static final float PAUSE_BUTTON_MIN_GAP = 18f;
+    private static final float PAUSE_BUTTON_GLOW_SCALE = 1.045f;
+    private static final float PAUSE_BUTTON_GLOW_ALPHA = 0.38f;
+    private static final float PAUSE_BUTTON_FILL_ALPHA = 0.28f;
+    private static final float PAUSE_BUTTON_HOVER_SCALE = 1.04f;
+
     private final Stage stage;
-    private final Integer localPlayerId;
+    private final int localPlayerId;
     private final Label playerLivesLabel;
     private final Label playerScoreLabel;
     private final Label enemyLivesLabel;
     private final Label statusLabel;
     private final Label centerStatusLabel;
+    private final Rectangle overlayWindowBounds = new Rectangle();
+    private final Rectangle resumeButtonBaseBounds = new Rectangle();
+    private final Rectangle settingsButtonBaseBounds = new Rectangle();
+    private final Rectangle exitButtonBaseBounds = new Rectangle();
+    private final Rectangle resumeButtonBounds = new Rectangle();
+    private final Rectangle settingsButtonBounds = new Rectangle();
+    private final Rectangle exitButtonBounds = new Rectangle();
+    private final Vector2 inputPoint = new Vector2();
+    private final SettingsOverlay settingsOverlay = new SettingsOverlay();
 
+    private boolean localPlayerLost;
+    private OverlayState overlayState = OverlayState.HIDDEN;
 
     /**
      * Info overlay that contains information about: player names, lives, game status, game time.
@@ -39,24 +84,23 @@ public class Hud {
         localPlayerId = ServerConnection.getInstance().getClient().getID();
 
         Viewport viewport = new ScreenViewport(new OrthographicCamera());
-
-        // Create a stage to render the HUD content
         stage = new Stage(viewport, spriteBatch);
 
-        // Create a table to display fields such as lives count
         Table table = createHudTable();
-        table.setDebug(false);  // true - outline all table cells, labels with a red line (makes table non-transparent)
+        table.setDebug(false);
         playerLivesLabel = createLabelWithBackground("Player HP: " + PLAYER_LIVES_COUNT, Color.WHITE, 24);
         playerScoreLabel = createLabelWithBackground("Score: 0", Color.WHITE, 24);
         enemyLivesLabel = createLabelWithBackground("Bots left: 0", Color.WHITE, 24);
         statusLabel = createLabelWithBackground("Kill all bots", Color.WHITE, 28);
         centerStatusLabel = createLabelWithBackground("You lost", Color.WHITE, 42);
         centerStatusLabel.setVisible(false);
+
         table.add(playerLivesLabel).padRight(16);
         table.add(playerScoreLabel).padRight(16);
         table.add(enemyLivesLabel).padRight(16);
         table.add(statusLabel);
         stage.addActor(table);
+
         Table centerTable = new Table();
         centerTable.setFillParent(true);
         centerTable.center();
@@ -64,16 +108,11 @@ public class Hud {
         stage.addActor(centerTable);
     }
 
-    /**
-     * Table manages where different fields such as player names and lives are displayed on the screen
-     */
     private Table createHudTable() {
-
         Table table = new Table();
-        table.setFillParent(true);  // Fill whole screen
-        table.top();  // Align the table's content to the top
+        table.setFillParent(true);
+        table.top();
         table.padTop(TABLE_PADDING_TOP);
-
         return table;
     }
 
@@ -82,11 +121,80 @@ public class Hud {
      */
     public void render(GameStateMessage gameStateMessage) {
         updateLabels(gameStateMessage);
+
+        if (localPlayerLost && overlayState == OverlayState.HIDDEN) {
+            renderBackdrop(LOSE_BACKDROP_ALPHA);
+        }
+
         stage.draw();
+
+        if (overlayState != OverlayState.HIDDEN) {
+            renderBackdrop(OVERLAY_BACKDROP_ALPHA);
+            renderOverlayWindow();
+        }
     }
 
     public void resize(int width, int height) {
         stage.getViewport().update(width, height, true);
+    }
+
+    public boolean isOverlayVisible() {
+        return overlayState != OverlayState.HIDDEN;
+    }
+
+    public void handleEscapePressed() {
+        overlayState = switch (overlayState) {
+            case HIDDEN -> OverlayState.PAUSE;
+            case PAUSE -> OverlayState.HIDDEN;
+            case SETTINGS -> OverlayState.PAUSE;
+        };
+    }
+
+    public void closeOverlay() {
+        overlayState = OverlayState.HIDDEN;
+    }
+
+    public void openSettingsOverlay() {
+        overlayState = OverlayState.SETTINGS;
+    }
+
+    public OverlayAction handleOverlayClick(int screenX, int screenY) {
+        if (overlayState == OverlayState.SETTINGS) {
+            SettingsOverlay.Action action = settingsOverlay.handlePointerDown(screenX, screenY, stage.getViewport());
+            if (action == SettingsOverlay.Action.BACK) {
+                overlayState = OverlayState.PAUSE;
+            }
+            return OverlayAction.NONE;
+        }
+
+        if (overlayState != OverlayState.PAUSE) {
+            return OverlayAction.NONE;
+        }
+
+        inputPoint.set(screenX, screenY);
+        stage.getViewport().unproject(inputPoint);
+        updatePauseButtonBounds();
+
+        if (resumeButtonBounds.contains(inputPoint)) {
+            return OverlayAction.RESUME;
+        }
+        if (settingsButtonBounds.contains(inputPoint)) {
+            return OverlayAction.OPEN_SETTINGS;
+        }
+        if (exitButtonBounds.contains(inputPoint)) {
+            return OverlayAction.EXIT_TO_MENU;
+        }
+        return OverlayAction.NONE;
+    }
+
+    public void handleOverlayDrag(int screenX, int screenY) {
+        if (overlayState == OverlayState.SETTINGS) {
+            settingsOverlay.handlePointerDragged(screenX, screenY, stage.getViewport());
+        }
+    }
+
+    public void handleOverlayPointerUp() {
+        settingsOverlay.handlePointerUp();
     }
 
     private void updateLabels(GameStateMessage gameStateMessage) {
@@ -120,7 +228,9 @@ public class Hud {
         playerScoreLabel.setText("Score: " + playerScore);
         enemyLivesLabel.setText("Bots left: " + enemiesLeft);
         statusLabel.setText(resolveStatus(playerLives, enemiesLeft, localPlayerRoomId));
-        centerStatusLabel.setVisible(playerLives <= 0);
+        localPlayerLost = playerLives <= 0;
+        centerStatusLabel.setVisible(localPlayerLost);
+        centerStatusLabel.toFront();
     }
 
     private String resolveStatus(int playerLives, int enemiesLeft, int localPlayerRoomId) {
@@ -136,4 +246,135 @@ public class Hud {
         return enemiesLeft <= 0 ? "Go to Main Hall" : "Kill all bots";
     }
 
+    private void renderBackdrop(float alpha) {
+        Viewport viewport = stage.getViewport();
+        SpriteBatch batch = (SpriteBatch) stage.getBatch();
+        batch.setProjectionMatrix(viewport.getCamera().combined);
+        batch.begin();
+        batch.setColor(0f, 0f, 0f, alpha);
+        batch.draw(uiPixelTexture, 0, 0, viewport.getWorldWidth(), viewport.getWorldHeight());
+        batch.setColor(Color.WHITE);
+        batch.end();
+    }
+
+    private void renderOverlayWindow() {
+        if (overlayState == OverlayState.SETTINGS) {
+            settingsOverlay.render((SpriteBatch) stage.getBatch(), stage.getViewport());
+            return;
+        }
+
+        SpriteBatch batch = (SpriteBatch) stage.getBatch();
+        Rectangle windowBounds = getOverlayWindowBounds();
+
+        batch.setProjectionMatrix(stage.getViewport().getCamera().combined);
+        batch.begin();
+        batch.draw(escapeWindowTexture, windowBounds.x, windowBounds.y, windowBounds.width, windowBounds.height);
+        batch.setColor(0.98f, 0.18f, 0.78f, OVERLAY_WINDOW_FILL_ALPHA);
+        batch.draw(uiPixelTexture,
+            windowBounds.x + windowBounds.width * 0.045f,
+            windowBounds.y + windowBounds.height * 0.055f,
+            windowBounds.width * 0.91f,
+            windowBounds.height * 0.89f);
+        batch.setColor(Color.WHITE);
+
+        if (overlayState == OverlayState.PAUSE) {
+            updatePauseButtonBounds();
+            drawButton(batch, pauseResumeButtonTexture, resumeButtonBounds);
+            drawButton(batch, pauseSettingsButtonTexture, settingsButtonBounds);
+            drawButton(batch, pauseExitToMenuButtonTexture, exitButtonBounds);
+        }
+
+        batch.end();
+    }
+
+    public void dispose() {
+        stage.dispose();
+        settingsOverlay.dispose();
+    }
+
+    private void drawButton(SpriteBatch batch, Texture texture, Rectangle bounds) {
+        float glowWidth = bounds.width * PAUSE_BUTTON_GLOW_SCALE;
+        float glowHeight = bounds.height * PAUSE_BUTTON_GLOW_SCALE;
+        float glowX = bounds.x - (glowWidth - bounds.width) * 0.5f;
+        float glowY = bounds.y - (glowHeight - bounds.height) * 0.5f;
+        float fillInsetX = bounds.width * 0.045f;
+        float fillInsetY = bounds.height * 0.12f;
+
+        batch.setColor(1f, 0.05f, 0.72f, PAUSE_BUTTON_GLOW_ALPHA);
+        batch.draw(texture, glowX, glowY, glowWidth, glowHeight);
+        batch.setColor(0.33f, 0.02f, 0.20f, PAUSE_BUTTON_FILL_ALPHA);
+        batch.draw(
+            uiPixelTexture,
+            bounds.x + fillInsetX,
+            bounds.y + fillInsetY,
+            bounds.width - fillInsetX * 2f,
+            bounds.height - fillInsetY * 2f
+        );
+        batch.setColor(Color.WHITE);
+        batch.draw(texture, bounds.x, bounds.y, bounds.width, bounds.height);
+        batch.setColor(Color.WHITE);
+    }
+
+    private Rectangle getOverlayWindowBounds() {
+        Viewport viewport = stage.getViewport();
+        float drawWidth = Math.min(viewport.getWorldWidth() * ESCAPE_WINDOW_WIDTH_RATIO, ESCAPE_WINDOW_MAX_WIDTH);
+        float drawHeight = drawWidth * escapeWindowTexture.getHeight() / escapeWindowTexture.getWidth();
+        float drawX = (viewport.getWorldWidth() - drawWidth) * 0.5f;
+        float drawY = (viewport.getWorldHeight() - drawHeight) * 0.5f;
+
+        overlayWindowBounds.set(drawX, drawY, drawWidth, drawHeight);
+        return overlayWindowBounds;
+    }
+
+    private void updatePauseButtonBounds() {
+        Rectangle windowBounds = getOverlayWindowBounds();
+        float buttonWidth = windowBounds.width * PAUSE_BUTTON_WIDTH_RATIO;
+        float resumeHeight = buttonWidth * pauseResumeButtonTexture.getHeight() / pauseResumeButtonTexture.getWidth();
+        float settingsHeight = buttonWidth * pauseSettingsButtonTexture.getHeight() / pauseSettingsButtonTexture.getWidth();
+        float exitHeight = buttonWidth * pauseExitToMenuButtonTexture.getHeight() / pauseExitToMenuButtonTexture.getWidth();
+        float gap = Math.max(PAUSE_BUTTON_MIN_GAP, windowBounds.height * 0.035f);
+        float totalHeight = resumeHeight + settingsHeight + exitHeight + gap * 2f;
+        float startX = windowBounds.x + (windowBounds.width - buttonWidth) * 0.5f;
+        float currentY = windowBounds.y + (windowBounds.height + totalHeight) * 0.5f - resumeHeight;
+
+        resumeButtonBaseBounds.set(startX, currentY, buttonWidth, resumeHeight);
+        currentY -= settingsHeight + gap;
+        settingsButtonBaseBounds.set(startX, currentY, buttonWidth, settingsHeight);
+        currentY -= exitHeight + gap;
+        exitButtonBaseBounds.set(startX, currentY, buttonWidth, exitHeight);
+
+        OverlayAction hoveredAction = getHoveredPauseButton();
+        applyHoverScale(resumeButtonBaseBounds, resumeButtonBounds, hoveredAction == OverlayAction.RESUME);
+        applyHoverScale(settingsButtonBaseBounds, settingsButtonBounds, hoveredAction == OverlayAction.OPEN_SETTINGS);
+        applyHoverScale(exitButtonBaseBounds, exitButtonBounds, hoveredAction == OverlayAction.EXIT_TO_MENU);
+    }
+
+    private OverlayAction getHoveredPauseButton() {
+        inputPoint.set(Gdx.input.getX(), Gdx.input.getY());
+        stage.getViewport().unproject(inputPoint);
+
+        if (resumeButtonBaseBounds.contains(inputPoint)) {
+            return OverlayAction.RESUME;
+        }
+        if (settingsButtonBaseBounds.contains(inputPoint)) {
+            return OverlayAction.OPEN_SETTINGS;
+        }
+        if (exitButtonBaseBounds.contains(inputPoint)) {
+            return OverlayAction.EXIT_TO_MENU;
+        }
+        return OverlayAction.NONE;
+    }
+
+    private void applyHoverScale(Rectangle sourceBounds, Rectangle targetBounds, boolean hovered) {
+        if (!hovered) {
+            targetBounds.set(sourceBounds);
+            return;
+        }
+
+        float scaledWidth = sourceBounds.width * PAUSE_BUTTON_HOVER_SCALE;
+        float scaledHeight = sourceBounds.height * PAUSE_BUTTON_HOVER_SCALE;
+        float scaledX = sourceBounds.x - (scaledWidth - sourceBounds.width) * 0.5f;
+        float scaledY = sourceBounds.y - (scaledHeight - sourceBounds.height) * 0.5f;
+        targetBounds.set(scaledX, scaledY, scaledWidth, scaledHeight);
+    }
 }

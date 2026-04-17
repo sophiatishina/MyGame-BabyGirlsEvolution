@@ -11,8 +11,10 @@ import ee.taltech.examplegame.server.listener.ServerListener;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static constant.Constants.*;
@@ -26,7 +28,7 @@ import static constant.Constants.*;
  * it ensures that the game state updates at a fixed tick rate without blocking other processes in the main server.
  */
 public class GameInstance extends Thread {
-    private static final float[] GARDEROBE_ENEMY_SPAWN_POINT = new float[]{180f, 100f};
+    private static final float[] GARDEROBE_ENEMY_SPAWN_POINT = new float[]{500f, 100f};
     private static final float[][] MAIN_HALL_ENEMY_SPAWN_POINTS = new float[][]{
         {860f, 600f},
         {1180f, 760f},
@@ -39,6 +41,7 @@ public class GameInstance extends Thread {
     private final EnemyDealtDamageHandler enemyDealtDamageHandler = new EnemyDealtDamageHandler();
 
     private final Set<Connection> connections = new HashSet<>();  // Avoid a connection (player) joining the game twice
+    private final Map<Integer, Boolean> pausedConnections = new HashMap<>();
     private final List<Player> players = new ArrayList<>();
     private final List<Long> pendingEnemyRespawns = new ArrayList<>();
     private List<Bullet> bullets = new ArrayList<>();
@@ -92,6 +95,18 @@ public class GameInstance extends Thread {
         connections.add(connection);
     }
 
+    public void setConnectionPaused(Connection connection, boolean paused) {
+        if (!connections.contains(connection)) {
+            return;
+        }
+
+        if (paused) {
+            pausedConnections.put(connection.getID(), true);
+        } else {
+            pausedConnections.remove(connection.getID());
+        }
+    }
+
     private void addEnemy(float x, float y, int lives, int roomId) {
         enemies.add(new Enemy(x, y, lives, roomId));
     }
@@ -111,7 +126,12 @@ public class GameInstance extends Thread {
     private void spawnMainHallEnemy() {
         float[] spawnPoint = MAIN_HALL_ENEMY_SPAWN_POINTS[nextMainHallSpawnIndex % MAIN_HALL_ENEMY_SPAWN_POINTS.length];
         nextMainHallSpawnIndex++;
-        addEnemy(spawnPoint[0], spawnPoint[1], ENEMY_LIVES_COUNT, ROOM_MAIN_HALL);
+
+        Enemy enemy = new Enemy(spawnPoint[0], spawnPoint[1], ENEMY_LIVES_COUNT, ROOM_MAIN_HALL);
+        float[] safeSpawnPoint = enemy.findSafeSpawnPosition(spawnPoint[0], spawnPoint[1]);
+        enemy.setX(safeSpawnPoint[0]);
+        enemy.setY(safeSpawnPoint[1]);
+        enemies.add(enemy);
     }
 
     private void updateEnemies() {
@@ -150,7 +170,12 @@ public class GameInstance extends Thread {
 
     public void removeConnection(Connection connection) {
         this.connections.remove(connection);
+        pausedConnections.remove(connection.getID());
         this.players.removeIf(player -> player.getConnection().equals(connection));
+    }
+
+    private boolean isPaused() {
+        return !pausedConnections.isEmpty();
     }
 
     /**
@@ -205,15 +230,17 @@ public class GameInstance extends Thread {
         spawnInitialMainHallEnemies();
 
         while (isGameRunning) {
-            gameStateHandler.incrementGameTimeIfPlayersPresent();
+            if (!isPaused()) {
+                gameStateHandler.incrementGameTimeIfPlayersPresent();
 
-            updateEnemies();
-            bullets.forEach(Bullet::update);
-            bullets = collisionHandler.handleCollisions(bullets, players, enemies);
+                updateEnemies();
+                bullets.forEach(Bullet::update);
+                bullets = collisionHandler.handleCollisions(bullets, players, enemies);
 
-            enemyDealtDamageHandler.handleEnemyDamage(players, enemies);
-            removeDeadEnemies();
-            respawnMainHallEnemies();
+                enemyDealtDamageHandler.handleEnemyDamage(players, enemies);
+                removeDeadEnemies();
+                respawnMainHallEnemies();
+            }
 
             var gameStateMessage = gameStateHandler.getGameStateMessage(players, bullets, enemies);
             connections.forEach(connection -> connection.sendUDP(gameStateMessage));

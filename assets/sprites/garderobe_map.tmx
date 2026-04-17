@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.1" orientation="orthogonal" renderorder="right-down" width="60" height="34" tilewidth="64" tileheight="64" infinite="0" nextlayerid="4" nextobjectid="8">
+ <imagelayer id="2" name="Image Layer 1">
+  <image source="Attachment-1 (12).png" width="3840" height="2160"/>
+ </imagelayer>
+ <objectgroup id="3" name="collisions">
+  <object id="1" x="0" y="-3.52714" width="2934.58" height="825.351"/>
+  <object id="2" x="-14.1086" y="814.77" width="518.49" height="775.971"/>
+  <object id="3" x="984.073" y="966.437" width="1435.55" height="363.296"/>
+  <object id="4" x="3449.55" y="624.304">
+   <polygon points="0,0 -172.83,356.241 -179.884,779.498 158.721,786.553 158.721,1562.52 398.567,1562.52 395.04,-3.52714"/>
+  </object>
+  <object id="5" x="-7.05428" y="1869.39" width="465.583" height="313.916"/>
+  <object id="6" x="811.243" y="2313.81"/>
+ </objectgroup>
+</map>

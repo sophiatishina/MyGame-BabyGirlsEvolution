@@ -49,11 +49,16 @@ public class GameScreen extends ScreenAdapter {
         Gdx.gl.glClearColor(192 / 255f, 192 / 255f, 192 / 255f, 1); // to get that win 95 look
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
+        if (handleOverlayInput()) {
+            return;
+        }
+
         GameStateMessage currentGameState = gameStateManager.getLatestGameStateMessage();
         arena.update(currentGameState);  // update players' and bullets' positions
-        playerInputManager.handleMovementInput(); // send player movement info to server
-        playerInputManager.handleShootingInput(arena);
-        handleScreenNavigation(game); // ESC - navigate back to Title screen
+        if (!hud.isOverlayVisible()) {
+            playerInputManager.handleMovementInput(); // send player movement info to server
+            playerInputManager.handleShootingInput(arena);
+        }
 
         // render players and bullets onto the screen
         spriteBatch.begin();
@@ -70,11 +75,29 @@ public class GameScreen extends ScreenAdapter {
         hud.resize(width, height);
     }
 
-    private void handleScreenNavigation(Game game) {
-        // navigate to TitleScreen
-        if (Gdx.input.isKeyPressed(Input.Keys.ESCAPE)) {
-            ServerConnection.getInstance().disconnect();
-            game.setScreen(new TitleScreen(game));
+    private boolean handleOverlayInput() {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            hud.handleEscapePressed();
         }
+
+        if (!hud.isOverlayVisible() || !Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+            return false;
+        }
+
+        Hud.OverlayAction action = hud.handleOverlayClick(Gdx.input.getX(), Gdx.input.getY());
+        switch (action) {
+            case RESUME -> hud.closeOverlay();
+            case OPEN_SETTINGS -> hud.openSettingsOverlay();
+            case EXIT_TO_MENU -> {
+                ServerConnection.getInstance().disconnect();
+                game.setScreen(new TitleScreen(game));
+                return true;
+            }
+            case NONE -> {
+                return false;
+            }
+        }
+
+        return false;
     }
 }

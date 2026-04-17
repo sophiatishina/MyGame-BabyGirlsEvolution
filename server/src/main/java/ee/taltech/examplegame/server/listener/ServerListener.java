@@ -5,6 +5,7 @@ import com.esotericsoftware.kryonet.Listener;
 import com.esotericsoftware.minlog.Log;
 import ee.taltech.examplegame.server.game.GameInstance;
 import message.GameJoinMessage;
+import message.GamePauseMessage;
 
 
 /**
@@ -66,6 +67,10 @@ public class ServerListener extends Listener {
             } else {
                 game.addConnection(connection);  // Add a second player (connection) if there is enough room in the game
             }
+        }
+
+        if (object instanceof GamePauseMessage gamePauseMessage && game != null) {
+            game.setConnectionPaused(connection, gamePauseMessage.isPaused());
         }
 
         super.received(connection, object);

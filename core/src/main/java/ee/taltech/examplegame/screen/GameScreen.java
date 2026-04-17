@@ -11,6 +11,7 @@ import ee.taltech.examplegame.game.GameStateManager;
 import ee.taltech.examplegame.game.PlayerInputManager;
 import ee.taltech.examplegame.network.ServerConnection;
 import ee.taltech.examplegame.screen.overlay.Hud;
+import message.GamePauseMessage;
 import message.GameStateMessage;
 
 public class GameScreen extends ScreenAdapter {
@@ -22,6 +23,7 @@ public class GameScreen extends ScreenAdapter {
     private final SpriteBatch spriteBatch;
     private final Arena arena;
     private final Hud hud;
+    private GameStateMessage pausedGameState;
 
     /**
      * Initialize new GameScreen, where the main gameplay happens.
@@ -49,11 +51,24 @@ public class GameScreen extends ScreenAdapter {
         Gdx.gl.glClearColor(192 / 255f, 192 / 255f, 192 / 255f, 1); // to get that win 95 look
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
-        GameStateMessage currentGameState = gameStateManager.getLatestGameStateMessage();
-        arena.update(currentGameState);  // update players' and bullets' positions
-        playerInputManager.handleMovementInput(); // send player movement info to server
-        playerInputManager.handleShootingInput(arena);
-        handleScreenNavigation(game); // ESC - navigate back to Title screen
+        if (handleOverlayInput()) {
+            return;
+        }
+
+        GameStateMessage latestGameState = gameStateManager.getLatestGameStateMessage();
+        GameStateMessage currentGameState = latestGameState;
+
+        if (hud.isOverlayVisible()) {
+            if (pausedGameState == null) {
+                pausedGameState = latestGameState;
+            }
+            currentGameState = pausedGameState;
+        } else {
+            pausedGameState = null;
+            arena.update(currentGameState);  // update players' and bullets' positions
+            playerInputManager.handleMovementInput(); // send player movement info to server
+            playerInputManager.handleShootingInput(arena);
+        }
 
         // render players and bullets onto the screen
         spriteBatch.begin();
@@ -70,11 +85,44 @@ public class GameScreen extends ScreenAdapter {
         hud.resize(width, height);
     }
 
-    private void handleScreenNavigation(Game game) {
-        // navigate to TitleScreen
-        if (Gdx.input.isKeyPressed(Input.Keys.ESCAPE)) {
-            ServerConnection.getInstance().disconnect();
-            game.setScreen(new TitleScreen(game));
+    private boolean handleOverlayInput() {
+        boolean overlayWasVisible = hud.isOverlayVisible();
+
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            hud.handleEscapePressed();
+            syncPauseStateIfNeeded(overlayWasVisible);
         }
+
+        if (!hud.isOverlayVisible() || !Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+            return false;
+        }
+
+        Hud.OverlayAction action = hud.handleOverlayClick(Gdx.input.getX(), Gdx.input.getY());
+        switch (action) {
+            case RESUME -> hud.closeOverlay();
+            case OPEN_SETTINGS -> hud.openSettingsOverlay();
+            case EXIT_TO_MENU -> {
+                ServerConnection.getInstance().disconnect();
+                game.setScreen(new TitleScreen(game));
+                return true;
+            }
+            case NONE -> {
+                return false;
+            }
+        }
+
+        syncPauseStateIfNeeded(overlayWasVisible);
+        return false;
+    }
+
+    private void syncPauseStateIfNeeded(boolean overlayWasVisible) {
+        boolean overlayIsVisible = hud.isOverlayVisible();
+        if (overlayWasVisible == overlayIsVisible) {
+            return;
+        }
+
+        GamePauseMessage pauseMessage = new GamePauseMessage();
+        pauseMessage.setPaused(overlayIsVisible);
+        ServerConnection.getInstance().getClient().sendTCP(pauseMessage);
     }
 }

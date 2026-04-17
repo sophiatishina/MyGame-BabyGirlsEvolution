@@ -15,6 +15,7 @@ public class KryoHelper {
         // must be registered here. To make the handling of these classes
         // easier they are all stored in the "messages" package
         kryo.register(message.GameJoinMessage.class);
+        kryo.register(message.GamePauseMessage.class);
         kryo.register(message.PlayerMovementMessage.class);
         kryo.register(Direction.class);
         kryo.register(ArrayList.class);

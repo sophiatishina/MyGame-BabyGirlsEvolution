@@ -93,25 +93,37 @@ public class GameScreen extends ScreenAdapter {
             syncPauseStateIfNeeded(overlayWasVisible);
         }
 
-        if (!hud.isOverlayVisible() || !Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+        if (!hud.isOverlayVisible()) {
+            hud.handleOverlayPointerUp();
             return false;
         }
 
-        Hud.OverlayAction action = hud.handleOverlayClick(Gdx.input.getX(), Gdx.input.getY());
-        switch (action) {
-            case RESUME -> hud.closeOverlay();
-            case OPEN_SETTINGS -> hud.openSettingsOverlay();
-            case EXIT_TO_MENU -> {
-                ServerConnection.getInstance().disconnect();
-                game.setScreen(new TitleScreen(game));
-                return true;
+        if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+            Hud.OverlayAction action = hud.handleOverlayClick(Gdx.input.getX(), Gdx.input.getY());
+            switch (action) {
+                case RESUME -> hud.closeOverlay();
+                case OPEN_SETTINGS -> hud.openSettingsOverlay();
+                case EXIT_TO_MENU -> {
+                    ServerConnection.getInstance().disconnect();
+                    game.setScreen(new TitleScreen(game));
+                    return true;
+                }
+                case NONE -> {
+                    syncPauseStateIfNeeded(overlayWasVisible);
+                    return false;
+                }
             }
-            case NONE -> {
-                return false;
-            }
+
+            syncPauseStateIfNeeded(overlayWasVisible);
+            return false;
         }
 
-        syncPauseStateIfNeeded(overlayWasVisible);
+        if (Gdx.input.isButtonPressed(Input.Buttons.LEFT)) {
+            hud.handleOverlayDrag(Gdx.input.getX(), Gdx.input.getY());
+            return false;
+        }
+
+        hud.handleOverlayPointerUp();
         return false;
     }
 
@@ -124,5 +136,12 @@ public class GameScreen extends ScreenAdapter {
         GamePauseMessage pauseMessage = new GamePauseMessage();
         pauseMessage.setPaused(overlayIsVisible);
         ServerConnection.getInstance().getClient().sendTCP(pauseMessage);
+    }
+
+    @Override
+    public void dispose() {
+        hud.dispose();
+        spriteBatch.dispose();
+        super.dispose();
     }
 }

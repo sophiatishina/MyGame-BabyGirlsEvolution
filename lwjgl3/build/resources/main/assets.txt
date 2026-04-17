@@ -7,6 +7,14 @@ button/knife.png
 button/multiply.png
 button/play.png
 button/ramka.png
+button/test_save.png
+button/title_exit_button.png
+button/title_menu_button.png
+button/title_menu_button_outline.png
+button/title_menu_button_raw.png
+button/title_settings_button.png
+button/title_start_button.png
+button/tmp_settings.png
 button/up.png
 button/withbots.png
 fonts/PixelifySans-VariableFont_wght.ttf

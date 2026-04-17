@@ -47,7 +47,7 @@ public class Hud {
     private static final float ESCAPE_WINDOW_WIDTH_RATIO = 0.62f;
     private static final float ESCAPE_WINDOW_MAX_WIDTH = 920f;
     private static final float OVERLAY_WINDOW_FILL_ALPHA = 0.24f;
-    private static final float PAUSE_BUTTON_WIDTH_RATIO = 0.52f;
+    private static final float PAUSE_BUTTON_WIDTH_RATIO = 0.40f;
     private static final float PAUSE_BUTTON_MIN_GAP = 18f;
     private static final float PAUSE_BUTTON_GLOW_SCALE = 1.045f;
     private static final float PAUSE_BUTTON_GLOW_ALPHA = 0.38f;
@@ -69,6 +69,7 @@ public class Hud {
     private final Rectangle settingsButtonBounds = new Rectangle();
     private final Rectangle exitButtonBounds = new Rectangle();
     private final Vector2 inputPoint = new Vector2();
+    private final SettingsOverlay settingsOverlay = new SettingsOverlay();
 
     private boolean localPlayerLost;
     private OverlayState overlayState = OverlayState.HIDDEN;
@@ -158,6 +159,14 @@ public class Hud {
     }
 
     public OverlayAction handleOverlayClick(int screenX, int screenY) {
+        if (overlayState == OverlayState.SETTINGS) {
+            SettingsOverlay.Action action = settingsOverlay.handlePointerDown(screenX, screenY, stage.getViewport());
+            if (action == SettingsOverlay.Action.BACK) {
+                overlayState = OverlayState.PAUSE;
+            }
+            return OverlayAction.NONE;
+        }
+
         if (overlayState != OverlayState.PAUSE) {
             return OverlayAction.NONE;
         }
@@ -176,6 +185,16 @@ public class Hud {
             return OverlayAction.EXIT_TO_MENU;
         }
         return OverlayAction.NONE;
+    }
+
+    public void handleOverlayDrag(int screenX, int screenY) {
+        if (overlayState == OverlayState.SETTINGS) {
+            settingsOverlay.handlePointerDragged(screenX, screenY, stage.getViewport());
+        }
+    }
+
+    public void handleOverlayPointerUp() {
+        settingsOverlay.handlePointerUp();
     }
 
     private void updateLabels(GameStateMessage gameStateMessage) {
@@ -239,6 +258,11 @@ public class Hud {
     }
 
     private void renderOverlayWindow() {
+        if (overlayState == OverlayState.SETTINGS) {
+            settingsOverlay.render((SpriteBatch) stage.getBatch(), stage.getViewport());
+            return;
+        }
+
         SpriteBatch batch = (SpriteBatch) stage.getBatch();
         Rectangle windowBounds = getOverlayWindowBounds();
 
@@ -263,6 +287,11 @@ public class Hud {
         batch.end();
     }
 
+    public void dispose() {
+        stage.dispose();
+        settingsOverlay.dispose();
+    }
+
     private void drawButton(SpriteBatch batch, Texture texture, Rectangle bounds) {
         float glowWidth = bounds.width * PAUSE_BUTTON_GLOW_SCALE;
         float glowHeight = bounds.height * PAUSE_BUTTON_GLOW_SCALE;
@@ -281,7 +310,7 @@ public class Hud {
             bounds.width - fillInsetX * 2f,
             bounds.height - fillInsetY * 2f
         );
-        batch.setColor(1f, 0.66f, 0.92f, 1f);
+        batch.setColor(Color.WHITE);
         batch.draw(texture, bounds.x, bounds.y, bounds.width, bounds.height);
         batch.setColor(Color.WHITE);
     }

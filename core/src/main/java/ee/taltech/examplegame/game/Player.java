@@ -71,6 +71,14 @@ public class Player {
         this.y = y;
     }
 
+    public float getX() {
+        return x;
+    }
+
+    public float getY() {
+        return y;
+    }
+
     public int getId() {
         return id;
     }
@@ -304,11 +312,11 @@ public class Player {
         spriteBatch.draw(frame, drawX, drawY, drawWidth, drawHeight);
     }
 
-    private float getCurrentWidth() {
+    public float getCurrentWidth() {
         return roomId == ROOM_MAIN_HALL ? PLAYER_WIDTH_IN_PIXELS * MAIN_HALL_SCALE : PLAYER_WIDTH_IN_PIXELS;
     }
 
-    private float getCurrentHeight() {
+    public float getCurrentHeight() {
         return roomId == ROOM_MAIN_HALL ? PLAYER_HEIGHT_IN_PIXELS * MAIN_HALL_SCALE : PLAYER_HEIGHT_IN_PIXELS;
     }
 }

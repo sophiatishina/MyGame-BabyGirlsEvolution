@@ -5,6 +5,13 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 
 public class Font {
+    private static final String EXTENDED_CHARACTERS =
+        FreeTypeFontGenerator.DEFAULT_CHARS +
+            "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ" +
+            "абвгдеёжзийклмнопрстуфхцчшщъыьэюя" +
+            "ÄÖÕÜäöõü" +
+            "«»„“”’" +
+            "–—…";
     private static final FreeTypeFontGenerator pixelFontGenerator = new FreeTypeFontGenerator(Gdx.files.internal("fonts/PixelifySans-VariableFont_wght.ttf"));
     private static final FreeTypeFontGenerator arialFontGenerator = new FreeTypeFontGenerator(Gdx.files.internal("fonts/arial.ttf"));
 
@@ -12,6 +19,7 @@ public class Font {
     public static BitmapFont getPixelFont(int fontSize) {
         var parameter = new FreeTypeFontGenerator.FreeTypeFontParameter();
         parameter.size = fontSize;
+        parameter.characters = EXTENDED_CHARACTERS;
 
         return pixelFontGenerator.generateFont(parameter);
     }
@@ -19,6 +27,7 @@ public class Font {
     public static BitmapFont getArialFont(int fontSize) {
         var parameter = new FreeTypeFontGenerator.FreeTypeFontParameter();
         parameter.size = fontSize;
+        parameter.characters = EXTENDED_CHARACTERS;
 
         return arialFontGenerator.generateFont(parameter);
     }

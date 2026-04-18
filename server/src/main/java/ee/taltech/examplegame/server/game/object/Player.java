@@ -6,6 +6,7 @@ import ee.taltech.examplegame.server.game.HitBoxBuilder;
 import ee.taltech.examplegame.server.game.HitBoxProfile;
 import ee.taltech.examplegame.server.listener.PlayerMovementListener;
 import ee.taltech.examplegame.server.listener.PlayerShootingListener;
+import ee.taltech.examplegame.server.listener.PlayerChatListener;
 import lombok.Getter;
 import lombok.Setter;
 import message.dto.Direction;
@@ -93,6 +94,7 @@ public class Player extends Character {
     private final Connection connection;
     private final PlayerMovementListener movementListener = new PlayerMovementListener(this);
     private final PlayerShootingListener shootingListener = new PlayerShootingListener(this);
+    private final PlayerChatListener chatListener;
 
     private final GameInstance game;
     private int roomId = ROOM_STREET;
@@ -104,8 +106,10 @@ public class Player extends Character {
         super(connection.getID(), 1100f, 250f, PLAYER_LIVES_COUNT);
         this.connection = connection;
         this.game = game;
+        this.chatListener = new PlayerChatListener(game);
         this.connection.addListener(movementListener);
         this.connection.addListener(shootingListener);
+        this.connection.addListener(chatListener);
     }
 
     public void move(Direction direction) {
@@ -245,7 +249,7 @@ public class Player extends Character {
         lastTeleportTime = System.currentTimeMillis();
         roomId = ROOM_GARDEROBE;
 
-        float[] safePosition = findSpawnNearTrigger(EXIT_TRIGGER);
+        float[] safePosition = findSpawnNearExitTrigger();
         setX(safePosition[0]);
         setY(safePosition[1]);
 
@@ -278,7 +282,7 @@ public class Player extends Character {
         lastTeleportTime = System.currentTimeMillis();
         roomId = ROOM_GARDEROBE;
 
-        float[] safePosition = findSpawnLeftOfTrigger(MAIN_HALL_TRIGGER);
+        float[] safePosition = findSpawnLeftOfMainHallTrigger();
         setX(safePosition[0]);
         setY(safePosition[1]);
 
@@ -312,15 +316,15 @@ public class Player extends Character {
         return new float[]{clampedPreferredX, clampedPreferredY};
     }
 
-    private float[] findSpawnNearTrigger(Rectangle trigger) {
-        float preferredX = trigger.x + (trigger.width - getCurrentWidth()) / 2f;
-        float preferredY = trigger.y + trigger.height + DOOR_SPAWN_OFFSET;
+    private float[] findSpawnNearExitTrigger() {
+        float preferredX = EXIT_TRIGGER.x + (EXIT_TRIGGER.width - getCurrentWidth()) / 2f;
+        float preferredY = EXIT_TRIGGER.y + EXIT_TRIGGER.height + DOOR_SPAWN_OFFSET;
         return findSafeTeleportPosition(preferredX, preferredY);
     }
 
-    private float[] findSpawnLeftOfTrigger(Rectangle trigger) {
-        float preferredX = trigger.x - getCurrentWidth() - MAIN_HALL_RETURN_OFFSET_X;
-        float preferredY = trigger.y - getCurrentHeight() - MAIN_HALL_RETURN_OFFSET_Y;
+    private float[] findSpawnLeftOfMainHallTrigger() {
+        float preferredX = MAIN_HALL_TRIGGER.x - getCurrentWidth() - MAIN_HALL_RETURN_OFFSET_X;
+        float preferredY = MAIN_HALL_TRIGGER.y - getCurrentHeight() - MAIN_HALL_RETURN_OFFSET_Y;
         return findSafeTeleportPosition(preferredX, preferredY);
     }
 
@@ -410,6 +414,7 @@ public class Player extends Character {
     public void dispose() {
         connection.removeListener(movementListener);
         connection.removeListener(shootingListener);
+        connection.removeListener(chatListener);
     }
 
     public boolean isInGarderobe() {

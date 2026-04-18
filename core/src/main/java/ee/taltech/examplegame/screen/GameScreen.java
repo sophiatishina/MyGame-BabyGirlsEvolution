@@ -3,10 +3,12 @@ package ee.taltech.examplegame.screen;
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import ee.taltech.examplegame.game.Arena;
+import ee.taltech.examplegame.game.ChatInputController;
 import ee.taltech.examplegame.game.GameStateManager;
 import ee.taltech.examplegame.game.PlayerInputManager;
 import ee.taltech.examplegame.network.ServerConnection;
@@ -23,6 +25,7 @@ public class GameScreen extends ScreenAdapter {
     private final SpriteBatch spriteBatch;
     private final Arena arena;
     private final Hud hud;
+    private final ChatInputController chatInputController;
     private GameStateMessage pausedGameState;
 
     /**
@@ -37,6 +40,7 @@ public class GameScreen extends ScreenAdapter {
         spriteBatch = new SpriteBatch();  // where all the content is rendered
         arena = new Arena();  // manages players and bullets
         hud = new Hud(spriteBatch);  // info overlay
+        chatInputController = new ChatInputController();
     }
 
     /**
@@ -66,8 +70,10 @@ public class GameScreen extends ScreenAdapter {
         } else {
             pausedGameState = null;
             arena.update(currentGameState);  // update players' and bullets' positions
-            playerInputManager.handleMovementInput(); // send player movement info to server
-            playerInputManager.handleShootingInput(arena);
+            if (!chatInputController.isActive()) {
+                playerInputManager.handleMovementInput(); // send player movement info to server
+                playerInputManager.handleShootingInput(arena);
+            }
         }
 
         // render players and bullets onto the screen
@@ -75,6 +81,8 @@ public class GameScreen extends ScreenAdapter {
         arena.render(spriteBatch);  // all spriteBatch rendering should occur between .begin() and .end()
         spriteBatch.end();
 
+        hud.setChatActive(chatInputController.isActive());
+        hud.setChatDraft(chatInputController.getDraftText());
         hud.render(currentGameState); // render the HUD last to ensure it appears on top of all other content
     }
 
@@ -87,6 +95,11 @@ public class GameScreen extends ScreenAdapter {
 
     private boolean handleOverlayInput() {
         boolean overlayWasVisible = hud.isOverlayVisible();
+
+        if (chatInputController.isActive()) {
+            hud.handleOverlayPointerUp();
+            return false;
+        }
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             hud.handleEscapePressed();
@@ -143,5 +156,19 @@ public class GameScreen extends ScreenAdapter {
         hud.dispose();
         spriteBatch.dispose();
         super.dispose();
+    }
+
+    @Override
+    public void show() {
+        Gdx.input.setInputProcessor(new InputMultiplexer(chatInputController));
+        super.show();
+    }
+
+    @Override
+    public void hide() {
+        if (Gdx.input.getInputProcessor() != null) {
+            Gdx.input.setInputProcessor(null);
+        }
+        super.hide();
     }
 }

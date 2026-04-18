@@ -4,6 +4,8 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
@@ -13,13 +15,18 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import ee.taltech.examplegame.network.ServerConnection;
+import message.dto.ChatMessageState;
 import message.GameStateMessage;
 import message.dto.PlayerState;
+
+import java.util.Comparator;
+import java.util.List;
 
 import static constant.Constants.PLAYER_LIVES_COUNT;
 import static constant.Constants.ROOM_GARDEROBE;
 import static constant.Constants.ROOM_MAIN_HALL;
 import static ee.taltech.examplegame.component.LabelComponents.createLabelWithBackground;
+import static ee.taltech.examplegame.util.Font.getArialFont;
 import static ee.taltech.examplegame.util.Sprites.escapeWindowTexture;
 import static ee.taltech.examplegame.util.Sprites.pauseExitToMenuButtonTexture;
 import static ee.taltech.examplegame.util.Sprites.pauseResumeButtonTexture;
@@ -53,9 +60,16 @@ public class Hud {
     private static final float PAUSE_BUTTON_GLOW_ALPHA = 0.38f;
     private static final float PAUSE_BUTTON_FILL_ALPHA = 0.28f;
     private static final float PAUSE_BUTTON_HOVER_SCALE = 1.04f;
+    private static final float CHAT_PANEL_X = 24f;
+    private static final float CHAT_PANEL_Y = 26f;
+    private static final float CHAT_PANEL_WIDTH = 560f;
+    private static final float CHAT_LINE_HEIGHT = 28f;
+    private static final int CHAT_VISIBLE_LINES = 6;
 
     private final Stage stage;
     private final int localPlayerId;
+    private final BitmapFont chatFont;
+    private final GlyphLayout glyphLayout = new GlyphLayout();
     private final Label playerLivesLabel;
     private final Label playerScoreLabel;
     private final Label enemyLivesLabel;
@@ -73,6 +87,9 @@ public class Hud {
 
     private boolean localPlayerLost;
     private OverlayState overlayState = OverlayState.HIDDEN;
+    private int localPlayerRoomId;
+    private boolean chatActive;
+    private String chatDraft = "";
 
     /**
      * Info overlay that contains information about: player names, lives, game status, game time.
@@ -82,6 +99,7 @@ public class Hud {
      */
     public Hud(SpriteBatch spriteBatch) {
         localPlayerId = ServerConnection.getInstance().getClient().getID();
+        chatFont = getArialFont(20);
 
         Viewport viewport = new ScreenViewport(new OrthographicCamera());
         stage = new Stage(viewport, spriteBatch);
@@ -127,6 +145,7 @@ public class Hud {
         }
 
         stage.draw();
+        renderChat(gameStateMessage);
 
         if (overlayState != OverlayState.HIDDEN) {
             renderBackdrop(OVERLAY_BACKDROP_ALPHA);
@@ -197,6 +216,14 @@ public class Hud {
         settingsOverlay.handlePointerUp();
     }
 
+    public void setChatActive(boolean chatActive) {
+        this.chatActive = chatActive;
+    }
+
+    public void setChatDraft(String chatDraft) {
+        this.chatDraft = chatDraft == null ? "" : chatDraft;
+    }
+
     private void updateLabels(GameStateMessage gameStateMessage) {
         int playerLives = gameStateMessage.getPlayerStates()
             .stream()
@@ -205,7 +232,7 @@ public class Hud {
             .map(PlayerState::getLives)
             .orElse(PLAYER_LIVES_COUNT);
 
-        int localPlayerRoomId = gameStateMessage.getPlayerStates()
+        localPlayerRoomId = gameStateMessage.getPlayerStates()
             .stream()
             .filter(playerState -> playerState.getId() == localPlayerId)
             .findFirst()
@@ -257,6 +284,62 @@ public class Hud {
         batch.end();
     }
 
+    private void renderChat(GameStateMessage gameStateMessage) {
+        List<ChatMessageState> roomMessages = gameStateMessage.getChatMessages()
+            .stream()
+            .filter(message -> message.getRoomId() == localPlayerRoomId)
+            .sorted(Comparator.comparingLong(ChatMessageState::getCreatedAt))
+            .toList();
+
+        int fromIndex = Math.max(0, roomMessages.size() - CHAT_VISIBLE_LINES);
+        List<ChatMessageState> visibleMessages = roomMessages.subList(fromIndex, roomMessages.size());
+
+        float panelHeight = 82f + visibleMessages.size() * CHAT_LINE_HEIGHT;
+        Viewport viewport = stage.getViewport();
+        SpriteBatch batch = (SpriteBatch) stage.getBatch();
+        batch.setProjectionMatrix(viewport.getCamera().combined);
+        batch.begin();
+        batch.setColor(0f, 0f, 0f, 0.55f);
+        batch.draw(uiPixelTexture, CHAT_PANEL_X, CHAT_PANEL_Y, CHAT_PANEL_WIDTH, panelHeight);
+        batch.setColor(Color.WHITE);
+
+        float textY = CHAT_PANEL_Y + panelHeight - 18f;
+        chatFont.setColor(Color.LIGHT_GRAY);
+        chatFont.draw(batch, chatActive ? "Chat: Enter send, Esc cancel" : "Chat: press Enter to talk", CHAT_PANEL_X + 14f, textY);
+        textY -= 26f;
+
+        for (ChatMessageState message : visibleMessages) {
+            chatFont.setColor(message.isBot() ? Color.SALMON : Color.WHITE);
+            chatFont.draw(batch, fitToWidth(message.getAuthor() + ": " + message.getText(), CHAT_PANEL_WIDTH - 28f), CHAT_PANEL_X + 14f, textY);
+            textY -= CHAT_LINE_HEIGHT;
+        }
+
+        batch.setColor(1f, 0f, 1f, 0.22f);
+        batch.draw(uiPixelTexture, CHAT_PANEL_X + 12f, CHAT_PANEL_Y + 10f, CHAT_PANEL_WIDTH - 24f, 30f);
+        batch.setColor(Color.WHITE);
+        chatFont.setColor(chatActive ? Color.WHITE : Color.GRAY);
+        String prompt = chatActive ? "> " + chatDraft + "_" : "> ";
+        chatFont.draw(batch, fitToWidth(prompt, CHAT_PANEL_WIDTH - 32f), CHAT_PANEL_X + 18f, CHAT_PANEL_Y + 31f);
+        batch.end();
+    }
+
+    private String fitToWidth(String text, float maxWidth) {
+        glyphLayout.setText(chatFont, text);
+        if (glyphLayout.width <= maxWidth) {
+            return text;
+        }
+
+        String suffix = "...";
+        for (int i = text.length() - 1; i > 0; i--) {
+            String candidate = text.substring(0, i) + suffix;
+            glyphLayout.setText(chatFont, candidate);
+            if (glyphLayout.width <= maxWidth) {
+                return candidate;
+            }
+        }
+        return suffix;
+    }
+
     private void renderOverlayWindow() {
         if (overlayState == OverlayState.SETTINGS) {
             settingsOverlay.render((SpriteBatch) stage.getBatch(), stage.getViewport());
@@ -288,6 +371,7 @@ public class Hud {
     }
 
     public void dispose() {
+        chatFont.dispose();
         stage.dispose();
         settingsOverlay.dispose();
     }

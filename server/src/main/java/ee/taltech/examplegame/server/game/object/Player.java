@@ -435,6 +435,17 @@ public class Player extends Character {
     }
 
     private float getCurrentMovementSpeed() {
-        return roomId == ROOM_MAIN_HALL ? PLAYER_SPEED * MAIN_HALL_SPEED_MULTIPLIER : PLAYER_SPEED;
+        float movementSpeed = resolveLevelSpeed();
+        return roomId == ROOM_MAIN_HALL ? movementSpeed * MAIN_HALL_SPEED_MULTIPLIER : movementSpeed;
+    }
+
+    private float resolveLevelSpeed() {
+        if (score >= LEVEL_THREE_SCORE_THRESHOLD) {
+            return LEVEL_THREE_SPEED_MULTIPLIER;
+        }
+        if (score >= LEVEL_TWO_SCORE_THRESHOLD) {
+            return LEVEL_TWO_SPEED_MULTIPLIER;
+        }
+        return LEVEL_ONE_SPEED_MULTIPLIER;
     }
 }

@@ -9,6 +9,7 @@ import ee.taltech.examplegame.util.Sprites;
 import message.dto.Direction;
 
 import static constant.Constants.LEVEL_TWO_SCORE_THRESHOLD;
+import static constant.Constants.LEVEL_THREE_SCORE_THRESHOLD;
 import static constant.Constants.PLAYER_HEIGHT_IN_PIXELS;
 import static constant.Constants.PLAYER_LIVES_COUNT;
 import static constant.Constants.PLAYER_WIDTH_IN_PIXELS;
@@ -41,6 +42,7 @@ public class Player {
     private final Animation<TextureRegion> secondWalkRight;
     private final Animation<TextureRegion> secondWalkLeft;
     private float transformationTimeLeft = 0f;
+    private int transformationTargetLevel = 1;
 
     public Player(int id) {
         this.id = id;
@@ -89,9 +91,16 @@ public class Player {
         boolean crossedLevelTwoThreshold = scoreInitialized
             && this.score < LEVEL_TWO_SCORE_THRESHOLD
             && score >= LEVEL_TWO_SCORE_THRESHOLD;
+        boolean crossedLevelThreeThreshold = scoreInitialized
+            && this.score < LEVEL_THREE_SCORE_THRESHOLD
+            && score >= LEVEL_THREE_SCORE_THRESHOLD;
 
-        if (crossedLevelTwoThreshold) {
+        if (crossedLevelThreeThreshold) {
             transformationTimeLeft = TRANSFORMATION_DURATION;
+            transformationTargetLevel = 3;
+        } else if (crossedLevelTwoThreshold) {
+            transformationTimeLeft = TRANSFORMATION_DURATION;
+            transformationTargetLevel = 2;
         }
 
         this.score = score;
@@ -99,24 +108,28 @@ public class Player {
     }
 
     public void render(SpriteBatch spriteBatch) {
-        TextureRegion baseFrame = resolveBaseFrame();
-        TextureRegion levelTwoFrame = resolveLevelTwoFrame();
-        boolean isLevelTwo = score >= LEVEL_TWO_SCORE_THRESHOLD;
+        int currentLevel = resolveLevel(score);
+        TextureRegion currentFrame = resolveFrameForLevel(currentLevel);
 
         if (transformationTimeLeft > 0f) {
-            renderTransformation(spriteBatch, baseFrame, levelTwoFrame);
+            int previousLevel = Math.max(1, transformationTargetLevel - 1);
+            renderTransformation(
+                spriteBatch,
+                resolveFrameForLevel(previousLevel),
+                resolveFrameForLevel(transformationTargetLevel)
+            );
             renderLifebar(spriteBatch);
             return;
         }
 
-        if (isLevelTwo) {
-            drawContained(spriteBatch, levelTwoFrame, x, y, getCurrentWidth(), getCurrentHeight());
+        if (currentLevel > 1) {
+            drawContained(spriteBatch, currentFrame, x, y, getCurrentWidth(), getCurrentHeight());
             renderLifebar(spriteBatch);
             return;
         }
 
         spriteBatch.draw(
-            baseFrame,
+            currentFrame,
             x,
             y,
             getCurrentWidth(),
@@ -144,6 +157,28 @@ public class Player {
         };
     }
 
+    private TextureRegion resolveLevelThreeFrame() {
+        return Sprites.finalLeftRegion;
+    }
+
+    private TextureRegion resolveFrameForLevel(int level) {
+        return switch (level) {
+            case 3 -> resolveLevelThreeFrame();
+            case 2 -> resolveLevelTwoFrame();
+            default -> resolveBaseFrame();
+        };
+    }
+
+    private int resolveLevel(int score) {
+        if (score >= LEVEL_THREE_SCORE_THRESHOLD) {
+            return 3;
+        }
+        if (score >= LEVEL_TWO_SCORE_THRESHOLD) {
+            return 2;
+        }
+        return 1;
+    }
+
     private void updateMovementState() {
         if (!positionInitialized) {
             previousX = x;
@@ -167,7 +202,7 @@ public class Player {
         previousY = y;
     }
 
-    private void renderTransformation(SpriteBatch spriteBatch, TextureRegion baseFrame, TextureRegion levelTwoFrame) {
+    private void renderTransformation(SpriteBatch spriteBatch, TextureRegion baseFrame, TextureRegion upgradedFrame) {
         float progress = 1f - transformationTimeLeft / TRANSFORMATION_DURATION;
         float width = getCurrentWidth();
         float height = getCurrentHeight();
@@ -190,10 +225,10 @@ public class Player {
         spriteBatch.draw(baseFrame, auraX, auraY, auraWidth, auraHeight);
 
         spriteBatch.setColor(1f, 0.88f, 0.35f, auraAlpha * 0.35f);
-        drawContained(spriteBatch, levelTwoFrame, auraX, auraY, auraWidth, auraHeight);
+        drawContained(spriteBatch, upgradedFrame, auraX, auraY, auraWidth, auraHeight);
 
         spriteBatch.setColor(1f, 1f, 1f, newAlpha);
-        drawContained(spriteBatch, levelTwoFrame, x, y, width, height);
+        drawContained(spriteBatch, upgradedFrame, x, y, width, height);
 
         renderTransformationSparks(spriteBatch, centerX, centerY, width, height, progress);
         renderTransformationRing(spriteBatch, centerX, centerY, width, height, progress);

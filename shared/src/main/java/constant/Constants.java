@@ -9,12 +9,15 @@ public class Constants {
     public static final String SERVER_IP = "localhost";
 
     // --- player constants ---
-    public static final float PLAYER_SPEED = 2.0f;
     public static final int PLAYER_LIVES_COUNT = 50;
     public static final float PLAYER_HEIGHT_IN_PIXELS = 200;
     public static final float PLAYER_WIDTH_IN_PIXELS = 200;
     public static final int SCORE_PER_BOT_KILL = 10;
     public static final int LEVEL_TWO_SCORE_THRESHOLD = 30;
+    public static final int LEVEL_THREE_SCORE_THRESHOLD = 80;
+    public static final float LEVEL_ONE_SPEED_MULTIPLIER = 1.0f;
+    public static final float LEVEL_TWO_SPEED_MULTIPLIER = 2.0f;
+    public static final float LEVEL_THREE_SPEED_MULTIPLIER = 3.0f;
 
     // --- enemy constants ---
     public static final int ENEMY_LIVES_COUNT = 10;

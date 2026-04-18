@@ -45,7 +45,6 @@ public abstract class Character implements CollisionTarget {
      */
     public void decreaseLives() {
         long currentTime = System.currentTimeMillis();
-        // TODO 6 Lisa elude kaotamise funktsionaalsus
         if (currentTime - lastTimeOfReceivingDamage > HIT_COOLDOWN) {
             if (lives > 0) {
                 lives -= 1;

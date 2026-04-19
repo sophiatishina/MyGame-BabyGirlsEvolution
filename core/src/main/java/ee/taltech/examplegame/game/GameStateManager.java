@@ -29,6 +29,7 @@ public class GameStateManager {
         latestGameStateMessage.setPlayerStates(new ArrayList<>());
         latestGameStateMessage.setBulletStates(new ArrayList<>());
         latestGameStateMessage.setEnemyStates(new ArrayList<>());
+        latestGameStateMessage.setChatMessages(new ArrayList<>());
         //Lisa vaikimisi mänguaeg kliendi poolele.
         latestGameStateMessage.setGameTime(0);
         latestGameStateMessage.setAllPlayersHaveJoined(false);

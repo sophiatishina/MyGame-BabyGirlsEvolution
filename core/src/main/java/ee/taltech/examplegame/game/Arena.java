@@ -43,7 +43,8 @@ public class Arena {
     private static final float CROSSHAIR_THICKNESS = 2f;
     private static final float MAIN_HALL_BULLET_SCALE = 0.5f;
     private static final float MAIN_HALL_CROSSHAIR_SCALE = 0.5f;
-
+    private static final float CAMERA_LERP = 0.12f;
+    private static final float SNAP_DISTANCE = 200f;
     private final List<Player> players = new ArrayList<>();
     private final Map<Integer, EnemySprite> enemySprites = new HashMap<>();
     private List<BulletState> bullets = new ArrayList<>();
@@ -58,9 +59,6 @@ public class Arena {
     private float localPlayerX = 0f;
     private float localPlayerY = 0f;
     private boolean localPlayerCoordsInitialized = false;
-
-    private final float cameraLerp = 0.12f;
-    private final float snapDistance = 200f;
 
     private int currentRoomId = ROOM_STREET;
 
@@ -77,7 +75,7 @@ public class Arena {
     public void update(GameStateMessage gameStateMessage) {
         Set<Integer> activePlayerIds = gameStateMessage.getPlayerStates()
             .stream()
-            .map(playerState -> playerState.getId())
+            .map(message.dto.PlayerState::getId)
             .collect(Collectors.toSet());
 
         players.removeIf(player -> !activePlayerIds.contains(player.getId()));
@@ -233,10 +231,10 @@ public class Arena {
         float dx = targetX - camera.position.x;
         float dy = targetY - camera.position.y;
         float dist2 = dx * dx + dy * dy;
-        if (dist2 > snapDistance * snapDistance) {
+        if (dist2 > SNAP_DISTANCE * SNAP_DISTANCE) {
             camera.position.set(targetX, targetY, 0f);
         } else {
-            float alpha = MathUtils.clamp(cameraLerp * delta * 60f, 0f, 1f);
+            float alpha = MathUtils.clamp(CAMERA_LERP * delta * 60f, 0f, 1f);
             float newX = MathUtils.lerp(camera.position.x, targetX, alpha);
             float newY = MathUtils.lerp(camera.position.y, targetY, alpha);
             camera.position.set(newX, newY, 0f);
@@ -250,13 +248,11 @@ public class Arena {
         float halfW = viewport.getWorldWidth() * camera.zoom * 0.5f;
         float halfH = viewport.getWorldHeight() * camera.zoom * 0.5f;
 
-        float minX = halfW;
-        float minY = halfH;
-        float maxX = Math.max(ARENA_UPPER_BOUND_X - halfW, minX);
-        float maxY = Math.max(ARENA_UPPER_BOUND_Y - halfH, minY);
+        float maxX = Math.max(ARENA_UPPER_BOUND_X - halfW, halfW);
+        float maxY = Math.max(ARENA_UPPER_BOUND_Y - halfH, halfH);
 
-        float clampedX = MathUtils.clamp(camera.position.x, minX, maxX);
-        float clampedY = MathUtils.clamp(camera.position.y, minY, maxY);
+        float clampedX = MathUtils.clamp(camera.position.x, halfW, maxX);
+        float clampedY = MathUtils.clamp(camera.position.y, halfH, maxY);
 
         camera.position.set(clampedX, clampedY, 0f);
     }

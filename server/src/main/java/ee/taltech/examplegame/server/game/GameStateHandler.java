@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.Setter;
 import message.GameStateMessage;
 import message.dto.BulletState;
+import message.dto.ChatMessageState;
 import message.dto.PlayerState;
 import message.dto.EnemyState;
 
@@ -28,7 +29,12 @@ public class GameStateHandler {
         }
     }
 
-    public GameStateMessage getGameStateMessage(List<Player> players, List<Bullet> bullets, List<Enemy> enemies) {
+    public GameStateMessage getGameStateMessage(
+        List<Player> players,
+        List<Bullet> bullets,
+        List<Enemy> enemies,
+        List<ChatMessageState> chatMessages
+    ) {
         var playerStates = new ArrayList<PlayerState>();
         players.forEach(player -> playerStates.add(player.getState()));
 
@@ -42,6 +48,7 @@ public class GameStateHandler {
         gameStateMessage.setPlayerStates(playerStates);
         gameStateMessage.setBulletStates(bulletStates);
         gameStateMessage.setEnemyStates(enemyStates);
+        gameStateMessage.setChatMessages(new ArrayList<>(chatMessages));
         gameStateMessage.setGameTime(Math.round(gameTime));
         gameStateMessage.setAllPlayersHaveJoined(allPlayersHaveJoined);
         gameStateMessage.setInGarderobe(players.stream().anyMatch(Player::isInGarderobe));

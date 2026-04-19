@@ -4,12 +4,13 @@ import lombok.Getter;
 import lombok.Setter;
 import message.dto.BulletState;
 import message.dto.Direction;
-
+import message.dto.EnemyState;
+import ee.taltech.examplegame.server.game.object.Stateful;
 import static constant.Constants.BULLET_SPEED;
 
 @Getter
 @Setter
-public class Bullet {
+public class Bullet implements Stateful<BulletState> {
     private final Direction direction;
     private final float velocityX;
     private final float velocityY;
@@ -64,7 +65,7 @@ public class Bullet {
         x += velocityX;
         y += velocityY;
     }
-
+    @Override
     public BulletState getState() {
         BulletState bulletState = new BulletState();
         bulletState.setX(x);

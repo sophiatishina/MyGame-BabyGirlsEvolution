@@ -233,6 +233,7 @@ public class GameInstance extends Thread {
         while (isGameRunning) {
             if (!isPaused()) {
                 gameStateHandler.incrementGameTimeIfPlayersPresent();
+                players.forEach(Player::updatePhysics);
 
                 updateEnemies();
                 bullets.forEach(Bullet::update);

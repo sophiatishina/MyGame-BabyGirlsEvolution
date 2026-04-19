@@ -1,9 +1,9 @@
 package message;
-
 import lombok.Data;
-import message.dto.Direction;
-
 @Data
 public class PlayerMovementMessage {
-    private Direction direction;
+    private boolean up;
+    private boolean down;
+    private boolean left;
+    private boolean right;
 }

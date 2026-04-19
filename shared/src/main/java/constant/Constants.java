@@ -18,6 +18,9 @@ public class Constants {
     public static final float LEVEL_ONE_SPEED_MULTIPLIER = 1.0f;
     public static final float LEVEL_TWO_SPEED_MULTIPLIER = 2.0f;
     public static final float LEVEL_THREE_SPEED_MULTIPLIER = 3.0f;
+    public static final float PLAYER_MAX_SPEED = 4.0f;
+    public static final float PLAYER_ACCELERATION = 0.4f;
+    public static final float PLAYER_DECELERATION = 0.3f;
 
     // --- enemy constants ---
     public static final int ENEMY_LIVES_COUNT = 10;

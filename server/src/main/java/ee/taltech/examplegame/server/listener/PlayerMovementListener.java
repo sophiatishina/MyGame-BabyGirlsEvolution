@@ -15,12 +15,14 @@ public class PlayerMovementListener extends Listener {
 
     @Override
     public void received(Connection connection, Object object) {
-        if (object instanceof PlayerMovementMessage playerMovementMessage) {
-            Log.info("Player " + connection.getID() + " moved: " + playerMovementMessage.getDirection());
-            System.out.println("MOVE LISTENER CALLED: " + playerMovementMessage.getDirection());
-            player.move(playerMovementMessage.getDirection());
+        if (object instanceof PlayerMovementMessage msg) {
+            player.setInput(
+                msg.isUp(),
+                msg.isDown(),
+                msg.isLeft(),
+                msg.isRight()
+            );
         }
-
         super.received(connection, object);
     }
 }

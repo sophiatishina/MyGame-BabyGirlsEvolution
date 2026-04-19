@@ -5,6 +5,9 @@ import ee.taltech.examplegame.server.game.HitBoxProfile;
 import lombok.Getter;
 import message.dto.Direction;
 import message.dto.EnemyState;
+import ee.taltech.examplegame.server.game.object.Stateful;
+import ee.taltech.examplegame.server.game.object.Player;
+import ee.taltech.examplegame.server.game.object.Character;
 
 import java.awt.Rectangle;
 import java.awt.Shape;
@@ -32,7 +35,7 @@ import static constant.Constants.ROOM_MAIN_HALL;
  * Movement/player following happens here.
  */
 @Getter
-public class Enemy extends Character{
+public class Enemy extends Character implements Stateful<EnemyState> {
     private static final float MAP_SOURCE_WIDTH = 3840f;
     private static final float MAP_SOURCE_HEIGHT = 2160f;
     private static final float MAIN_HALL_SCALE = 0.42f;
@@ -40,6 +43,7 @@ public class Enemy extends Character{
     private static final float MAIN_HALL_TILED_HEIGHT = 2176f;
     private static final float SPAWN_SEARCH_STEP = 20f;
     private static final int SPAWN_SEARCH_RADIUS = 20;
+    private Player targetPlayer;
 
     private static final List<Shape> STREET_SOLID_OBJECTS = List.of(
             createScaledRectangle(0, 0, 2520, 770),
@@ -102,35 +106,69 @@ public class Enemy extends Character{
      * Follow the player towards the correct direction.
      */
     public void follow(Player player) {
-        float currentX = getX();
-        float currentY = getY();
-        float targetX = currentX;
-        float targetY = currentY;
+        this.targetPlayer = player;
 
-        if (Math.abs(player.getX() - currentX) > ENEMY_FOLLOW_TOLERANCE_IN_PIXELS) {
-            targetX += player.getX() > currentX ? ENEMY_SPEED : -ENEMY_SPEED;
-        }
-        if (Math.abs(player.getY() - currentY) > ENEMY_FOLLOW_TOLERANCE_IN_PIXELS) {
-            targetY += player.getY() > currentY ? ENEMY_SPEED : -ENEMY_SPEED;
+        float targetVx = 0f;
+        float targetVy = 0f;
+
+        if (Math.abs(player.getX() - getX()) > ENEMY_FOLLOW_TOLERANCE_IN_PIXELS) {
+            targetVx = player.getX() > getX() ? ENEMY_SPEED : -ENEMY_SPEED;
         }
 
-        targetX = Math.clamp(targetX, ARENA_LOWER_BOUND_X, ARENA_UPPER_BOUND_X - getCurrentWidth());
-        targetY = Math.clamp(targetY, ARENA_LOWER_BOUND_Y, ARENA_UPPER_BOUND_Y - getCurrentHeight());
+        if (Math.abs(player.getY() - getY()) > ENEMY_FOLLOW_TOLERANCE_IN_PIXELS) {
+            targetVy = player.getY() > getY() ? ENEMY_SPEED : -ENEMY_SPEED;
+        }
 
-        Rectangle playerHitBox = player.getHitBox();
-        if (canMoveTo(playerHitBox, targetX, targetY)) {
-            setX(targetX);
-            setY(targetY);
+        accelerateToward(targetVx, targetVy, ENEMY_SPEED, ENEMY_SPEED);
+        applyVelocity();
+    }
+
+    @Override
+    protected void applyVelocity() {
+        float oldX = getX();
+        float oldY = getY();
+        float[] clamped = clampToArena(oldX + velocityX, oldY + velocityY);
+        float nextX = clamped[0];
+        float nextY = clamped[1];
+        if (targetPlayer == null) {
+            setX(nextX);
+            setY(nextY);
+            return;
+        }
+        Rectangle playerHitBox = targetPlayer.getHitBox();
+        if (!HitBoxBuilder.constructHitBox(
+                nextX,
+                nextY,
+                getCurrentWidth(),
+                getCurrentHeight(),
+                HitBoxProfile.ENEMY
+        ).intersects(playerHitBox)) {
+            setX(nextX);
+            setY(nextY);
             return;
         }
 
-        if (canMoveTo(playerHitBox, targetX, currentY)) {
-            setX(targetX);
+        if (!HitBoxBuilder.constructHitBox(
+                nextX,
+                oldY,
+                getCurrentWidth(),
+                getCurrentHeight(),
+                HitBoxProfile.ENEMY
+            ).intersects(playerHitBox)) {
+            setX(nextX);
+            velocityY = 0f;
             return;
         }
 
-        if (canMoveTo(playerHitBox, currentX, targetY)) {
-            setY(targetY);
+        if (!HitBoxBuilder.constructHitBox(
+                oldX,
+                nextY,
+                getCurrentWidth(),
+                getCurrentHeight(),
+                HitBoxProfile.ENEMY
+            ).intersects(playerHitBox)) {
+            setY(nextY);
+            velocityX = 0f;
         }
     }
 
@@ -243,6 +281,7 @@ public class Enemy extends Character{
     /**
      * Returns the current state of the enemy, consisting of their position and remaining lives.
      */
+    @Override
     public EnemyState getState() {
         EnemyState enemyState = new EnemyState();
         enemyState.setId(getId());

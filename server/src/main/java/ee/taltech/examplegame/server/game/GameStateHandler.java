@@ -51,8 +51,6 @@ public class GameStateHandler {
         return gameStateMessage;
     }
     private <T> List<T> collectStates(List<? extends Stateful<T>> entities) {
-        return entities.stream()
-            .map(Stateful::getState)
-            .toList();
+        return entities.stream().map(Stateful::getState).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
     }
 }

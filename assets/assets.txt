@@ -39,7 +39,10 @@ sprites/enemy_right1.png
 sprites/enemy_right2.png
 sprites/enemy_up.png
 sprites/esc_window.png
+sprites/final_down.png
 sprites/final_left.png
+sprites/final_right.png
+sprites/final_up.png
 sprites/garderobe_map.tmx
 sprites/girl.png
 sprites/line.png

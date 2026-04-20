@@ -3,12 +3,11 @@ package ee.taltech.examplegame.server.game;
 import ee.taltech.examplegame.server.game.object.Bullet;
 import ee.taltech.examplegame.server.game.object.Enemy;
 import ee.taltech.examplegame.server.game.object.Player;
+import ee.taltech.examplegame.server.game.object.Stateful;
 import lombok.Getter;
 import lombok.Setter;
 import message.GameStateMessage;
-import message.dto.BulletState;
-import message.dto.PlayerState;
-import message.dto.EnemyState;
+import message.dto.ChatMessageState;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,24 +27,30 @@ public class GameStateHandler {
         }
     }
 
-    public GameStateMessage getGameStateMessage(List<Player> players, List<Bullet> bullets, List<Enemy> enemies) {
-        var playerStates = new ArrayList<PlayerState>();
-        players.forEach(player -> playerStates.add(player.getState()));
+    public GameStateMessage getGameStateMessage(
+        List<Player> players,
+        List<Bullet> bullets,
+        List<Enemy> enemies,
+        List<ChatMessageState> chatMessages
+    ) {
+        var playerStates = collectStates(players);
 
-        var bulletStates = new ArrayList<BulletState>();
-        bullets.forEach(bullet -> bulletStates.add(bullet.getState()));
+        var bulletStates = collectStates(bullets);
 
-        var enemyStates = new ArrayList<EnemyState>();
-        enemies.forEach(enemy -> enemyStates.add(enemy.getState()));
+        var enemyStates = collectStates(enemies);
 
         var gameStateMessage = new GameStateMessage();
         gameStateMessage.setPlayerStates(playerStates);
         gameStateMessage.setBulletStates(bulletStates);
         gameStateMessage.setEnemyStates(enemyStates);
+        gameStateMessage.setChatMessages(new ArrayList<>(chatMessages));
         gameStateMessage.setGameTime(Math.round(gameTime));
         gameStateMessage.setAllPlayersHaveJoined(allPlayersHaveJoined);
         gameStateMessage.setInGarderobe(players.stream().anyMatch(Player::isInGarderobe));
 
         return gameStateMessage;
+    }
+    private <T> List<T> collectStates(List<? extends Stateful<T>> entities) {
+        return entities.stream().map(Stateful::getState).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
     }
 }

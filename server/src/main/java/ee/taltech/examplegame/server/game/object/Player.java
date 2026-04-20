@@ -6,10 +6,12 @@ import ee.taltech.examplegame.server.game.HitBoxBuilder;
 import ee.taltech.examplegame.server.game.HitBoxProfile;
 import ee.taltech.examplegame.server.listener.PlayerMovementListener;
 import ee.taltech.examplegame.server.listener.PlayerShootingListener;
+import ee.taltech.examplegame.server.listener.PlayerChatListener;
 import lombok.Getter;
 import lombok.Setter;
-import message.dto.Direction;
 import message.dto.PlayerState;
+import ee.taltech.examplegame.server.game.object.Stateful;
+import ee.taltech.examplegame.server.game.object.Character;
 
 import java.awt.Rectangle;
 import java.awt.Shape;
@@ -21,11 +23,15 @@ import static constant.Constants.*;
 
 @Getter
 @Setter
-public class Player extends Character {
+public class Player extends Character implements Stateful<PlayerState> {
     private static final float MAP_SOURCE_WIDTH = 3840f;
     private static final float MAP_SOURCE_HEIGHT = 2160f;
     private static final float MAIN_HALL_SCALE = 0.42f;
     private static final float MAIN_HALL_SPEED_MULTIPLIER = 0.5f;
+    public static final float PLAYER_MAX_SPEED = 4.0f;
+    public static final float PLAYER_ACCELERATION = 0.4f;
+    public static final float PLAYER_DECELERATION = 0.3f;
+
 
     // STREET COLLISIONS
     private static final List<Shape> STREET_SOLID_OBJECTS = List.of(
@@ -93,10 +99,12 @@ public class Player extends Character {
     private final Connection connection;
     private final PlayerMovementListener movementListener = new PlayerMovementListener(this);
     private final PlayerShootingListener shootingListener = new PlayerShootingListener(this);
+    private final PlayerChatListener chatListener;
 
     private final GameInstance game;
     private int roomId = ROOM_STREET;
     private int score = 0;
+    private boolean inputUp, inputDown, inputLeft, inputRight;
 
     private long lastTeleportTime = 0L;
 
@@ -104,63 +112,71 @@ public class Player extends Character {
         super(connection.getID(), 1100f, 250f, PLAYER_LIVES_COUNT);
         this.connection = connection;
         this.game = game;
+        this.chatListener = new PlayerChatListener(game);
         this.connection.addListener(movementListener);
         this.connection.addListener(shootingListener);
+        this.connection.addListener(chatListener);
     }
 
-    public void move(Direction direction) {
-        if (direction == null || getLives() <= 0) return;
+    public void setInput(boolean up, boolean down, boolean left, boolean right) {
+        this.inputUp = up;
+        this.inputDown = down;
+        this.inputLeft = left;
+        this.inputRight = right;
+    }
 
-        float nextX = getX();
-        float nextY = getY();
-        float oldX = nextX;
-        float oldY = nextY;
-        float movementSpeed = getCurrentMovementSpeed();
+    public void updatePhysics() {
+        if (getLives() <= 0) return;
 
-        switch (direction) {
-            case UP -> nextY += movementSpeed;
-            case DOWN -> nextY -= movementSpeed;
-            case LEFT -> nextX -= movementSpeed;
-            case RIGHT -> nextX += movementSpeed;
+        float targetVx = 0f;
+        float targetVy = 0f;
+        if (inputUp) targetVy += PLAYER_MAX_SPEED;
+        if (inputDown) targetVy -= PLAYER_MAX_SPEED;
+        if (inputLeft) targetVx -= PLAYER_MAX_SPEED;
+        if (inputRight) targetVx += PLAYER_MAX_SPEED;
+
+        if (targetVx != 0 && targetVy != 0) {
+            float len = (float) Math.sqrt(targetVx * targetVx + targetVy * targetVy);
+            targetVx = targetVx / len * PLAYER_MAX_SPEED;
+            targetVy = targetVy / len * PLAYER_MAX_SPEED;
         }
 
-        nextX = Math.max(ARENA_LOWER_BOUND_X, Math.min(nextX, ARENA_UPPER_BOUND_X - getCurrentWidth()));
-        nextY = Math.max(ARENA_LOWER_BOUND_Y, Math.min(nextY, ARENA_UPPER_BOUND_Y - getCurrentHeight()));
+        accelerateToward(targetVx, targetVy, PLAYER_ACCELERATION, PLAYER_DECELERATION);
+        applyVelocity();
+    }
 
-        // ENTER GARDEROBE
+    @Override
+    protected void applyVelocity() {
+        float oldX = getX();
+        float oldY = getY();
+        float[] clamped = clampToArena(oldX + velocityX, oldY + velocityY);
+        float nextX = clamped[0];
+        float nextY = clamped[1];
+
         if (roomId == ROOM_STREET && entersEntrance(nextX, nextY)) {
-            teleportToGarderobe();
-            return;
+            velocityX = 0f; velocityY = 0f;
+            teleportToGarderobe(); return;
         }
-
-        // GARDEROBE -> MAIN HALL
         if (roomId == ROOM_GARDEROBE && entersMainHall(nextX, nextY)) {
-            teleportToMainHall();
-            return;
+            velocityX = 0f; velocityY = 0f;
+            teleportToMainHall(); return;
         }
-
-        // MAIN HALL -> GARDEROBE
-        if (roomId == ROOM_MAIN_HALL && entersMainHallBack(nextX, nextY)) {
-            teleportToGarderobeFromMainHall();
-            return;
-        }
-
-        // EXIT BACK TO STREET
         if (roomId == ROOM_GARDEROBE && entersExit(nextX, nextY)) {
-            teleportToStreet();
-            return;
+            velocityX = 0f; velocityY = 0f;
+            teleportToStreet(); return;
         }
 
-        // COLLISION CHECK
-        if (collidesWithSolidObject(nextX, nextY) || collidesWithEnemy(nextX, nextY)) {
+        if (collidesWithSolidObject(nextX, oldY) || collidesWithEnemy(nextX, oldY)) {
             nextX = oldX;
-            nextY = oldY;
+            velocityX = 0f;
         }
-
+        if (collidesWithSolidObject(nextX, nextY) || collidesWithEnemy(nextX, nextY)) {
+            nextY = oldY;
+            velocityY = 0f;
+        }
         setX(nextX);
         setY(nextY);
     }
-
     private boolean collidesWithSolidObject(float nextX, float nextY) {
         Rectangle playerHitBox = new Rectangle(
                 Math.round(nextX),
@@ -168,14 +184,12 @@ public class Player extends Character {
                 Math.round(getCurrentWidth()),
                 Math.round(getCurrentHeight())
         );
-
         List<Shape> solids;
         if (roomId == ROOM_MAIN_HALL) {
             solids = MAIN_HALL_SOLID_OBJECTS;
         } else {
             solids = roomId == ROOM_GARDEROBE ? GARDEROBE_SOLID_OBJECTS : STREET_SOLID_OBJECTS;
         }
-
         return solids.stream().anyMatch(solid -> intersects(playerHitBox, solid));
     }
 
@@ -245,7 +259,7 @@ public class Player extends Character {
         lastTeleportTime = System.currentTimeMillis();
         roomId = ROOM_GARDEROBE;
 
-        float[] safePosition = findSpawnNearTrigger(EXIT_TRIGGER);
+        float[] safePosition = findSpawnNearExitTrigger();
         setX(safePosition[0]);
         setY(safePosition[1]);
 
@@ -278,7 +292,7 @@ public class Player extends Character {
         lastTeleportTime = System.currentTimeMillis();
         roomId = ROOM_GARDEROBE;
 
-        float[] safePosition = findSpawnLeftOfTrigger(MAIN_HALL_TRIGGER);
+        float[] safePosition = findSpawnLeftOfMainHallTrigger();
         setX(safePosition[0]);
         setY(safePosition[1]);
 
@@ -312,15 +326,15 @@ public class Player extends Character {
         return new float[]{clampedPreferredX, clampedPreferredY};
     }
 
-    private float[] findSpawnNearTrigger(Rectangle trigger) {
-        float preferredX = trigger.x + (trigger.width - getCurrentWidth()) / 2f;
-        float preferredY = trigger.y + trigger.height + DOOR_SPAWN_OFFSET;
+    private float[] findSpawnNearExitTrigger() {
+        float preferredX = EXIT_TRIGGER.x + (EXIT_TRIGGER.width - getCurrentWidth()) / 2f;
+        float preferredY = EXIT_TRIGGER.y + EXIT_TRIGGER.height + DOOR_SPAWN_OFFSET;
         return findSafeTeleportPosition(preferredX, preferredY);
     }
 
-    private float[] findSpawnLeftOfTrigger(Rectangle trigger) {
-        float preferredX = trigger.x - getCurrentWidth() - MAIN_HALL_RETURN_OFFSET_X;
-        float preferredY = trigger.y - getCurrentHeight() - MAIN_HALL_RETURN_OFFSET_Y;
+    private float[] findSpawnLeftOfMainHallTrigger() {
+        float preferredX = MAIN_HALL_TRIGGER.x - getCurrentWidth() - MAIN_HALL_RETURN_OFFSET_X;
+        float preferredY = MAIN_HALL_TRIGGER.y - getCurrentHeight() - MAIN_HALL_RETURN_OFFSET_Y;
         return findSafeTeleportPosition(preferredX, preferredY);
     }
 
@@ -376,7 +390,8 @@ public class Player extends Character {
         path.closePath();
         return new Area(path);
     }
-
+    
+    @Override
     public PlayerState getState() {
         PlayerState state = new PlayerState();
         state.setId(connection.getID());
@@ -410,6 +425,7 @@ public class Player extends Character {
     public void dispose() {
         connection.removeListener(movementListener);
         connection.removeListener(shootingListener);
+        connection.removeListener(chatListener);
     }
 
     public boolean isInGarderobe() {

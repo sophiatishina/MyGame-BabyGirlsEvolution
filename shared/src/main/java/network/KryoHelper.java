@@ -2,6 +2,7 @@ package network;
 
 import com.esotericsoftware.kryo.Kryo;
 import message.dto.BulletState;
+import message.dto.ChatMessageState;
 import message.dto.Direction;
 import message.dto.EnemyState;
 import message.dto.PlayerState;
@@ -16,6 +17,7 @@ public class KryoHelper {
         // easier they are all stored in the "messages" package
         kryo.register(message.GameJoinMessage.class);
         kryo.register(message.GamePauseMessage.class);
+        kryo.register(message.PlayerChatMessage.class);
         kryo.register(message.PlayerMovementMessage.class);
         kryo.register(Direction.class);
         kryo.register(ArrayList.class);
@@ -23,6 +25,7 @@ public class KryoHelper {
         kryo.register(PlayerState.class);
         kryo.register(BulletState.class);
         kryo.register(EnemyState.class);
+        kryo.register(ChatMessageState.class);
         kryo.register(message.PlayerShootingMessage.class);
     }
 }

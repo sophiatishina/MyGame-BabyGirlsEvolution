@@ -2,7 +2,7 @@ package ee.taltech.examplegame.server.game.object;
 
 import lombok.Getter;
 import lombok.Setter;
-import message.dto.Direction;
+
 
 import java.awt.Rectangle;
 
@@ -10,8 +10,6 @@ import static constant.Constants.ARENA_LOWER_BOUND_X;
 import static constant.Constants.ARENA_LOWER_BOUND_Y;
 import static constant.Constants.ARENA_UPPER_BOUND_X;
 import static constant.Constants.ARENA_UPPER_BOUND_Y;
-import static constant.Constants.CHARACTER_HEIGHT_IN_PIXELS;
-import static constant.Constants.CHARACTER_WIDTH_IN_PIXELS;
 import static constant.Constants.HIT_COOLDOWN;
 
 /**
@@ -31,6 +29,8 @@ public abstract class Character implements CollisionTarget {
     private float y;
     private int lives;
     private long lastTimeOfReceivingDamage;
+    protected float velocityX = 0f;
+    protected float velocityY = 0f;
 
     protected Character(int id, float x, float y, int lives) {
         this.id = id;
@@ -53,29 +53,30 @@ public abstract class Character implements CollisionTarget {
         }
     }
 
-    /**
-     * Moves the character in the specified direction within the arena bounds.
-     *
-     * @param direction The direction in which the player moves.
-     */
-    public void move(Direction direction, float movementSpeed) {
-        if (direction == null) return;
-        switch (direction) {
-            case UP -> y += 1 * movementSpeed;
-            case DOWN -> y -= 1 * movementSpeed;
-            case LEFT -> x -= 1 * movementSpeed;
-            case RIGHT -> x += 1 * movementSpeed;
-        }
-
-            // enforce arena bounds
-        setX(Math.clamp(x, ARENA_LOWER_BOUND_X, ARENA_UPPER_BOUND_X - CHARACTER_WIDTH_IN_PIXELS));
-        setY(Math.clamp(y, ARENA_LOWER_BOUND_Y, ARENA_UPPER_BOUND_Y - CHARACTER_HEIGHT_IN_PIXELS));
-
-    }
 
     @Override
     public abstract Rectangle getHitBox();
 
     @Override
     public abstract boolean acceptsBulletFrom(Bullet bullet);
+
+    protected static float moveToward(float current, float target, float step) {
+        if (Math.abs(target - current) <= step) {
+            return target;
+        }
+        return current + Math.signum(target - current) * step;
+    }
+    protected void accelerateToward(float targetVx, float targetVy, float acceleration, float deceleration) {
+        velocityX = moveToward(velocityX, targetVx, targetVx == 0 ? deceleration : acceleration);
+        velocityY = moveToward(velocityY, targetVy, targetVy == 0 ? deceleration : acceleration);
+    }
+    protected float[] clampToArena(float nextX, float nextY) {
+        return new float[]{
+            Math.max(ARENA_LOWER_BOUND_X, Math.min(nextX, ARENA_UPPER_BOUND_X - getCurrentWidth())),
+            Math.max(ARENA_LOWER_BOUND_Y, Math.min(nextY, ARENA_UPPER_BOUND_Y - getCurrentHeight()))
+        };
+    }
+    protected abstract void applyVelocity();
+    public abstract float getCurrentWidth();
+    public abstract float getCurrentHeight();
 }

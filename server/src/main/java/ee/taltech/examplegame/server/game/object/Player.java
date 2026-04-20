@@ -160,6 +160,10 @@ public class Player extends Character implements Stateful<PlayerState> {
             velocityX = 0f; velocityY = 0f;
             teleportToMainHall(); return;
         }
+        if (roomId == ROOM_MAIN_HALL && entersMainHallBack(nextX, nextY)) {
+            velocityX = 0f; velocityY = 0f;
+            teleportToGarderobeFromMainHall(); return;
+        }
         if (roomId == ROOM_GARDEROBE && entersExit(nextX, nextY)) {
             velocityX = 0f; velocityY = 0f;
             teleportToStreet(); return;

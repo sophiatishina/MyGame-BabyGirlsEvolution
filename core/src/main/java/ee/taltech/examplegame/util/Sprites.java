@@ -32,6 +32,9 @@ public class Sprites {
     public static final Texture secondUpTexture = new Texture("sprites/second_up.PNG");
     public static final Texture secondDownTexture = new Texture("sprites/second_down.PNG");
     public static final Texture finalLeftTexture = new Texture("sprites/final_left.png");
+    public static final Texture finalRightTexture = new Texture("sprites/final_right.png");
+    public static final Texture finalUpTexture = new Texture("sprites/final_up.png");
+    public static final Texture finalDownTexture = new Texture("sprites/final_down.png");
     public static final TextureRegion enemyRightRegion1 = new TextureRegion(enemyRightTexture1);
     public static final TextureRegion enemyRightRegion2 = new TextureRegion(enemyRightTexture2);
     public static final TextureRegion enemyLeftRegion1 = new TextureRegion(enemyLeftTexture1);
@@ -45,6 +48,9 @@ public class Sprites {
     public static final TextureRegion secondUpRegion = createTrimmedRegion("sprites/second_up.PNG", secondUpTexture);
     public static final TextureRegion secondDownRegion = createTrimmedRegion("sprites/second_down.PNG", secondDownTexture);
     public static final TextureRegion finalLeftRegion = createTrimmedRegion("sprites/final_left.png", finalLeftTexture);
+    public static final TextureRegion finalRightRegion = createTrimmedRegion("sprites/final_right.png", finalRightTexture);
+    public static final TextureRegion finalUpRegion = createTrimmedRegion("sprites/final_up.png", finalUpTexture);
+    public static final TextureRegion finalDownRegion = createTrimmedRegion("sprites/final_down.png", finalDownTexture);
     public static final Texture uiPixelTexture = createUiPixelTexture();
 
     private static Texture createUiPixelTexture() {

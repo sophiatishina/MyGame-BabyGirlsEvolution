@@ -10,8 +10,6 @@ import ee.taltech.examplegame.server.listener.PlayerChatListener;
 import lombok.Getter;
 import lombok.Setter;
 import message.dto.PlayerState;
-import ee.taltech.examplegame.server.game.object.Stateful;
-import ee.taltech.examplegame.server.game.object.Character;
 
 import java.awt.Rectangle;
 import java.awt.Shape;
@@ -128,17 +126,18 @@ public class Player extends Character implements Stateful<PlayerState> {
     public void updatePhysics() {
         if (getLives() <= 0) return;
 
+        float currentMovementSpeed = getCurrentMovementSpeed();
         float targetVx = 0f;
         float targetVy = 0f;
-        if (inputUp) targetVy += PLAYER_MAX_SPEED;
-        if (inputDown) targetVy -= PLAYER_MAX_SPEED;
-        if (inputLeft) targetVx -= PLAYER_MAX_SPEED;
-        if (inputRight) targetVx += PLAYER_MAX_SPEED;
+        if (inputUp) targetVy += currentMovementSpeed;
+        if (inputDown) targetVy -= currentMovementSpeed;
+        if (inputLeft) targetVx -= currentMovementSpeed;
+        if (inputRight) targetVx += currentMovementSpeed;
 
         if (targetVx != 0 && targetVy != 0) {
             float len = (float) Math.sqrt(targetVx * targetVx + targetVy * targetVy);
-            targetVx = targetVx / len * PLAYER_MAX_SPEED;
-            targetVy = targetVy / len * PLAYER_MAX_SPEED;
+            targetVx = targetVx / len * currentMovementSpeed;
+            targetVy = targetVy / len * currentMovementSpeed;
         }
 
         accelerateToward(targetVx, targetVy, PLAYER_ACCELERATION, PLAYER_DECELERATION);
@@ -160,6 +159,10 @@ public class Player extends Character implements Stateful<PlayerState> {
         if (roomId == ROOM_GARDEROBE && entersMainHall(nextX, nextY)) {
             velocityX = 0f; velocityY = 0f;
             teleportToMainHall(); return;
+        }
+        if (roomId == ROOM_MAIN_HALL && entersMainHallBack(nextX, nextY)) {
+            velocityX = 0f; velocityY = 0f;
+            teleportToGarderobeFromMainHall(); return;
         }
         if (roomId == ROOM_GARDEROBE && entersExit(nextX, nextY)) {
             velocityX = 0f; velocityY = 0f;
@@ -451,7 +454,7 @@ public class Player extends Character implements Stateful<PlayerState> {
     }
 
     private float getCurrentMovementSpeed() {
-        float movementSpeed = resolveLevelSpeed();
+        float movementSpeed = PLAYER_MAX_SPEED * resolveLevelSpeed();
         return roomId == ROOM_MAIN_HALL ? movementSpeed * MAIN_HALL_SPEED_MULTIPLIER : movementSpeed;
     }
 

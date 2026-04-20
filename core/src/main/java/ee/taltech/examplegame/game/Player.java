@@ -16,7 +16,8 @@ import static constant.Constants.PLAYER_WIDTH_IN_PIXELS;
 import static constant.Constants.ROOM_MAIN_HALL;
 
 public class Player {
-    private static final float MAIN_HALL_SCALE = 0.42f;
+    private static final float PLAYER_RENDER_SCALE = 1.3f;
+    private static final float MAIN_HALL_SCALE = 0.55f;
     private static final float TRANSFORMATION_DURATION = 1.1f;
     private static final int TRANSFORMATION_SPARK_COUNT = 10;
 
@@ -166,7 +167,12 @@ public class Player {
     }
 
     private TextureRegion resolveLevelThreeFrame() {
-        return Sprites.finalLeftRegion;
+        return switch (facing) {
+            case LEFT -> Sprites.finalLeftRegion;
+            case UP -> Sprites.finalUpRegion;
+            case DOWN -> Sprites.finalDownRegion;
+            case RIGHT -> Sprites.finalRightRegion;
+        };
     }
 
     private TextureRegion resolveFrameForLevel(int level) {
@@ -313,10 +319,14 @@ public class Player {
     }
 
     public float getCurrentWidth() {
-        return roomId == ROOM_MAIN_HALL ? PLAYER_WIDTH_IN_PIXELS * MAIN_HALL_SCALE : PLAYER_WIDTH_IN_PIXELS;
+        return roomId == ROOM_MAIN_HALL
+            ? PLAYER_WIDTH_IN_PIXELS * MAIN_HALL_SCALE
+            : PLAYER_WIDTH_IN_PIXELS * PLAYER_RENDER_SCALE;
     }
 
     public float getCurrentHeight() {
-        return roomId == ROOM_MAIN_HALL ? PLAYER_HEIGHT_IN_PIXELS * MAIN_HALL_SCALE : PLAYER_HEIGHT_IN_PIXELS;
+        return roomId == ROOM_MAIN_HALL
+            ? PLAYER_HEIGHT_IN_PIXELS * MAIN_HALL_SCALE
+            : PLAYER_HEIGHT_IN_PIXELS * PLAYER_RENDER_SCALE;
     }
 }

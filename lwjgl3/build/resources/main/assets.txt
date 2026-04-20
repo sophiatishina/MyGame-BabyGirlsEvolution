@@ -1,8 +1,11 @@
 button/Default .png
 button/Exit.png
 button/Start.png
+button/arrowRight.png
+button/buy.png
 button/down.png
 button/gun.png
+button/inventar.png
 button/knife.png
 button/multiply.png
 button/play.png
@@ -16,6 +19,8 @@ button/title_settings_button.png
 button/title_start_button.png
 button/tmp_settings.png
 button/up.png
+button/vitamins.png
+button/vodka.png
 button/withbots.png
 fonts/PixelifySans-VariableFont_wght.ttf
 fonts/arial.ttf

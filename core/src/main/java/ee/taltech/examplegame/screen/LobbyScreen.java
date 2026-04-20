@@ -50,6 +50,18 @@ public class LobbyScreen extends ScreenAdapter {
     private Stage stage;
     private ImageButton withBotsActor;
     private ImageButton multiplyActor;
+    // SHOP
+    private Texture vodka;
+    private Texture vitamins;
+    private Texture arrowRight;
+    private int shopPage = 0;
+    private final int itemsPerPage = 2;
+    private Texture[] shopItems;
+    private String[] shopItemNames;
+    private Texture inventar;
+    private Texture buyBtn;
+    private Texture[] inventoryItems = new Texture[3];
+    private int inventoryCount = 0;
 
     public LobbyScreen(Game game) {
         this.game = game;
@@ -67,6 +79,24 @@ public class LobbyScreen extends ScreenAdapter {
         knife = new Texture("button/knife.png");
         gun = new Texture("button/gun.png");
         multiplyBtn = new Texture("button/multiply.png");
+        vodka = new Texture("button/vodka.png");
+        inventar = new Texture("button/inventar.png");
+        vitamins = new Texture("button/vitamins.png");
+        arrowRight = new Texture("button/arrowRight.png");
+        buyBtn = new Texture("button/buy.png");
+        shopItems = new Texture[] {
+            vodka,
+            knife,
+            gun,
+            vitamins
+        };
+
+        shopItemNames = new String[] {
+            "Vodka: restores courage",
+            "Knife: fast attack, high bleed damage",
+            "Gun: medium damage, long range",
+            "Vitamins: small health boost"
+        };
 
         stage = new Stage(new ScreenViewport());
         Gdx.input.setInputProcessor(stage);
@@ -178,47 +208,69 @@ public class LobbyScreen extends ScreenAdapter {
         batch.draw(line,0, lineY, Gdx.graphics.getWidth(),
             lineHeight
         );
-        if (showShop) {
-            float w = 1350;
-            float h = 600;
+    if (showShop) {
+        float w = 1350;
+        float h = 600;
 
-            float frameX = Gdx.graphics.getWidth()/2f - w/2f;
-            float frameY = Gdx.graphics.getHeight()/2f - h/2f;
+        float frameX = Gdx.graphics.getWidth()/2f - w/2f;
+        float frameY = Gdx.graphics.getHeight()/2f - h/2f;
 
-            batch.draw(shopFrame, frameX, frameY, w, h);
-            cancelX = frameX + w - cancelWidth - cancelOffsetX;
-            cancelY = frameY + h - cancelHeight - cancelOffsetY;
+        batch.draw(shopFrame, frameX, frameY, w, h);
 
-            batch.draw(cancelBtn, cancelX, cancelY, cancelWidth, cancelHeight);
-            // gun knife
-            float itemWidth = 550;
-            float itemHeight = 500;
+        cancelX = frameX + w - cancelWidth - cancelOffsetX;
+        cancelY = frameY + h - cancelHeight - cancelOffsetY;
 
-            float startX = frameX + 140;
-            float startY = frameY + h - itemHeight + 20;
+        batch.draw(cancelBtn, cancelX, cancelY, cancelWidth, cancelHeight);
 
-            float spacing = 0;
-            batch.draw(knife, startX, startY, itemWidth, itemHeight);
-            batch.draw(gun, startX + itemWidth + spacing, startY, itemWidth, itemHeight);
+        float itemWidth = 550;
+        float itemHeight = 500;
 
-            float mouseX = Gdx.input.getX();
-            float mouseY = Gdx.graphics.getHeight() - Gdx.input.getY();
-            hoveredItem = "";
-            // knife
-            if (mouseX >= startX && mouseX <= startX + itemWidth &&
+        float startX = frameX + 100;
+        float startY = frameY + h - itemHeight - 70;
+
+        float spacing = 80;
+
+        int startIndex = shopPage * itemsPerPage;
+
+        for (int i = 0; i < itemsPerPage; i++) {
+            int itemIndex = startIndex + i;
+            if (itemIndex >= shopItems.length) break;
+
+            float itemX = startX + i * (itemWidth + spacing);
+            batch.draw(shopItems[itemIndex], itemX, startY, itemWidth, itemHeight);
+            float buyW = 250;
+            float buyH = 200;
+            float buyX = itemX + 20;
+            float buyY = startY + itemHeight - buyH - 20;
+            batch.draw(buyBtn, buyX, buyY, buyW, buyH);
+        }
+
+        float arrowW = 300;
+        float arrowH = 300;
+
+        float arrowX = frameX + w - arrowW - 30;
+        float arrowY = frameY + h / 2f - arrowH / 2f;
+
+        batch.draw(arrowRight, arrowX, arrowY, arrowW, arrowH);
+
+        float mouseX = Gdx.input.getX();
+        float mouseY = Gdx.graphics.getHeight() - Gdx.input.getY();
+
+        hoveredItem = "";
+
+        for (int i = 0; i < itemsPerPage; i++) {
+            int itemIndex = startIndex + i;
+            if (itemIndex >= shopItems.length) break;
+
+            float itemX = startX + i * (itemWidth + spacing);
+
+            if (mouseX >= itemX && mouseX <= itemX + itemWidth &&
                 mouseY >= startY && mouseY <= startY + itemHeight) {
 
-                hoveredItem = "Knife: fast attack, high bleed damage";
-            }
-
-            // gun
-            float gunX = startX + itemWidth + spacing;
-            if (mouseX >= gunX && mouseX <= gunX + itemWidth &&
-                mouseY >= startY && mouseY <= startY + itemHeight) {
-
-                hoveredItem = "Gun: medium damage, long range";
+                hoveredItem = shopItemNames[itemIndex];
             }
         }
+    }
         
         if (Gdx.input.justTouched()) {
             float touchX = Gdx.input.getX();
@@ -237,6 +289,56 @@ public class LobbyScreen extends ScreenAdapter {
                 touchX >= cancelX && touchX <= cancelX + cancelWidth &&
                 touchY >= cancelY && touchY <= cancelY + cancelHeight) {
                     showShop = false;
+            }
+
+            if (showShop) {
+                float w = 1350;
+                float h = 600;
+                float frameX = Gdx.graphics.getWidth() / 2f - w / 2f;
+                float frameY = Gdx.graphics.getHeight() / 2f - h / 2f;
+                float itemWidth = 450;
+                float itemHeight = 450;
+                float startX = frameX + 140;
+                float startY = frameY + h - itemHeight - 40;
+                float spacing = 120;
+                int startIndex = shopPage * itemsPerPage;
+
+                for (int i = 0; i < itemsPerPage; i++) {
+                    int itemIndex = startIndex + i;
+                    if (itemIndex >= shopItems.length) break;
+                    float itemX = startX + i * (itemWidth + spacing);
+
+                    float buyW = 250;
+                    float buyH = 200;
+                    float buyX = itemX + 20;
+                    float buyY = startY + itemHeight - buyH - 20;
+
+                    if (touchX >= buyX && touchX <= buyX + buyW &&
+                        touchY >= buyY && touchY <= buyY + buyH) {
+
+                        if (inventoryCount < inventoryItems.length) {
+                            inventoryItems[inventoryCount] = shopItems[itemIndex];
+                            inventoryCount++;
+                            System.out.println("Added: " + shopItemNames[itemIndex]);
+                        }
+                    }
+                }
+
+                float arrowW = 100;
+                float arrowH = 100;
+                float arrowX = frameX + w - arrowW - 30;
+                float arrowY = frameY + h / 2f - arrowH / 2f;
+
+                if (touchX >= arrowX && touchX <= arrowX + arrowW &&
+                    touchY >= arrowY && touchY <= arrowY + arrowH) {
+
+                    int maxPage = (shopItems.length - 1) / itemsPerPage;
+
+                    shopPage++;
+                    if (shopPage > maxPage) {
+                        shopPage = 0;
+                    }
+               }
             }
         }
 
@@ -278,7 +380,20 @@ public class LobbyScreen extends ScreenAdapter {
         batch.draw(line, 0, lineY, Gdx.graphics.getWidth(), lineHeight);
         if (!hoveredItem.isEmpty()) {
             font.draw(batch, hoveredItem, 50, 50);
-}
+        }
+        float invWidth = 500;
+        float invHeight = 350;
+        float invX = Gdx.graphics.getWidth() / 2f - invWidth / 2f;
+        float invY = 10;
+        batch.draw(inventar, invX, invY, invWidth, invHeight);
+        float slotSize = 150;
+        float slotStartX = invX + 40;
+        float slotY = invY + 25;
+        float slotSpacing = 110;
+        for (int i = 0; i < inventoryCount; i++) {
+            float slotX = slotStartX + i * slotSpacing;
+            batch.draw(inventoryItems[i], slotX, slotY, slotSize, slotSize);
+        }
         batch.end();
 
         stage.act(delta);
@@ -303,5 +418,9 @@ public class LobbyScreen extends ScreenAdapter {
         shopFrame.dispose();
         line.dispose();
         cancelBtn.dispose();
+        vodka.dispose();
+        vitamins.dispose();
+        arrowRight.dispose();
+        inventar.dispose();
     }
 }

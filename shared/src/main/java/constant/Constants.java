@@ -18,6 +18,7 @@ public class Constants {
     public static final int SCORE_PER_BOT_KILL = 10;
     public static final int LEVEL_TWO_SCORE_THRESHOLD = 30;
     public static final int LEVEL_THREE_SCORE_THRESHOLD = 80;
+    public static final int WIN_POPUP_SCORE_THRESHOLD = 200;
     public static final float LEVEL_ONE_SPEED_MULTIPLIER = 1.0f;
     public static final float LEVEL_TWO_SPEED_MULTIPLIER = 2.0f;
     public static final float LEVEL_THREE_SPEED_MULTIPLIER = 3.0f;

@@ -25,6 +25,7 @@ import java.util.List;
 import static constant.Constants.PLAYER_LIVES_COUNT;
 import static constant.Constants.ROOM_GARDEROBE;
 import static constant.Constants.ROOM_MAIN_HALL;
+import static constant.Constants.WIN_POPUP_SCORE_THRESHOLD;
 import static ee.taltech.examplegame.component.LabelComponents.createLabelWithBackground;
 import static ee.taltech.examplegame.util.Font.getArialFont;
 import static ee.taltech.examplegame.util.Sprites.escapeWindowTexture;
@@ -60,6 +61,9 @@ public class Hud {
     private static final float PAUSE_BUTTON_GLOW_ALPHA = 0.38f;
     private static final float PAUSE_BUTTON_FILL_ALPHA = 0.28f;
     private static final float PAUSE_BUTTON_HOVER_SCALE = 1.04f;
+    private static final float GAME_OVER_TITLE_Y_RATIO = 0.69f;
+    private static final float GAME_OVER_BUTTON_WIDTH_RATIO = 0.46f;
+    private static final float GAME_OVER_BUTTON_BOTTOM_RATIO = 0.24f;
     private static final float CHAT_PANEL_X = 24f;
     private static final float CHAT_PANEL_Y = 26f;
     private static final float CHAT_PANEL_WIDTH = 560f;
@@ -69,6 +73,7 @@ public class Hud {
     private final Stage stage;
     private final int localPlayerId;
     private final BitmapFont chatFont;
+    private final BitmapFont gameOverFont;
     private final GlyphLayout glyphLayout = new GlyphLayout();
     private final Label playerLivesLabel;
     private final Label playerScoreLabel;
@@ -76,6 +81,8 @@ public class Hud {
     private final Label statusLabel;
     private final Label centerStatusLabel;
     private final Rectangle overlayWindowBounds = new Rectangle();
+    private final Rectangle gameOverExitButtonBaseBounds = new Rectangle();
+    private final Rectangle gameOverExitButtonBounds = new Rectangle();
     private final Rectangle resumeButtonBaseBounds = new Rectangle();
     private final Rectangle settingsButtonBaseBounds = new Rectangle();
     private final Rectangle exitButtonBaseBounds = new Rectangle();
@@ -86,6 +93,7 @@ public class Hud {
     private final SettingsOverlay settingsOverlay = new SettingsOverlay();
 
     private boolean localPlayerLost;
+    private boolean localPlayerWon;
     private OverlayState overlayState = OverlayState.HIDDEN;
     private int localPlayerRoomId;
     private boolean chatActive;
@@ -100,6 +108,7 @@ public class Hud {
     public Hud(SpriteBatch spriteBatch) {
         localPlayerId = ServerConnection.getInstance().getClient().getID();
         chatFont = getArialFont(20);
+        gameOverFont = getArialFont(82);
 
         Viewport viewport = new ScreenViewport(new OrthographicCamera());
         stage = new Stage(viewport, spriteBatch);
@@ -140,12 +149,14 @@ public class Hud {
     public void render(GameStateMessage gameStateMessage) {
         updateLabels(gameStateMessage);
 
-        if (localPlayerLost && overlayState == OverlayState.HIDDEN) {
-            renderBackdrop(LOSE_BACKDROP_ALPHA);
-        }
-
         stage.draw();
         renderChat(gameStateMessage);
+
+        if (isEndGameVisible()) {
+            renderBackdrop(LOSE_BACKDROP_ALPHA);
+            renderEndGameWindow(localPlayerWon ? "YOU WIN!" : "GAME OVER!");
+            return;
+        }
 
         if (overlayState != OverlayState.HIDDEN) {
             renderBackdrop(OVERLAY_BACKDROP_ALPHA);
@@ -161,7 +172,22 @@ public class Hud {
         return overlayState != OverlayState.HIDDEN;
     }
 
+    public boolean isBlockingOverlayVisible() {
+        return isEndGameVisible() || overlayState != OverlayState.HIDDEN;
+    }
+
+    public boolean isGameOverVisible() {
+        return localPlayerLost;
+    }
+
+    public boolean isEndGameVisible() {
+        return localPlayerLost || localPlayerWon;
+    }
+
     public void handleEscapePressed() {
+        if (isEndGameVisible()) {
+            return;
+        }
         overlayState = switch (overlayState) {
             case HIDDEN -> OverlayState.PAUSE;
             case PAUSE -> OverlayState.HIDDEN;
@@ -178,6 +204,13 @@ public class Hud {
     }
 
     public OverlayAction handleOverlayClick(int screenX, int screenY) {
+        if (isEndGameVisible()) {
+            inputPoint.set(screenX, screenY);
+            stage.getViewport().unproject(inputPoint);
+            updateGameOverButtonBounds();
+            return gameOverExitButtonBounds.contains(inputPoint) ? OverlayAction.EXIT_TO_MENU : OverlayAction.NONE;
+        }
+
         if (overlayState == OverlayState.SETTINGS) {
             SettingsOverlay.Action action = settingsOverlay.handlePointerDown(screenX, screenY, stage.getViewport());
             if (action == SettingsOverlay.Action.BACK) {
@@ -250,14 +283,18 @@ public class Hud {
             .stream()
             .filter(enemyState -> enemyState.getRoomId() == localPlayerRoomId)
             .count();
+        boolean reachedWinScore = playerScore >= WIN_POPUP_SCORE_THRESHOLD;
 
         playerLivesLabel.setText("Player HP: " + playerLives);
         playerScoreLabel.setText("Score: " + playerScore);
         enemyLivesLabel.setText("Bots left: " + enemiesLeft);
         statusLabel.setText(resolveStatus(playerLives, enemiesLeft, localPlayerRoomId));
-        localPlayerLost = playerLives <= 0;
-        centerStatusLabel.setVisible(localPlayerLost);
-        centerStatusLabel.toFront();
+        if (!localPlayerWon && playerLives > 0 && reachedWinScore) {
+            localPlayerWon = true;
+        }
+        localPlayerLost = !localPlayerWon && playerLives <= 0;
+        statusLabel.setVisible(!isEndGameVisible());
+        centerStatusLabel.setVisible(false);
     }
 
     private String resolveStatus(int playerLives, int enemiesLeft, int localPlayerRoomId) {
@@ -370,8 +407,32 @@ public class Hud {
         batch.end();
     }
 
+    private void renderEndGameWindow(String title) {
+        SpriteBatch batch = (SpriteBatch) stage.getBatch();
+        Rectangle windowBounds = getOverlayWindowBounds();
+        updateGameOverButtonBounds();
+
+        batch.setProjectionMatrix(stage.getViewport().getCamera().combined);
+        batch.begin();
+        batch.draw(escapeWindowTexture, windowBounds.x, windowBounds.y, windowBounds.width, windowBounds.height);
+        batch.setColor(0.98f, 0.18f, 0.78f, 0.30f);
+        batch.draw(
+            uiPixelTexture,
+            windowBounds.x + windowBounds.width * 0.045f,
+            windowBounds.y + windowBounds.height * 0.055f,
+            windowBounds.width * 0.91f,
+            windowBounds.height * 0.89f
+        );
+        batch.setColor(Color.WHITE);
+
+        drawEndGameTitle(batch, windowBounds, title);
+        drawButton(batch, pauseExitToMenuButtonTexture, gameOverExitButtonBounds);
+        batch.end();
+    }
+
     public void dispose() {
         chatFont.dispose();
+        gameOverFont.dispose();
         stage.dispose();
         settingsOverlay.dispose();
     }
@@ -410,6 +471,26 @@ public class Hud {
         return overlayWindowBounds;
     }
 
+    private void drawEndGameTitle(SpriteBatch batch, Rectangle windowBounds, String title) {
+        glyphLayout.setText(gameOverFont, title);
+        float textX = windowBounds.x + (windowBounds.width - glyphLayout.width) * 0.5f;
+        float textY = windowBounds.y + windowBounds.height * GAME_OVER_TITLE_Y_RATIO + glyphLayout.height * 0.5f;
+
+        gameOverFont.setColor(1f, 0.08f, 0.76f, 0.18f);
+        for (int offset = 10; offset >= 4; offset -= 2) {
+            gameOverFont.draw(batch, title, textX - offset * 0.35f, textY + offset * 0.2f);
+            gameOverFont.draw(batch, title, textX + offset * 0.35f, textY - offset * 0.2f);
+        }
+
+        gameOverFont.setColor(0.50f, 1f, 0.98f, 0.50f);
+        gameOverFont.draw(batch, title, textX - 2f, textY + 2f);
+        gameOverFont.setColor(1f, 0.67f, 0.92f, 0.95f);
+        gameOverFont.draw(batch, title, textX + 1.5f, textY - 1.5f);
+        gameOverFont.setColor(1f, 0.97f, 1f, 1f);
+        gameOverFont.draw(batch, title, textX, textY);
+        gameOverFont.setColor(Color.WHITE);
+    }
+
     private void updatePauseButtonBounds() {
         Rectangle windowBounds = getOverlayWindowBounds();
         float buttonWidth = windowBounds.width * PAUSE_BUTTON_WIDTH_RATIO;
@@ -433,6 +514,17 @@ public class Hud {
         applyHoverScale(exitButtonBaseBounds, exitButtonBounds, hoveredAction == OverlayAction.EXIT_TO_MENU);
     }
 
+    private void updateGameOverButtonBounds() {
+        Rectangle windowBounds = getOverlayWindowBounds();
+        float buttonWidth = windowBounds.width * GAME_OVER_BUTTON_WIDTH_RATIO;
+        float buttonHeight = buttonWidth * pauseExitToMenuButtonTexture.getHeight() / pauseExitToMenuButtonTexture.getWidth();
+        float buttonX = windowBounds.x + (windowBounds.width - buttonWidth) * 0.5f;
+        float buttonY = windowBounds.y + windowBounds.height * GAME_OVER_BUTTON_BOTTOM_RATIO;
+
+        gameOverExitButtonBaseBounds.set(buttonX, buttonY, buttonWidth, buttonHeight);
+        applyHoverScale(gameOverExitButtonBaseBounds, gameOverExitButtonBounds, isGameOverExitHovered());
+    }
+
     private OverlayAction getHoveredPauseButton() {
         inputPoint.set(Gdx.input.getX(), Gdx.input.getY());
         stage.getViewport().unproject(inputPoint);
@@ -447,6 +539,12 @@ public class Hud {
             return OverlayAction.EXIT_TO_MENU;
         }
         return OverlayAction.NONE;
+    }
+
+    private boolean isGameOverExitHovered() {
+        inputPoint.set(Gdx.input.getX(), Gdx.input.getY());
+        stage.getViewport().unproject(inputPoint);
+        return gameOverExitButtonBaseBounds.contains(inputPoint);
     }
 
     private void applyHoverScale(Rectangle sourceBounds, Rectangle targetBounds, boolean hovered) {

@@ -198,7 +198,7 @@ public class GameScreen extends ScreenAdapter {
         GameStateMessage latestGameState = gameStateManager.getLatestGameStateMessage();
         GameStateMessage currentGameState = latestGameState;
 
-        if (hud.isOverlayVisible()) {
+        if (hud.isBlockingOverlayVisible()) {
             if (pausedGameState == null) {
                 pausedGameState = latestGameState;
             }
@@ -256,17 +256,17 @@ public class GameScreen extends ScreenAdapter {
     private boolean handleOverlayInput() {
         boolean overlayWasVisible = hud.isOverlayVisible();
 
-        if (chatInputController.isActive()) {
+        if (!hud.isEndGameVisible() && chatInputController.isActive()) {
             hud.handleOverlayPointerUp();
             return false;
         }
 
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+        if (!hud.isEndGameVisible() && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             hud.handleEscapePressed();
             syncPauseStateIfNeeded(overlayWasVisible);
         }
 
-        if (!hud.isOverlayVisible()) {
+        if (!hud.isBlockingOverlayVisible()) {
             hud.handleOverlayPointerUp();
             return false;
         }
@@ -461,7 +461,7 @@ public class GameScreen extends ScreenAdapter {
         if (!Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
             return;
         }
-        if (hud.isOverlayVisible()) {
+        if (hud.isBlockingOverlayVisible()) {
             return;
         }
         Main mainGame = (Main) game;

@@ -130,51 +130,30 @@ public class Enemy extends Character implements Stateful<EnemyState> {
         float[] clamped = clampToArena(oldX + velocityX, oldY + velocityY);
         float nextX = clamped[0];
         float nextY = clamped[1];
-        if (targetPlayer == null) {
-            setX(nextX);
-            setY(nextY);
-            return;
-        }
-        Rectangle playerHitBox = targetPlayer.getHitBox();
-        if (!HitBoxBuilder.constructHitBox(
-                nextX,
-                nextY,
-                getCurrentWidth(),
-                getCurrentHeight(),
-                HitBoxProfile.ENEMY
-        ).intersects(playerHitBox)) {
-            setX(nextX);
-            setY(nextY);
-            return;
-        }
 
-        if (!HitBoxBuilder.constructHitBox(
-                nextX,
-                oldY,
-                getCurrentWidth(),
-                getCurrentHeight(),
-                HitBoxProfile.ENEMY
-            ).intersects(playerHitBox)) {
-            setX(nextX);
-            velocityY = 0f;
-            return;
-        }
-
-        if (!HitBoxBuilder.constructHitBox(
-                oldX,
-                nextY,
-                getCurrentWidth(),
-                getCurrentHeight(),
-                HitBoxProfile.ENEMY
-            ).intersects(playerHitBox)) {
-            setY(nextY);
+        if (!canMoveTo(nextX, oldY)) {
+            nextX = oldX;
             velocityX = 0f;
         }
+        if (!canMoveTo(nextX, nextY)) {
+            nextY = oldY;
+            velocityY = 0f;
+        }
+
+        setX(nextX);
+        setY(nextY);
     }
 
-    private boolean canMoveTo(Rectangle playerHitBox, float nextX, float nextY) {
+    private boolean canMoveTo(float nextX, float nextY) {
         Rectangle enemyHitBox = HitBoxBuilder.constructHitBox(nextX, nextY, getCurrentWidth(), getCurrentHeight(), HitBoxProfile.ENEMY);
-        return !enemyHitBox.intersects(playerHitBox) && !collidesWithSolidObject(nextX, nextY);
+        return !collidesWithTargetPlayer(enemyHitBox) && !collidesWithSolidObject(nextX, nextY);
+    }
+
+    private boolean collidesWithTargetPlayer(Rectangle enemyHitBox) {
+        return targetPlayer != null
+            && targetPlayer.getLives() > 0
+            && targetPlayer.getRoomId() == roomId
+            && enemyHitBox.intersects(targetPlayer.getHitBox());
     }
 
     public float[] findSafeSpawnPosition(float preferredX, float preferredY) {

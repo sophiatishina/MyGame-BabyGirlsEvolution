@@ -2,6 +2,7 @@ package ee.taltech.examplegame.screen;
 
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
@@ -12,17 +13,52 @@ import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.ImageButton;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
+import com.badlogic.gdx.utils.viewport.Viewport;
 import ee.taltech.examplegame.Main;
 import ee.taltech.examplegame.network.ServerConnection;
+import ee.taltech.examplegame.screen.overlay.SettingsOverlay;
 import message.GameJoinMessage;
 
+import static ee.taltech.examplegame.util.Sprites.escapeWindowTexture;
+import static ee.taltech.examplegame.util.Sprites.pauseExitToMenuButtonTexture;
+import static ee.taltech.examplegame.util.Sprites.pauseResumeButtonTexture;
+import static ee.taltech.examplegame.util.Sprites.pauseSettingsButtonTexture;
+import static ee.taltech.examplegame.util.Sprites.uiPixelTexture;
+
 public class LobbyScreen extends ScreenAdapter {
+    private enum OverlayState {
+        HIDDEN,
+        PAUSE,
+        SETTINGS
+    }
+
+    private static final float INVENTORY_BAR_WIDTH = 220f;
+    private static final float INVENTORY_BAR_HEIGHT = 70f;
+    private static final float INVENTORY_BOTTOM_MARGIN = 28f;
+    private static final float INVENTORY_SLOT_SOURCE_Y = 102f;
+    private static final float INVENTORY_SLOT_SOURCE_HEIGHT = 310f;
+    private static final float INVENTORY_ITEM_INSET = 2f;
+    private static final float[] INVENTORY_SLOT_SOURCE_X = {118f, 502f, 886f, 1272f};
+    private static final float[] INVENTORY_SLOT_SOURCE_WIDTH = {291f, 293f, 301f, 305f};
+    private static final float OVERLAY_BACKDROP_ALPHA = 0.55f;
+    private static final float ESCAPE_WINDOW_WIDTH_RATIO = 0.62f;
+    private static final float ESCAPE_WINDOW_MAX_WIDTH = 920f;
+    private static final float OVERLAY_WINDOW_FILL_ALPHA = 0.24f;
+    private static final float PAUSE_BUTTON_WIDTH_RATIO = 0.40f;
+    private static final float PAUSE_BUTTON_MIN_GAP = 18f;
+    private static final float PAUSE_BUTTON_GLOW_SCALE = 1.045f;
+    private static final float PAUSE_BUTTON_GLOW_ALPHA = 0.38f;
+    private static final float PAUSE_BUTTON_FILL_ALPHA = 0.28f;
+    private static final float PAUSE_BUTTON_HOVER_SCALE = 1.04f;
 
     private final Game game;
 
@@ -62,6 +98,17 @@ public class LobbyScreen extends ScreenAdapter {
     private Texture buyBtn;
     private Main.ItemType[] shopItemTypes;
     private boolean alreadyJoined = false;
+    private final Rectangle inventorySlotBounds = new Rectangle();
+    private final Rectangle overlayWindowBounds = new Rectangle();
+    private final Rectangle resumeButtonBaseBounds = new Rectangle();
+    private final Rectangle settingsButtonBaseBounds = new Rectangle();
+    private final Rectangle exitButtonBaseBounds = new Rectangle();
+    private final Rectangle resumeButtonBounds = new Rectangle();
+    private final Rectangle settingsButtonBounds = new Rectangle();
+    private final Rectangle exitButtonBounds = new Rectangle();
+    private final Vector2 inputPoint = new Vector2();
+    private final SettingsOverlay settingsOverlay = new SettingsOverlay();
+    private OverlayState overlayState = OverlayState.HIDDEN;
 
     public LobbyScreen(Game game) {
         this.game = game;
@@ -187,6 +234,10 @@ public class LobbyScreen extends ScreenAdapter {
 
     @Override
     public void render(float delta) {
+        if (handlePauseOverlayInput()) {
+            return;
+        }
+
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
         time += delta;
 
@@ -307,7 +358,7 @@ public class LobbyScreen extends ScreenAdapter {
             }
         }
 
-        if (Gdx.input.justTouched()) {
+        if (overlayState == OverlayState.HIDDEN && Gdx.input.justTouched()) {
             float touchX = Gdx.input.getX();
             float touchY = Gdx.graphics.getHeight() - Gdx.input.getY();
 
@@ -420,24 +471,30 @@ public class LobbyScreen extends ScreenAdapter {
         }
         // inventar
         Main mainGame = (Main) game;
-        float invWidth = 220;
-        float invHeight = 70;
-        float invX = Gdx.graphics.getWidth() / 2f - invWidth / 2f;
-        float invY = 0;
-        batch.draw(inventar, invX, invY, invWidth, invHeight);
-        float slotSize = 40;
-        float slotStartX = invX + 10;
-        float slotY = invY + 10;
-        float slotSpacing = 55;
-        for (int i = 0; i < mainGame.inventory.size(); i++) {
+        float invX = Gdx.graphics.getWidth() / 2f - INVENTORY_BAR_WIDTH / 2f;
+        float invY = INVENTORY_BOTTOM_MARGIN;
+        batch.draw(inventar, invX, invY, INVENTORY_BAR_WIDTH, INVENTORY_BAR_HEIGHT);
+        int visibleItemCount = Math.min(mainGame.inventory.size(), INVENTORY_SLOT_SOURCE_X.length);
+        for (int i = 0; i < visibleItemCount; i++) {
             Texture itemTexture = getTextureForItem(mainGame.inventory.get(i));
-            float slotX = slotStartX + i * slotSpacing;
-            batch.draw(itemTexture, slotX, slotY, slotSize, slotSize);
+            Rectangle slotBounds = getInventorySlotBounds(i, invX, invY, inventar, inventorySlotBounds);
+            drawTextureContained(
+                    batch,
+                    itemTexture,
+                    slotBounds.x + INVENTORY_ITEM_INSET,
+                    slotBounds.y + INVENTORY_ITEM_INSET,
+                    slotBounds.width - INVENTORY_ITEM_INSET * 2f,
+                    slotBounds.height - INVENTORY_ITEM_INSET * 2f);
         }
         batch.end();
 
         stage.act(delta);
         stage.draw();
+
+        if (overlayState != OverlayState.HIDDEN) {
+            renderBackdrop();
+            renderOverlayWindow();
+        }
     }
 
     @Override
@@ -463,6 +520,7 @@ public class LobbyScreen extends ScreenAdapter {
         arrowRight.dispose();
         inventar.dispose();
         buyBtn.dispose();
+        settingsOverlay.dispose();
     }
 
     @Override
@@ -480,5 +538,229 @@ public class LobbyScreen extends ScreenAdapter {
             case GUN -> gun;
             case VITAMINS -> vitamins;
         };
+    }
+
+    private Rectangle getInventorySlotBounds(int slotIndex, float barX, float barY, Texture barTexture, Rectangle target) {
+        float scaleX = INVENTORY_BAR_WIDTH / barTexture.getWidth();
+        float scaleY = INVENTORY_BAR_HEIGHT / barTexture.getHeight();
+        target.set(
+                barX + INVENTORY_SLOT_SOURCE_X[slotIndex] * scaleX,
+                barY + INVENTORY_SLOT_SOURCE_Y * scaleY,
+                INVENTORY_SLOT_SOURCE_WIDTH[slotIndex] * scaleX,
+                INVENTORY_SLOT_SOURCE_HEIGHT * scaleY
+        );
+        return target;
+    }
+
+    private void drawTextureContained(SpriteBatch spriteBatch, Texture texture, float x, float y, float boxWidth, float boxHeight) {
+        float sourceWidth = texture.getWidth();
+        float sourceHeight = texture.getHeight();
+        if (sourceWidth <= 0f || sourceHeight <= 0f || boxWidth <= 0f || boxHeight <= 0f) {
+            return;
+        }
+
+        float scale = Math.min(boxWidth / sourceWidth, boxHeight / sourceHeight);
+        float drawWidth = sourceWidth * scale;
+        float drawHeight = sourceHeight * scale;
+        float drawX = x + (boxWidth - drawWidth) * 0.5f;
+        float drawY = y + (boxHeight - drawHeight) * 0.5f;
+        spriteBatch.draw(texture, drawX, drawY, drawWidth, drawHeight);
+    }
+
+    private boolean handlePauseOverlayInput() {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            overlayState = switch (overlayState) {
+                case HIDDEN -> OverlayState.PAUSE;
+                case PAUSE -> OverlayState.HIDDEN;
+                case SETTINGS -> OverlayState.PAUSE;
+            };
+            settingsOverlay.handlePointerUp();
+            updateStageTouchables();
+        }
+
+        if (overlayState == OverlayState.HIDDEN) {
+            settingsOverlay.handlePointerUp();
+            return false;
+        }
+
+        if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+            if (overlayState == OverlayState.SETTINGS) {
+                SettingsOverlay.Action action = settingsOverlay.handlePointerDown(
+                        Gdx.input.getX(),
+                        Gdx.input.getY(),
+                        stage.getViewport());
+                if (action == SettingsOverlay.Action.BACK) {
+                    overlayState = OverlayState.PAUSE;
+                    updateStageTouchables();
+                }
+                return false;
+            }
+
+            inputPoint.set(Gdx.input.getX(), Gdx.input.getY());
+            stage.getViewport().unproject(inputPoint);
+            updatePauseButtonBounds();
+
+            if (resumeButtonBounds.contains(inputPoint)) {
+                overlayState = OverlayState.HIDDEN;
+                settingsOverlay.handlePointerUp();
+                updateStageTouchables();
+                return false;
+            }
+            if (settingsButtonBounds.contains(inputPoint)) {
+                overlayState = OverlayState.SETTINGS;
+                updateStageTouchables();
+                return false;
+            }
+            if (exitButtonBounds.contains(inputPoint)) {
+                settingsOverlay.handlePointerUp();
+                game.setScreen(new TitleScreen(game));
+                return true;
+            }
+            return false;
+        }
+
+        if (Gdx.input.isButtonPressed(Input.Buttons.LEFT)) {
+            if (overlayState == OverlayState.SETTINGS) {
+                settingsOverlay.handlePointerDragged(Gdx.input.getX(), Gdx.input.getY(), stage.getViewport());
+            }
+            return false;
+        }
+
+        settingsOverlay.handlePointerUp();
+        return false;
+    }
+
+    private void renderBackdrop() {
+        Viewport viewport = stage.getViewport();
+        batch.setProjectionMatrix(viewport.getCamera().combined);
+        batch.begin();
+        batch.setColor(0f, 0f, 0f, OVERLAY_BACKDROP_ALPHA);
+        batch.draw(uiPixelTexture, 0, 0, viewport.getWorldWidth(), viewport.getWorldHeight());
+        batch.setColor(Color.WHITE);
+        batch.end();
+    }
+
+    private void renderOverlayWindow() {
+        if (overlayState == OverlayState.SETTINGS) {
+            settingsOverlay.render(batch, stage.getViewport());
+            return;
+        }
+
+        Rectangle windowBounds = getOverlayWindowBounds();
+        updatePauseButtonBounds();
+
+        batch.setProjectionMatrix(stage.getViewport().getCamera().combined);
+        batch.begin();
+        batch.draw(escapeWindowTexture, windowBounds.x, windowBounds.y, windowBounds.width, windowBounds.height);
+        batch.setColor(0.98f, 0.18f, 0.78f, OVERLAY_WINDOW_FILL_ALPHA);
+        batch.draw(
+                uiPixelTexture,
+                windowBounds.x + windowBounds.width * 0.045f,
+                windowBounds.y + windowBounds.height * 0.055f,
+                windowBounds.width * 0.91f,
+                windowBounds.height * 0.89f
+        );
+        batch.setColor(Color.WHITE);
+        drawOverlayButton(pauseResumeButtonTexture, resumeButtonBounds);
+        drawOverlayButton(pauseSettingsButtonTexture, settingsButtonBounds);
+        drawOverlayButton(pauseExitToMenuButtonTexture, exitButtonBounds);
+        batch.end();
+    }
+
+    private void drawOverlayButton(Texture texture, Rectangle bounds) {
+        float glowWidth = bounds.width * PAUSE_BUTTON_GLOW_SCALE;
+        float glowHeight = bounds.height * PAUSE_BUTTON_GLOW_SCALE;
+        float glowX = bounds.x - (glowWidth - bounds.width) * 0.5f;
+        float glowY = bounds.y - (glowHeight - bounds.height) * 0.5f;
+        float fillInsetX = bounds.width * 0.045f;
+        float fillInsetY = bounds.height * 0.12f;
+
+        batch.setColor(1f, 0.05f, 0.72f, PAUSE_BUTTON_GLOW_ALPHA);
+        batch.draw(texture, glowX, glowY, glowWidth, glowHeight);
+        batch.setColor(0.33f, 0.02f, 0.20f, PAUSE_BUTTON_FILL_ALPHA);
+        batch.draw(
+                uiPixelTexture,
+                bounds.x + fillInsetX,
+                bounds.y + fillInsetY,
+                bounds.width - fillInsetX * 2f,
+                bounds.height - fillInsetY * 2f
+        );
+        batch.setColor(Color.WHITE);
+        batch.draw(texture, bounds.x, bounds.y, bounds.width, bounds.height);
+    }
+
+    private Rectangle getOverlayWindowBounds() {
+        Viewport viewport = stage.getViewport();
+        float drawWidth = Math.min(viewport.getWorldWidth() * ESCAPE_WINDOW_WIDTH_RATIO, ESCAPE_WINDOW_MAX_WIDTH);
+        float drawHeight = drawWidth * escapeWindowTexture.getHeight() / escapeWindowTexture.getWidth();
+        float drawX = (viewport.getWorldWidth() - drawWidth) * 0.5f;
+        float drawY = (viewport.getWorldHeight() - drawHeight) * 0.5f;
+        overlayWindowBounds.set(drawX, drawY, drawWidth, drawHeight);
+        return overlayWindowBounds;
+    }
+
+    private void updatePauseButtonBounds() {
+        Rectangle windowBounds = getOverlayWindowBounds();
+        float buttonWidth = windowBounds.width * PAUSE_BUTTON_WIDTH_RATIO;
+        float resumeHeight = buttonWidth * pauseResumeButtonTexture.getHeight() / pauseResumeButtonTexture.getWidth();
+        float settingsHeight = buttonWidth * pauseSettingsButtonTexture.getHeight() / pauseSettingsButtonTexture.getWidth();
+        float exitHeight = buttonWidth * pauseExitToMenuButtonTexture.getHeight() / pauseExitToMenuButtonTexture.getWidth();
+        float gap = Math.max(PAUSE_BUTTON_MIN_GAP, windowBounds.height * 0.035f);
+        float totalHeight = resumeHeight + settingsHeight + exitHeight + gap * 2f;
+        float startX = windowBounds.x + (windowBounds.width - buttonWidth) * 0.5f;
+        float currentY = windowBounds.y + (windowBounds.height + totalHeight) * 0.5f - resumeHeight;
+
+        resumeButtonBaseBounds.set(startX, currentY, buttonWidth, resumeHeight);
+        currentY -= settingsHeight + gap;
+        settingsButtonBaseBounds.set(startX, currentY, buttonWidth, settingsHeight);
+        currentY -= exitHeight + gap;
+        exitButtonBaseBounds.set(startX, currentY, buttonWidth, exitHeight);
+
+        OverlayAction hoveredAction = getHoveredPauseButton();
+        applyHoverScale(resumeButtonBaseBounds, resumeButtonBounds, hoveredAction == OverlayAction.RESUME);
+        applyHoverScale(settingsButtonBaseBounds, settingsButtonBounds, hoveredAction == OverlayAction.OPEN_SETTINGS);
+        applyHoverScale(exitButtonBaseBounds, exitButtonBounds, hoveredAction == OverlayAction.EXIT_TO_MENU);
+    }
+
+    private OverlayAction getHoveredPauseButton() {
+        inputPoint.set(Gdx.input.getX(), Gdx.input.getY());
+        stage.getViewport().unproject(inputPoint);
+
+        if (resumeButtonBaseBounds.contains(inputPoint)) {
+            return OverlayAction.RESUME;
+        }
+        if (settingsButtonBaseBounds.contains(inputPoint)) {
+            return OverlayAction.OPEN_SETTINGS;
+        }
+        if (exitButtonBaseBounds.contains(inputPoint)) {
+            return OverlayAction.EXIT_TO_MENU;
+        }
+        return OverlayAction.NONE;
+    }
+
+    private void applyHoverScale(Rectangle sourceBounds, Rectangle targetBounds, boolean hovered) {
+        if (!hovered) {
+            targetBounds.set(sourceBounds);
+            return;
+        }
+
+        float scaledWidth = sourceBounds.width * PAUSE_BUTTON_HOVER_SCALE;
+        float scaledHeight = sourceBounds.height * PAUSE_BUTTON_HOVER_SCALE;
+        float scaledX = sourceBounds.x - (scaledWidth - sourceBounds.width) * 0.5f;
+        float scaledY = sourceBounds.y - (scaledHeight - sourceBounds.height) * 0.5f;
+        targetBounds.set(scaledX, scaledY, scaledWidth, scaledHeight);
+    }
+
+    private void updateStageTouchables() {
+        Touchable touchable = overlayState == OverlayState.HIDDEN ? Touchable.enabled : Touchable.disabled;
+        withBotsActor.setTouchable(touchable);
+        multiplyActor.setTouchable(touchable);
+    }
+
+    private enum OverlayAction {
+        NONE,
+        RESUME,
+        OPEN_SETTINGS,
+        EXIT_TO_MENU
     }
 }

@@ -21,6 +21,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Rectangle;
 
 import ee.taltech.examplegame.Main;
 import ee.taltech.examplegame.game.Player;
@@ -33,6 +34,14 @@ import com.badlogic.gdx.graphics.VertexAttributes;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 
 public class GameScreen extends ScreenAdapter {
+    private static final float INVENTORY_BAR_WIDTH = 220f;
+    private static final float INVENTORY_BAR_HEIGHT = 70f;
+    private static final float INVENTORY_BOTTOM_MARGIN = 28f;
+    private static final float INVENTORY_SLOT_SOURCE_Y = 102f;
+    private static final float INVENTORY_SLOT_SOURCE_HEIGHT = 310f;
+    private static final float INVENTORY_ITEM_INSET = 2f;
+    private static final float[] INVENTORY_SLOT_SOURCE_X = {118f, 502f, 886f, 1272f};
+    private static final float[] INVENTORY_SLOT_SOURCE_WIDTH = {291f, 293f, 301f, 305f};
 
     private final Game game;
     private final GameStateManager gameStateManager;
@@ -43,6 +52,8 @@ public class GameScreen extends ScreenAdapter {
     private final Hud hud;
     private final ChatInputController chatInputController;
     private final InputMultiplexer inputMultiplexer;
+    private final Matrix4 uiProjection = new Matrix4();
+    private final Rectangle inventorySlotBounds = new Rectangle();
     private GameStateMessage pausedGameState;
     // vitamin
     private ShaderProgram vitaminsShader;
@@ -438,20 +449,25 @@ public class GameScreen extends ScreenAdapter {
 
     private void renderInventory() {
         Main mainGame = (Main) game;
-        spriteBatch.begin();
+        float screenWidth = Gdx.graphics.getWidth();
+        float screenHeight = Gdx.graphics.getHeight();
+        float invX = (screenWidth - INVENTORY_BAR_WIDTH) * 0.5f;
+        float invY = INVENTORY_BOTTOM_MARGIN;
 
-        float invWidth = 220;
-        float invHeight = 70;
-        float invX = Gdx.graphics.getWidth() / 2f - invWidth / 2f;
-        float invY = 0;
-        spriteBatch.draw(inventoryBarTexture, invX, invY, invWidth, invHeight);
-        float slotSize = 40;
-        float slotStartX = invX + 10;
-        float slotY = invY + 10;
-        float slotSpacing = 55;
-        for (int i = 0; i < mainGame.inventory.size(); i++) {
-            float slotX = slotStartX + i * slotSpacing;
-            spriteBatch.draw(getTextureForItem(mainGame.inventory.get(i)), slotX, slotY, slotSize, slotSize);
+        spriteBatch.setProjectionMatrix(uiProjection.setToOrtho2D(0, 0, screenWidth, screenHeight));
+        spriteBatch.begin();
+        spriteBatch.draw(inventoryBarTexture, invX, invY, INVENTORY_BAR_WIDTH, INVENTORY_BAR_HEIGHT);
+        int visibleItemCount = Math.min(mainGame.inventory.size(), INVENTORY_SLOT_SOURCE_X.length);
+        for (int i = 0; i < visibleItemCount; i++) {
+            Rectangle slotBounds = getInventorySlotBounds(i, invX, invY, inventoryBarTexture, inventorySlotBounds);
+            drawTextureContained(
+                spriteBatch,
+                getTextureForItem(mainGame.inventory.get(i)),
+                slotBounds.x + INVENTORY_ITEM_INSET,
+                slotBounds.y + INVENTORY_ITEM_INSET,
+                slotBounds.width - INVENTORY_ITEM_INSET * 2f,
+                slotBounds.height - INVENTORY_ITEM_INSET * 2f
+            );
         }
 
         spriteBatch.end();
@@ -466,22 +482,15 @@ public class GameScreen extends ScreenAdapter {
         }
         Main mainGame = (Main) game;
 
-        float invWidth = 220;
-        float invHeight = 70;
-        float invX = Gdx.graphics.getWidth() / 2f - invWidth / 2f;
-        float invY = 0;
-
-        float slotSize = 100;
-        float slotStartX = invX + 10;
-        float slotY = invY + 10;
-        float slotSpacing = 55;
+        float invX = (Gdx.graphics.getWidth() - INVENTORY_BAR_WIDTH) * 0.5f;
+        float invY = INVENTORY_BOTTOM_MARGIN;
         float touchX = Gdx.input.getX();
         float touchY = Gdx.graphics.getHeight() - Gdx.input.getY();
 
-        for (int i = 0; i < mainGame.inventory.size(); i++) {
-            float slotX = slotStartX + i * slotSpacing;
-            if (touchX >= slotX && touchX <= slotX + slotSize &&
-                    touchY >= slotY && touchY <= slotY + slotSize) {
+        int visibleItemCount = Math.min(mainGame.inventory.size(), INVENTORY_SLOT_SOURCE_X.length);
+        for (int i = 0; i < visibleItemCount; i++) {
+            Rectangle slotBounds = getInventorySlotBounds(i, invX, invY, inventoryBarTexture, inventorySlotBounds);
+            if (slotBounds.contains(touchX, touchY)) {
                 useItem(mainGame.inventory.get(i), i);
                 return;
             }
@@ -516,7 +525,7 @@ public class GameScreen extends ScreenAdapter {
         if (!hallucinationEffectActive && spawnFlashTimer <= 0f && endFlashTimer <= 0f) {
             return;
         }
-        spriteBatch.setProjectionMatrix(new Matrix4().setToOrtho2D(
+        spriteBatch.setProjectionMatrix(uiProjection.setToOrtho2D(
                 0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight()));
 
         spriteBatch.begin();
@@ -606,5 +615,32 @@ public class GameScreen extends ScreenAdapter {
         gunShader.setUniformf("mouse", 0f, 0f);
 
         fullscreenQuad.render(gunShader, GL20.GL_TRIANGLES);
+    }
+
+    private Rectangle getInventorySlotBounds(int slotIndex, float barX, float barY, Texture barTexture, Rectangle target) {
+        float scaleX = INVENTORY_BAR_WIDTH / barTexture.getWidth();
+        float scaleY = INVENTORY_BAR_HEIGHT / barTexture.getHeight();
+        target.set(
+            barX + INVENTORY_SLOT_SOURCE_X[slotIndex] * scaleX,
+            barY + INVENTORY_SLOT_SOURCE_Y * scaleY,
+            INVENTORY_SLOT_SOURCE_WIDTH[slotIndex] * scaleX,
+            INVENTORY_SLOT_SOURCE_HEIGHT * scaleY
+        );
+        return target;
+    }
+
+    private void drawTextureContained(SpriteBatch batch, Texture texture, float x, float y, float boxWidth, float boxHeight) {
+        float sourceWidth = texture.getWidth();
+        float sourceHeight = texture.getHeight();
+        if (sourceWidth <= 0f || sourceHeight <= 0f || boxWidth <= 0f || boxHeight <= 0f) {
+            return;
+        }
+
+        float scale = Math.min(boxWidth / sourceWidth, boxHeight / sourceHeight);
+        float drawWidth = sourceWidth * scale;
+        float drawHeight = sourceHeight * scale;
+        float drawX = x + (boxWidth - drawWidth) * 0.5f;
+        float drawY = y + (boxHeight - drawHeight) * 0.5f;
+        batch.draw(texture, drawX, drawY, drawWidth, drawHeight);
     }
 }

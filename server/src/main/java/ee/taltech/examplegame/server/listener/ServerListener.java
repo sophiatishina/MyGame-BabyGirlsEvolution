@@ -7,79 +7,124 @@ import ee.taltech.examplegame.server.game.GameInstance;
 import message.GameJoinMessage;
 import message.GamePauseMessage;
 
+import java.util.HashMap;
+import java.util.Map;
 
-/**
- * This class listens for all connections and messages that are
- * sent to the server by the clients.
- * <p>
- * It contains 3 methods that can be overridden to add custom logic
- */
 public class ServerListener extends Listener {
-    private GameInstance game;
 
-    /**
-     * When a client connects to the server, this method is called.
-     * Include any logic that should be executed when a client connects to the server.
-     * ex - add the client to the game, etc.
-     *
-     * @param connection The connection object that is created when a client connects to the server.
-     */
+    // 🔥 САМОЕ ВАЖНОЕ
+    // один connection = одна игра
+    private final Map<Integer, GameInstance> connectionToGame = new HashMap<>();
+
+    // 👥 multiplayer (один)
+    private GameInstance multiplayerGame;
+
     @Override
     public void connected(Connection connection) {
-        Log.info("Client connected: " + connection.getRemoteAddressTCP().getAddress().getHostAddress());
-
+        Log.info("Client connected: " +
+                connection.getRemoteAddressTCP().getAddress().getHostAddress());
         super.connected(connection);
     }
 
-    /**
-     * When a client disconnects from the server, this method is called.
-     * Include any logic that should be executed when a client disconnects from the server.
-     * ex - clean up resources, remove the client from the game, etc.
-     *
-     * @param connection The connection object of the client that disconnected.
-     */
     @Override
     public void disconnected(Connection connection) {
         Log.info("Client disconnected");
+
+        GameInstance game = connectionToGame.remove(connection.getID());
+
         if (game != null) {
             game.removeConnection(connection);
-        }
-        super.disconnected(connection);
-    }
 
-    /**
-     * When a message is received from a client, this method is called.
-     * ex - client sends a JoinGame message, the server will add the client to the game.
-     *
-     * @param connection The connection object of the client that sent the message.
-     * @param object     The object that is sent by the client.
-     */
-    @Override
-    public void received(Connection connection, Object object) {
-        Log.debug("Received message from client (" + connection.getRemoteAddressTCP().getAddress().getHostAddress() + "): " + object.toString());
-
-        // when a GameJoinMessage is received, the server will add the connection to the game instance
-        // if there is no active instance, a new one is created
-        if (object instanceof GameJoinMessage) {
-            if (game == null) {
-                game = new GameInstance(this, connection);  // Create a new game instance for the first player (connection)
-                game.start();  // Start the Thread, which contains the main game loop
-            } else {
-                game.addConnection(connection);  // Add a second player (connection) if there is enough room in the game
+            if (game == multiplayerGame && game.getPlayerCount() == 0) {
+                multiplayerGame = null;
+                System.out.println("SERVER: multiplayer cleared");
             }
         }
 
-        if (object instanceof GamePauseMessage gamePauseMessage && game != null) {
-            game.setConnectionPaused(connection, gamePauseMessage.isPaused());
+        super.disconnected(connection);
+    }
+
+    @Override
+    public void received(Connection connection, Object object) {
+
+        Log.debug("Received message from client (" +
+                connection.getRemoteAddressTCP().getAddress().getHostAddress() +
+                "): " + object);
+
+        if (object instanceof GameJoinMessage msg) {
+
+            boolean botsOnly = msg.isBotsOnly();
+
+            System.out.println("SERVER: join request, botsOnly = " + botsOnly);
+
+            // ❌ если уже в игре → игнор
+            if (connectionToGame.containsKey(connection.getID())) {
+                System.out.println("SERVER: already in game, ignoring");
+                return;
+            }
+
+            if (botsOnly) {
+                createBotGame(connection);
+            } else {
+                joinMultiplayer(connection);
+            }
+
+            return;
+        }
+
+        if (object instanceof GamePauseMessage pause) {
+            GameInstance game = connectionToGame.get(connection.getID());
+
+            if (game != null) {
+                game.setConnectionPaused(connection, pause.isPaused());
+            }
         }
 
         super.received(connection, object);
     }
 
-    /**
-     * Disposes of the current game instance by setting the game reference to null.
-     */
-    public void disposeGame() {
-        this.game = null;
+    // =======================
+    // 🤖 BOT (каждому свой)
+    // =======================
+    private void createBotGame(Connection connection) {
+
+        System.out.println("SERVER: creating bot game");
+
+        GameInstance game = new GameInstance(this, connection, true);
+        game.start();
+
+        connectionToGame.put(connection.getID(), game);
+    }
+
+    // =======================
+    // 👥 MULTIPLAYER
+    // =======================
+    private void joinMultiplayer(Connection connection) {
+
+        if (multiplayerGame == null) {
+            System.out.println("SERVER: creating multiplayer game");
+
+            multiplayerGame = new GameInstance(this, connection, false);
+            multiplayerGame.start();
+        } else {
+            System.out.println("SERVER: adding to multiplayer");
+
+            multiplayerGame.addConnection(connection);
+        }
+
+        connectionToGame.put(connection.getID(), multiplayerGame);
+    }
+
+    // =======================
+    // 🧹 CLEANUP
+    // =======================
+    public void disposeGame(GameInstance gameInstance) {
+
+        connectionToGame.entrySet().removeIf(e -> e.getValue() == gameInstance);
+
+        if (gameInstance == multiplayerGame) {
+            multiplayerGame = null;
+            System.out.println("SERVER: multiplayer disposed");
+        }
     }
 }

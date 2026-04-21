@@ -67,8 +67,8 @@ public class TitleScreen extends ScreenAdapter {
             if (settingsOverlayVisible) {
                 return;
             }
-            ServerConnection.getInstance().connect();
-            ServerConnection.getInstance().getClient().sendTCP(new GameJoinMessage());
+            //ServerConnection.getInstance().connect();
+            //ServerConnection.getInstance().getClient().sendTCP(new GameJoinMessage());
             game.setScreen(new LobbyScreen(game));
         });
         settingsBtn = createMenuButton(settingsButtonTexture, hoverListener, () -> setSettingsOverlayVisible(true));

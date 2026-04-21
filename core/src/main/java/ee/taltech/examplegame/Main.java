@@ -1,5 +1,8 @@
 package ee.taltech.examplegame;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.badlogic.gdx.Game;
 import ee.taltech.examplegame.network.ServerConnection;
 import ee.taltech.examplegame.screen.TitleScreen;
@@ -9,6 +12,16 @@ import ee.taltech.examplegame.screen.TitleScreen;
  * support (title screen, lobby screen, etc.) in the game.
  */
 public class Main extends Game {
+    public enum ItemType {
+        VODKA,
+        KNIFE,
+        GUN,
+        VITAMINS
+
+    }
+
+    public final List<ItemType> inventory = new ArrayList<>();
+    public static final int MAX_INVENTORY_SIZE = 4;
 
     @Override
     public void create() {

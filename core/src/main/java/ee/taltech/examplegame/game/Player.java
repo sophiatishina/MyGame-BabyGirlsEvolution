@@ -329,4 +329,7 @@ public class Player {
             ? PLAYER_HEIGHT_IN_PIXELS * MAIN_HALL_SCALE
             : PLAYER_HEIGHT_IN_PIXELS * PLAYER_RENDER_SCALE;
     }
+    public Direction getFacing() {
+    return facing;
+}
 }

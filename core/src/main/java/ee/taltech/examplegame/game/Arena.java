@@ -265,4 +265,11 @@ public class Arena {
     public Vector2 getMouseWorldPosition() {
         return viewport.unproject(new Vector2(Gdx.input.getX(), Gdx.input.getY()));
     }
+
+    public Player getLocalPlayer() {
+        return players.stream()
+            .filter(player -> player.getId() == localPlayerId)
+            .findFirst()
+            .orElse(null);
+    }
 }

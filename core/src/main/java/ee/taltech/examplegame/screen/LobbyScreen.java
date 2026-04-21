@@ -165,27 +165,8 @@ public class LobbyScreen extends ScreenAdapter {
         multiplyActor.setTransform(true);
         multiplyActor.setVisible(false);
 
-        // hover как в Title
-        final float hoverScale = 1.08f;
-        final float hoverTime = 0.09f;
-
-        InputListener hoverListener = new InputListener() {
-            @Override
-            public void enter(InputEvent event, float x, float y, int pointer, Actor fromActor) {
-                Actor a = event.getListenerActor();
-                a.addAction(Actions.scaleTo(hoverScale, hoverScale, hoverTime));
-                a.addAction(Actions.color(Color.WHITE, hoverTime));
-            }
-
-            @Override
-            public void exit(InputEvent event, float x, float y, int pointer, Actor toActor) {
-                Actor a = event.getListenerActor();
-                a.addAction(Actions.scaleTo(1f, 1f, hoverTime));
-                a.addAction(Actions.color(Color.WHITE, hoverTime));
-            }
-        };
-        withBotsActor.addListener(hoverListener);
-        multiplyActor.addListener(hoverListener);
+        //withBotsActor.addListener(hoverListener);
+        //multiplyActor.addListener(hoverListener);
         withBotsActor.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
@@ -275,14 +256,14 @@ public class LobbyScreen extends ScreenAdapter {
         batch.draw(player, x, y, playerWidth, playerHeight);
 
         float btnWidth = 300;
-        float btnHeight = 200;
+        float btnHeight = 150;
         float btnX = Gdx.graphics.getWidth() - btnWidth - 30;
         float btnY = 0;
 
         batch.draw(playBtn, btnX, btnY, btnWidth, btnHeight);
         // SHOP
-        float shopWidth = 130;
-        float shopHeight = 60;
+        float shopWidth = 150;
+        float shopHeight = 80;
         float shopX = Gdx.graphics.getWidth() - shopWidth - 280;
         float shopY = Gdx.graphics.getHeight() - shopHeight - 40;
 
@@ -292,6 +273,7 @@ public class LobbyScreen extends ScreenAdapter {
         float lineY = shopY - 110;
         batch.draw(line, 0, lineY, Gdx.graphics.getWidth(),
                 lineHeight);
+
         if (showShop) {
             float w = 1350;
             float h = 600;
@@ -430,8 +412,8 @@ public class LobbyScreen extends ScreenAdapter {
         }
 
         if (showFrame) {
-            float w = 1200;
-            float h = 700;
+            float w = 1400;
+            float h = 400;
             float gap = 40;
 
             float frameX = Gdx.graphics.getWidth() / 2f - w / 2f;
@@ -442,10 +424,10 @@ public class LobbyScreen extends ScreenAdapter {
             float btnW = 400;
             float btnH = 300;
 
-            float btnInsideX = frameX + 220;
-            float btnInsideY = frameY + h / 2f - btnH / 2f;
+            float btnInsideX = frameX + 310;
+            float btnInsideY = frameY + h / 2f - btnH / 2f + 10;
 
-            batch.draw(withBotsBtn, btnInsideX, btnInsideY, btnW, btnH);
+            //batch.draw(withBotsBtn, btnInsideX, btnInsideY, btnW, btnH);
 
             withBotsActor.setVisible(true);
             withBotsActor.setSize(btnW, btnH);
@@ -456,7 +438,7 @@ public class LobbyScreen extends ScreenAdapter {
             float multiplyX = btnInsideX + btnW + 20;
             float multiplyY = btnInsideY;
 
-            batch.draw(multiplyBtn, multiplyX, multiplyY, btnW, btnH);
+            //batch.draw(multiplyBtn, multiplyX, multiplyY, btnW, btnH);
 
             multiplyActor.setVisible(true);
             multiplyActor.setSize(btnW, btnH);

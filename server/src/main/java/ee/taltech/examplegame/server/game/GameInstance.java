@@ -36,6 +36,7 @@ public class GameInstance extends Thread {
     };
 
     private final ServerListener server;
+    private final boolean botsOnly;
     private final GameStateHandler gameStateHandler = new GameStateHandler();
     private final BulletCollisionHandler collisionHandler = new BulletCollisionHandler();
     private final EnemyDealtDamageHandler enemyDealtDamageHandler = new EnemyDealtDamageHandler();
@@ -56,7 +57,8 @@ public class GameInstance extends Thread {
      * @param server Reference to ServerListener to call dispose() when the game is finished or all players leave.
      * @param firstConnection Connection of the first player.
      */
-    public GameInstance(ServerListener server, Connection firstConnection) {
+    public GameInstance(ServerListener server, Connection firstConnection, boolean botsOnly) {
+        this.botsOnly = botsOnly;
         this.server = server;
         Player newPlayer = new Player(firstConnection, this);
         players.add(newPlayer);
@@ -184,8 +186,7 @@ public class GameInstance extends Thread {
     private void disposeGame() {
         players.forEach(Player::dispose);  // remove movement and shooting listeners
         connections.clear();
-        botChatService.dispose();
-        server.disposeGame();  // Sets the active game instance in main server to null
+        botChatService.dispose();  // Sets the active game instance in main server to null
     }
 
     private void removeDeadEnemies() {
@@ -218,6 +219,12 @@ public class GameInstance extends Thread {
         }
     }
 
+    public boolean isBotsOnly() {
+        return botsOnly;
+    }
+    public int getPlayerCount() {
+        return players.size();
+    }
 
     /**
      * Game loop. Updates the game state, checks for collisions, and sends updates to clients.

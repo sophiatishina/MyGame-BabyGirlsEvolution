@@ -15,6 +15,22 @@ import ee.taltech.examplegame.network.ServerConnection;
 import ee.taltech.examplegame.screen.overlay.Hud;
 import message.GamePauseMessage;
 import message.GameStateMessage;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.Animation;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.math.MathUtils;
+
+import ee.taltech.examplegame.Main;
+import ee.taltech.examplegame.game.Player;
+import message.dto.Direction;
+import java.util.ArrayList;
+import java.util.Iterator;
+import com.badlogic.gdx.graphics.Mesh;
+import com.badlogic.gdx.graphics.VertexAttribute;
+import com.badlogic.gdx.graphics.VertexAttributes;
+import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 
 public class GameScreen extends ScreenAdapter {
 
@@ -26,21 +42,141 @@ public class GameScreen extends ScreenAdapter {
     private final Arena arena;
     private final Hud hud;
     private final ChatInputController chatInputController;
+    private final InputMultiplexer inputMultiplexer;
     private GameStateMessage pausedGameState;
+    // vitamin
+    private ShaderProgram vitaminsShader;
+    private Mesh fullscreenQuad;
+    private boolean vitaminsEffectActive = false;
+    private float vitaminsEffectTime = 0f;
+    private static final float VITAMINS_EFFECT_DURATION = 5f;
+    private ShaderProgram gunShader;
+    private boolean gunEffectActive = false;
+    private float gunEffectTime = 0f;
+    private static final float GUN_EFFECT_DURATION = 2f;
+
+    // vodka
+    private Texture boyOneTexture;
+    private Texture boyTwoTexture;
+    private Texture boyThreeTexture;
+    private Texture boyFourTexture;
+    private Texture boyFiveTexture;
+    private Texture boySixTexture;
+    private Texture boySevenTexture;
+    private Animation<TextureRegion> boyAnimation;
+
+    private static class BoyInstance {
+        float x;
+        float y;
+        float time;
+
+        BoyInstance(float x, float y) {
+            this.x = x;
+            this.y = y;
+            this.time = 0f;
+        }
+    }
+
+    private Texture whitePixelTexture;
+    private float spawnFlashTimer = 0f;
+    private float endFlashTimer = 0f;
+    private static final float FLASH_DURATION = 0.22f;
+    private boolean hallucinationEffectActive = false;
+    private float shakeTime = 0f;
+    private float shakePower = 18f;
+    private final ArrayList<BoyInstance> boyInstances = new ArrayList<>();
+    private float boyWidth = 300f;
+    private float boyHeight = 350f;
+    private float boySpawnDistance = 20f;
+
+    private Texture vodkaTexture;
+    private Texture knifeTexture;
+    private Texture gunTexture;
+    private Texture vitaminsTexture;
+    private Texture inventoryBarTexture;
 
     /**
      * Initialize new GameScreen, where the main gameplay happens.
      *
-     * @param game Current game instance, used for navigating between screens, for example GameScreen -> TitleScreen
+     * @param game Current game instance, used for navigating between screens, for
+     *             example GameScreen -> TitleScreen
      */
     public GameScreen(Game game) {
         this.game = game;
-        gameStateManager = new GameStateManager();  // receives game state from the server
-        playerInputManager = new PlayerInputManager();  // listens for user input and sends it to the server
-        spriteBatch = new SpriteBatch();  // where all the content is rendered
-        arena = new Arena();  // manages players and bullets
-        hud = new Hud(spriteBatch);  // info overlay
+        gameStateManager = new GameStateManager(); // receives game state from the server
+        playerInputManager = new PlayerInputManager(); // listens for user input and sends it to the server
+        spriteBatch = new SpriteBatch(); // where all the content is rendered
+        arena = new Arena(); // manages players and bullets
+        hud = new Hud(spriteBatch); // info overlay
         chatInputController = new ChatInputController();
+        inputMultiplexer = new InputMultiplexer(chatInputController);
+
+        ShaderProgram.pedantic = false;
+
+        vitaminsShader = new ShaderProgram(
+                Gdx.files.internal("shaders/simple_wave.vert"),
+                Gdx.files.internal("shaders/simple_wave.frag"));
+
+        if (!vitaminsShader.isCompiled()) {
+            throw new IllegalStateException("Shader compile error: " + vitaminsShader.getLog());
+        }
+        gunShader = new ShaderProgram(
+                Gdx.files.internal("shaders/gun_effect.vert"),
+                Gdx.files.internal("shaders/gun_effect.frag"));
+
+        if (!gunShader.isCompiled()) {
+            throw new IllegalStateException("Gun shader compile error: " + gunShader.getLog());
+        }
+
+        fullscreenQuad = new Mesh(
+                true,
+                4,
+                6,
+                new VertexAttribute(VertexAttributes.Usage.Position, 3, "a_position"),
+                new VertexAttribute(VertexAttributes.Usage.TextureCoordinates, 2, "a_texCoord0"));
+
+        fullscreenQuad.setVertices(new float[] {
+                -1f, -1f, 0f, 0f, 0f,
+                1f, -1f, 0f, 1f, 0f,
+                1f, 1f, 0f, 1f, 1f,
+                -1f, 1f, 0f, 0f, 1f
+        });
+
+        fullscreenQuad.setIndices(new short[] {
+                0, 1, 2,
+                2, 3, 0
+        });
+
+        boyOneTexture = new Texture("button/one.png");
+        boyTwoTexture = new Texture("button/two.png");
+        boyThreeTexture = new Texture("button/three.png");
+        boyFourTexture = new Texture("button/four.png");
+        boyFiveTexture = new Texture("button/five.png");
+        boySixTexture = new Texture("button/six.png");
+        boySevenTexture = new Texture("button/seven.png");
+        boyAnimation = new Animation<>(
+                0.3f,
+                new TextureRegion(boyOneTexture),
+                new TextureRegion(boyTwoTexture),
+                new TextureRegion(boyThreeTexture),
+                new TextureRegion(boyFourTexture),
+                new TextureRegion(boyFiveTexture),
+                new TextureRegion(boySixTexture),
+                new TextureRegion(boySevenTexture));
+        boyAnimation.setPlayMode(Animation.PlayMode.NORMAL);
+
+        vodkaTexture = new Texture("button/vodka.png");
+        knifeTexture = new Texture("button/knife.png");
+        gunTexture = new Texture("button/gun.png");
+        vitaminsTexture = new Texture("button/vitamins.png");
+        inventoryBarTexture = new Texture("button/inventar.png");
+
+        Pixmap pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        pixmap.setColor(1f, 1f, 1f, 1f);
+        pixmap.fill();
+        whitePixelTexture = new Texture(pixmap);
+        pixmap.dispose();
+
     }
 
     /**
@@ -69,17 +205,41 @@ public class GameScreen extends ScreenAdapter {
             currentGameState = pausedGameState;
         } else {
             pausedGameState = null;
-            arena.update(currentGameState);  // update players' and bullets' positions
+            arena.update(currentGameState); // update players' and bullets' positions
             if (!chatInputController.isActive()) {
                 playerInputManager.handleMovementInput(); // send player movement info to server
                 playerInputManager.handleShootingInput(arena);
             }
         }
 
+        if (vitaminsEffectActive) {
+            vitaminsEffectTime += delta;
+            if (vitaminsEffectTime >= VITAMINS_EFFECT_DURATION) {
+                vitaminsEffectTime = 0f;
+                vitaminsEffectActive = false;
+            }
+        }
+
+        if (gunEffectActive) {
+            gunEffectTime += delta;
+            if (gunEffectTime >= GUN_EFFECT_DURATION) {
+                gunEffectTime = 0f;
+                gunEffectActive = false;
+            }
+        }
+        updateBoyAnimation(delta);
+        updateScreenEffects(delta);
+
         // render players and bullets onto the screen
         spriteBatch.begin();
-        arena.render(spriteBatch);  // all spriteBatch rendering should occur between .begin() and .end()
+        arena.render(spriteBatch); // all spriteBatch rendering should occur between .begin() and .end()
+        renderBoyAnimation();
         spriteBatch.end();
+        handleInventoryClick();
+        renderInventory();
+        renderScreenEffects();
+        renderVitaminsShader();
+        renderGunShader();
 
         hud.setChatActive(chatInputController.isActive());
         hud.setChatDraft(chatInputController.getDraftText());
@@ -156,19 +316,295 @@ public class GameScreen extends ScreenAdapter {
         hud.dispose();
         spriteBatch.dispose();
         super.dispose();
+        boyOneTexture.dispose();
+        boyTwoTexture.dispose();
+        boyThreeTexture.dispose();
+        boyFourTexture.dispose();
+        boyFiveTexture.dispose();
+        boySixTexture.dispose();
+        boySevenTexture.dispose();
+        vodkaTexture.dispose();
+        knifeTexture.dispose();
+        gunTexture.dispose();
+        vitaminsTexture.dispose();
+        inventoryBarTexture.dispose();
+        vitaminsShader.dispose();
+        fullscreenQuad.dispose();
+        gunShader.dispose();
     }
 
     @Override
     public void show() {
-        Gdx.input.setInputProcessor(new InputMultiplexer(chatInputController));
+        Gdx.input.setInputProcessor(inputMultiplexer);
         super.show();
     }
 
     @Override
     public void hide() {
-        if (Gdx.input.getInputProcessor() != null) {
+        if (Gdx.input.getInputProcessor() == inputMultiplexer) {
             Gdx.input.setInputProcessor(null);
         }
         super.hide();
+    }
+
+    private void triggerBoyAnimation() {
+        Player player = getLocalPlayer();
+        if (player == null)
+            return;
+
+        float px = player.getX();
+        float py = player.getY();
+        float pw = player.getCurrentWidth();
+        float ph = player.getCurrentHeight();
+
+        float centerX = px + pw / 2f;
+        float centerY = py + ph / 2f;
+
+        boyInstances.clear();
+        boyInstances.add(new BoyInstance(centerX + 40f, centerY));
+        boyInstances.add(new BoyInstance(centerX - 40f, centerY));
+        boyInstances.add(new BoyInstance(centerX, centerY + 200f));
+        boyInstances.add(new BoyInstance(centerX, centerY - 100f));
+        boyInstances.add(new BoyInstance(centerX + 80f, centerY + 400f));
+        spawnFlashTimer = FLASH_DURATION;
+        endFlashTimer = 0f;
+        hallucinationEffectActive = true;
+        shakeTime = 0f;
+    }
+
+    private void updateScreenEffects(float delta) {
+        if (spawnFlashTimer > 0f) {
+            spawnFlashTimer -= delta;
+            if (spawnFlashTimer < 0f) {
+                spawnFlashTimer = 0f;
+            }
+        }
+        if (endFlashTimer > 0f) {
+            endFlashTimer -= delta;
+            if (endFlashTimer < 0f) {
+                endFlashTimer = 0f;
+            }
+        }
+        if (hallucinationEffectActive) {
+            shakeTime += delta;
+        }
+    }
+
+    private void updateBoyAnimation(float delta) {
+        Iterator<BoyInstance> it = boyInstances.iterator();
+        boolean hadBoys = !boyInstances.isEmpty();
+
+        while (it.hasNext()) {
+            BoyInstance boy = it.next();
+            boy.time += delta;
+
+            if (boyAnimation.isAnimationFinished(boy.time)) {
+                it.remove();
+            }
+        }
+        if (hadBoys && boyInstances.isEmpty()) {
+            endFlashTimer = FLASH_DURATION;
+            hallucinationEffectActive = false;
+        }
+    }
+
+    private void renderBoyAnimation() {
+        for (BoyInstance boy : boyInstances) {
+            TextureRegion frame = boyAnimation.getKeyFrame(boy.time);
+            float localShakeX = hallucinationEffectActive
+                    ? MathUtils.sin((shakeTime + boy.time) * 18f) * 8f
+                    : 0f;
+            float localShakeY = hallucinationEffectActive
+                    ? MathUtils.cos((shakeTime + boy.time) * 15f) * 6f
+                    : 0f;
+
+            spriteBatch.draw(
+                    frame,
+                    boy.x + localShakeX,
+                    boy.y + localShakeY,
+                    boyWidth,
+                    boyHeight);
+        }
+    }
+
+    private Texture getTextureForItem(Main.ItemType itemType) {
+        return switch (itemType) {
+            case VODKA -> vodkaTexture;
+            case KNIFE -> knifeTexture;
+            case GUN -> gunTexture;
+            case VITAMINS -> vitaminsTexture;
+        };
+    }
+
+    private void renderInventory() {
+        Main mainGame = (Main) game;
+        spriteBatch.begin();
+
+        float invWidth = 220;
+        float invHeight = 70;
+        float invX = Gdx.graphics.getWidth() / 2f - invWidth / 2f;
+        float invY = 0;
+        spriteBatch.draw(inventoryBarTexture, invX, invY, invWidth, invHeight);
+        float slotSize = 40;
+        float slotStartX = invX + 10;
+        float slotY = invY + 10;
+        float slotSpacing = 55;
+        for (int i = 0; i < mainGame.inventory.size(); i++) {
+            float slotX = slotStartX + i * slotSpacing;
+            spriteBatch.draw(getTextureForItem(mainGame.inventory.get(i)), slotX, slotY, slotSize, slotSize);
+        }
+
+        spriteBatch.end();
+    }
+
+    private void handleInventoryClick() {
+        if (!Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+            return;
+        }
+        if (hud.isOverlayVisible()) {
+            return;
+        }
+        Main mainGame = (Main) game;
+
+        float invWidth = 220;
+        float invHeight = 70;
+        float invX = Gdx.graphics.getWidth() / 2f - invWidth / 2f;
+        float invY = 0;
+
+        float slotSize = 100;
+        float slotStartX = invX + 10;
+        float slotY = invY + 10;
+        float slotSpacing = 55;
+        float touchX = Gdx.input.getX();
+        float touchY = Gdx.graphics.getHeight() - Gdx.input.getY();
+
+        for (int i = 0; i < mainGame.inventory.size(); i++) {
+            float slotX = slotStartX + i * slotSpacing;
+            if (touchX >= slotX && touchX <= slotX + slotSize &&
+                    touchY >= slotY && touchY <= slotY + slotSize) {
+                useItem(mainGame.inventory.get(i), i);
+                return;
+            }
+        }
+    }
+
+    private void useItem(Main.ItemType itemType, int index) {
+        Main mainGame = (Main) game;
+
+        switch (itemType) {
+            case VODKA -> {
+                triggerBoyAnimation();
+                mainGame.inventory.remove(index);
+            }
+            case VITAMINS -> {
+                vitaminsEffectActive = true;
+                vitaminsEffectTime = 0f;
+                mainGame.inventory.remove(index);
+            }
+            case KNIFE -> {
+                // пока пусто
+            }
+            case GUN -> {
+                gunEffectActive = true;
+                gunEffectTime = 0f;
+                mainGame.inventory.remove(index);
+            }
+        }
+    }
+
+    private void renderScreenEffects() {
+        if (!hallucinationEffectActive && spawnFlashTimer <= 0f && endFlashTimer <= 0f) {
+            return;
+        }
+        spriteBatch.setProjectionMatrix(new Matrix4().setToOrtho2D(
+                0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight()));
+
+        spriteBatch.begin();
+
+        if (hallucinationEffectActive) {
+            float offsetX = MathUtils.sin(shakeTime * 20f) * 12f;
+            float offsetY = MathUtils.cos(shakeTime * 17f) * 10f;
+
+            spriteBatch.setColor(0.2f, 1f, 0.35f, 0.16f);
+            float extra = 200f;
+            spriteBatch.draw(
+                    whitePixelTexture,
+                    -extra + offsetX,
+                    -extra + offsetY,
+                    Gdx.graphics.getWidth() + extra * 2,
+                    Gdx.graphics.getHeight() + extra * 2);
+
+            spriteBatch.setColor(0.1f, 0.8f, 0.25f, 0.08f);
+            spriteBatch.draw(
+                    whitePixelTexture,
+                    -extra - offsetX * 0.6f,
+                    -extra - offsetY * 0.6f,
+                    Gdx.graphics.getWidth() + extra * 2,
+                    Gdx.graphics.getHeight() + extra * 2);
+        }
+
+        if (spawnFlashTimer > 0f) {
+            float alpha = spawnFlashTimer / FLASH_DURATION;
+            spriteBatch.setColor(1f, 1f, 1f, alpha * 0.95f);
+            spriteBatch.draw(
+                    whitePixelTexture,
+                    0,
+                    0,
+                    Gdx.graphics.getWidth(),
+                    Gdx.graphics.getHeight());
+        }
+
+        if (endFlashTimer > 0f) {
+            float alpha = endFlashTimer / FLASH_DURATION;
+            spriteBatch.setColor(1f, 1f, 1f, alpha * 0.95f);
+            spriteBatch.draw(
+                    whitePixelTexture,
+                    0,
+                    0,
+                    Gdx.graphics.getWidth(),
+                    Gdx.graphics.getHeight());
+        }
+
+        spriteBatch.setColor(1f, 1f, 1f, 1f);
+        spriteBatch.end();
+    }
+
+    private Player getLocalPlayer() {
+        return arena.getLocalPlayer();
+    }
+
+    private void renderVitaminsShader() {
+        if (!vitaminsEffectActive) {
+            return;
+        }
+
+        vitaminsShader.bind();
+        vitaminsShader.setUniformf("time", vitaminsEffectTime);
+
+        float mouseXNormalized = (float) Gdx.input.getX() / Gdx.graphics.getWidth();
+        float mouseYNormalized = 1f - (float) Gdx.input.getY() / Gdx.graphics.getHeight();
+
+        vitaminsShader.setUniformf("mouse", mouseXNormalized, mouseYNormalized);
+        vitaminsShader.setUniformf("resolution",
+                (float) Gdx.graphics.getWidth(),
+                (float) Gdx.graphics.getHeight());
+
+        fullscreenQuad.render(vitaminsShader, GL20.GL_TRIANGLES);
+    }
+
+    private void renderGunShader() {
+        if (!gunEffectActive) {
+            return;
+        }
+
+        gunShader.bind();
+        gunShader.setUniformf("time", gunEffectTime);
+        gunShader.setUniformf("resolution",
+                (float) Gdx.graphics.getWidth(),
+                (float) Gdx.graphics.getHeight());
+
+        gunShader.setUniformf("mouse", 0f, 0f);
+
+        fullscreenQuad.render(gunShader, GL20.GL_TRIANGLES);
     }
 }

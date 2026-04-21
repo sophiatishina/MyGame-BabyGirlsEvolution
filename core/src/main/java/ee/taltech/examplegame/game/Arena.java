@@ -38,7 +38,8 @@ public class Arena {
     private static final float CAMERA_VIEW_HEIGHT = 720f;
     private static final float DEFAULT_CAMERA_ZOOM = 1f;
     private static final float MAIN_HALL_CAMERA_ZOOM = 0.5f;
-    private static final float MAIN_HALL_SCALE = 0.42f;
+    private static final float PLAYER_RENDER_SCALE = 1.3f;
+    private static final float MAIN_HALL_SCALE = 0.55f;
     private static final float CROSSHAIR_SIZE = 16f;
     private static final float CROSSHAIR_THICKNESS = 2f;
     private static final float MAIN_HALL_BULLET_SCALE = 0.5f;
@@ -103,10 +104,10 @@ public class Arena {
             if (playerState.getId() == localPlayerId) {
                 float playerWidth = playerState.getRoomId() == ROOM_MAIN_HALL
                     ? PLAYER_WIDTH_IN_PIXELS * MAIN_HALL_SCALE
-                    : PLAYER_WIDTH_IN_PIXELS;
+                    : PLAYER_WIDTH_IN_PIXELS * PLAYER_RENDER_SCALE;
                 float playerHeight = playerState.getRoomId() == ROOM_MAIN_HALL
                     ? PLAYER_HEIGHT_IN_PIXELS * MAIN_HALL_SCALE
-                    : PLAYER_HEIGHT_IN_PIXELS;
+                    : PLAYER_HEIGHT_IN_PIXELS * PLAYER_RENDER_SCALE;
                 localPlayerX = playerState.getX() + playerWidth * 0.5f;
                 localPlayerY = playerState.getY() + playerHeight * 0.5f;
                 localPlayerCoordsInitialized = true;
@@ -263,5 +264,12 @@ public class Arena {
 
     public Vector2 getMouseWorldPosition() {
         return viewport.unproject(new Vector2(Gdx.input.getX(), Gdx.input.getY()));
+    }
+
+    public Player getLocalPlayer() {
+        return players.stream()
+            .filter(player -> player.getId() == localPlayerId)
+            .findFirst()
+            .orElse(null);
     }
 }

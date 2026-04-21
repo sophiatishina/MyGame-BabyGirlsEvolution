@@ -105,7 +105,6 @@ public class LobbyScreen extends ScreenAdapter {
         };
 
         stage = new Stage(new ScreenViewport());
-        Gdx.input.setInputProcessor(stage);
 
         TextureRegionDrawable drawable = new TextureRegionDrawable(new TextureRegion(withBotsBtn));
         withBotsActor = new ImageButton(drawable);
@@ -178,6 +177,12 @@ public class LobbyScreen extends ScreenAdapter {
 
         stage.addActor(withBotsActor);
         stage.addActor(multiplyActor);
+    }
+
+    @Override
+    public void show() {
+        Gdx.input.setInputProcessor(stage);
+        super.show();
     }
 
     @Override
@@ -458,6 +463,14 @@ public class LobbyScreen extends ScreenAdapter {
         arrowRight.dispose();
         inventar.dispose();
         buyBtn.dispose();
+    }
+
+    @Override
+    public void hide() {
+        if (Gdx.input.getInputProcessor() == stage) {
+            Gdx.input.setInputProcessor(null);
+        }
+        super.hide();
     }
 
     private Texture getTextureForItem(Main.ItemType itemType) {

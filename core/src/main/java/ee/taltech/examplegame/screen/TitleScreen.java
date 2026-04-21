@@ -54,7 +54,6 @@ public class TitleScreen extends ScreenAdapter {
     public TitleScreen(Game game) {
         viewport = new ScreenViewport();
         stage = new Stage(viewport);
-        Gdx.input.setInputProcessor(stage);
 
         titleImage = new Texture(Gdx.files.internal("sprites/MainMenuLogo.png"));
         startButtonTexture = new Texture(Gdx.files.internal("button/title_start_button.png"));
@@ -83,6 +82,12 @@ public class TitleScreen extends ScreenAdapter {
         stage.addActor(settingsBtn);
         stage.addActor(exitBtn);
         setSettingsOverlayVisible(false);
+    }
+
+    @Override
+    public void show() {
+        Gdx.input.setInputProcessor(stage);
+        super.show();
     }
 
     @Override
@@ -141,6 +146,14 @@ public class TitleScreen extends ScreenAdapter {
         settingsButtonTexture.dispose();
         exitButtonTexture.dispose();
         settingsOverlay.dispose();
+    }
+
+    @Override
+    public void hide() {
+        if (Gdx.input.getInputProcessor() == stage) {
+            Gdx.input.setInputProcessor(null);
+        }
+        super.hide();
     }
 
     private ImageButton createMenuButton(Texture texture, InputListener hoverListener, Runnable action) {

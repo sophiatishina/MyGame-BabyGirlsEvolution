@@ -42,6 +42,7 @@ public class GameScreen extends ScreenAdapter {
     private final Arena arena;
     private final Hud hud;
     private final ChatInputController chatInputController;
+    private final InputMultiplexer inputMultiplexer;
     private GameStateMessage pausedGameState;
     // vitamin
     private ShaderProgram vitaminsShader;
@@ -108,6 +109,7 @@ public class GameScreen extends ScreenAdapter {
         arena = new Arena(); // manages players and bullets
         hud = new Hud(spriteBatch); // info overlay
         chatInputController = new ChatInputController();
+        inputMultiplexer = new InputMultiplexer(chatInputController);
 
         ShaderProgram.pedantic = false;
 
@@ -333,13 +335,13 @@ public class GameScreen extends ScreenAdapter {
 
     @Override
     public void show() {
-        Gdx.input.setInputProcessor(new InputMultiplexer(chatInputController));
+        Gdx.input.setInputProcessor(inputMultiplexer);
         super.show();
     }
 
     @Override
     public void hide() {
-        if (Gdx.input.getInputProcessor() != null) {
+        if (Gdx.input.getInputProcessor() == inputMultiplexer) {
             Gdx.input.setInputProcessor(null);
         }
         super.hide();

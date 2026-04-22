@@ -3,6 +3,7 @@ package ee.taltech.examplegame.screen;
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.GL20;
@@ -51,6 +52,7 @@ public class GameScreen extends ScreenAdapter {
     private final Arena arena;
     private final Hud hud;
     private final ChatInputController chatInputController;
+    private final InputAdapter overlayInputBlocker;
     private final InputMultiplexer inputMultiplexer;
     private final Matrix4 uiProjection = new Matrix4();
     private final Rectangle inventorySlotBounds = new Rectangle();
@@ -120,7 +122,18 @@ public class GameScreen extends ScreenAdapter {
         arena = new Arena(); // manages players and bullets
         hud = new Hud(spriteBatch); // info overlay
         chatInputController = new ChatInputController();
-        inputMultiplexer = new InputMultiplexer(chatInputController);
+        overlayInputBlocker = new InputAdapter() {
+            @Override
+            public boolean keyDown(int keycode) {
+                return hud.isInputBlocked();
+            }
+
+            @Override
+            public boolean keyTyped(char character) {
+                return hud.isInputBlocked();
+            }
+        };
+        inputMultiplexer = new InputMultiplexer(overlayInputBlocker, chatInputController);
 
         ShaderProgram.pedantic = false;
 
@@ -217,7 +230,7 @@ public class GameScreen extends ScreenAdapter {
         } else {
             pausedGameState = null;
             arena.update(currentGameState); // update players' and bullets' positions
-            if (!chatInputController.isActive()) {
+            if (!chatInputController.isActive() && !hud.isInfoOverlayVisible()) {
                 playerInputManager.handleMovementInput(); // send player movement info to server
                 playerInputManager.handleShootingInput(arena);
             }
@@ -266,6 +279,25 @@ public class GameScreen extends ScreenAdapter {
 
     private boolean handleOverlayInput() {
         boolean overlayWasVisible = hud.isOverlayVisible();
+
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE) && hud.handleInfoEscape()) {
+            hud.handleOverlayPointerUp();
+            return false;
+        }
+
+        if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)
+            && hud.handleInfoClick(Gdx.input.getX(), Gdx.input.getY())) {
+            if (hud.isInfoOverlayVisible()) {
+                chatInputController.cancel();
+            }
+            hud.handleOverlayPointerUp();
+            return false;
+        }
+
+        if (hud.isInfoOverlayVisible()) {
+            hud.handleOverlayPointerUp();
+            return false;
+        }
 
         if (!hud.isEndGameVisible() && chatInputController.isActive()) {
             hud.handleOverlayPointerUp();
@@ -477,7 +509,7 @@ public class GameScreen extends ScreenAdapter {
         if (!Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
             return;
         }
-        if (hud.isBlockingOverlayVisible()) {
+        if (hud.isInputBlocked()) {
             return;
         }
         Main mainGame = (Main) game;

@@ -18,6 +18,7 @@ public class Constants {
     public static final int SCORE_PER_BOT_KILL = 10;
     public static final int LEVEL_TWO_SCORE_THRESHOLD = 30;
     public static final int LEVEL_THREE_SCORE_THRESHOLD = 80;
+    public static final int WIN_POPUP_SCORE_THRESHOLD = 200;
     public static final float LEVEL_ONE_SPEED_MULTIPLIER = 1.0f;
     public static final float LEVEL_TWO_SPEED_MULTIPLIER = 2.0f;
     public static final float LEVEL_THREE_SPEED_MULTIPLIER = 3.0f;
@@ -42,8 +43,8 @@ public class Constants {
     public static final float ENEMY_LIFEBAR_OFFSET_Y = 10f;
     public static final float ENEMY_HITBOX_INSET_X = ENEMY_WIDTH_IN_PIXELS * 0.25f;
     public static final float ENEMY_HITBOX_INSET_Y = ENEMY_HEIGHT_IN_PIXELS * 0.25f;
-    public static final float CHARACTER_HITBOX_INSET_X = 0f;
-    public static final float CHARACTER_HITBOX_INSET_Y = 0f;
+    public static final float CHARACTER_HITBOX_INSET_X = -PLAYER_WIDTH_IN_PIXELS * 0.025f;
+    public static final float CHARACTER_HITBOX_INSET_Y = -PLAYER_HEIGHT_IN_PIXELS * 0.025f;
     public static final float CHARACTER_HEIGHT_IN_PIXELS = PLAYER_HEIGHT_IN_PIXELS;
     public static final float CHARACTER_WIDTH_IN_PIXELS = PLAYER_WIDTH_IN_PIXELS;
     public static final long HIT_COOLDOWN = 300;

@@ -14,6 +14,7 @@ public class Sprites {
     public static final Texture pauseResumeButtonTexture = new Texture("sprites/pause_resume_button.png");
     public static final Texture pauseSettingsButtonTexture = new Texture("sprites/pause_settings_button.png");
     public static final Texture pauseExitToMenuButtonTexture = new Texture("sprites/pause_exit_to_menu_button.png");
+    public static final Texture infoButtonTexture = new Texture("button/info_button.png");
     public static final Texture bulletTexture = new Texture("sprites/bullet.png");
     public static final Texture playerWalkRightTexture1 = new Texture("sprites/walkr1.png");
     public static final Texture playerWalkRightTexture2 = new Texture("sprites/walkr2.png");

@@ -91,6 +91,7 @@ public class Hud {
     private final Rectangle exitButtonBounds = new Rectangle();
     private final Vector2 inputPoint = new Vector2();
     private final SettingsOverlay settingsOverlay = new SettingsOverlay();
+    private final InfoOverlay infoOverlay = new InfoOverlay();
 
     private boolean localPlayerLost;
     private boolean localPlayerWon;
@@ -155,13 +156,12 @@ public class Hud {
         if (isEndGameVisible()) {
             renderBackdrop(LOSE_BACKDROP_ALPHA);
             renderEndGameWindow(localPlayerWon ? "YOU WIN!" : "GAME OVER!");
-            return;
-        }
-
-        if (overlayState != OverlayState.HIDDEN) {
+        } else if (overlayState != OverlayState.HIDDEN) {
             renderBackdrop(OVERLAY_BACKDROP_ALPHA);
             renderOverlayWindow();
         }
+
+        infoOverlay.render((SpriteBatch) stage.getBatch(), stage.getViewport());
     }
 
     public void resize(int width, int height) {
@@ -174,6 +174,10 @@ public class Hud {
 
     public boolean isBlockingOverlayVisible() {
         return isEndGameVisible() || overlayState != OverlayState.HIDDEN;
+    }
+
+    public boolean isInputBlocked() {
+        return isBlockingOverlayVisible() || infoOverlay.isVisible();
     }
 
     public boolean isGameOverVisible() {
@@ -255,6 +259,18 @@ public class Hud {
 
     public void setChatDraft(String chatDraft) {
         this.chatDraft = chatDraft == null ? "" : chatDraft;
+    }
+
+    public boolean handleInfoClick(int screenX, int screenY) {
+        return infoOverlay.handlePointerDown(screenX, screenY, stage.getViewport());
+    }
+
+    public boolean handleInfoEscape() {
+        return infoOverlay.handleEscapePressed();
+    }
+
+    public boolean isInfoOverlayVisible() {
+        return infoOverlay.isVisible();
     }
 
     private void updateLabels(GameStateMessage gameStateMessage) {
@@ -435,6 +451,7 @@ public class Hud {
         gameOverFont.dispose();
         stage.dispose();
         settingsOverlay.dispose();
+        infoOverlay.dispose();
     }
 
     private void drawButton(SpriteBatch batch, Texture texture, Rectangle bounds) {

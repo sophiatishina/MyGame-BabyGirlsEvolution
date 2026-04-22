@@ -25,6 +25,7 @@ import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import ee.taltech.examplegame.Main;
 import ee.taltech.examplegame.network.ServerConnection;
+import ee.taltech.examplegame.screen.overlay.InfoOverlay;
 import ee.taltech.examplegame.screen.overlay.SettingsOverlay;
 import message.GameJoinMessage;
 
@@ -108,6 +109,7 @@ public class LobbyScreen extends ScreenAdapter {
     private final Rectangle exitButtonBounds = new Rectangle();
     private final Vector2 inputPoint = new Vector2();
     private final SettingsOverlay settingsOverlay = new SettingsOverlay();
+    private final InfoOverlay infoOverlay = new InfoOverlay();
     private OverlayState overlayState = OverlayState.HIDDEN;
 
     public LobbyScreen(Game game) {
@@ -215,7 +217,8 @@ public class LobbyScreen extends ScreenAdapter {
 
     @Override
     public void render(float delta) {
-        if (handlePauseOverlayInput()) {
+        boolean infoOverlayBlocking = handleInfoOverlayInput();
+        if (!infoOverlayBlocking && handlePauseOverlayInput()) {
             return;
         }
 
@@ -340,7 +343,7 @@ public class LobbyScreen extends ScreenAdapter {
             }
         }
 
-        if (overlayState == OverlayState.HIDDEN && Gdx.input.justTouched()) {
+        if (!infoOverlayBlocking && overlayState == OverlayState.HIDDEN && Gdx.input.justTouched()) {
             float touchX = Gdx.input.getX();
             float touchY = Gdx.graphics.getHeight() - Gdx.input.getY();
 
@@ -477,6 +480,8 @@ public class LobbyScreen extends ScreenAdapter {
             renderBackdrop();
             renderOverlayWindow();
         }
+
+        infoOverlay.render(batch, stage.getViewport());
     }
 
     @Override
@@ -503,6 +508,7 @@ public class LobbyScreen extends ScreenAdapter {
         inventar.dispose();
         buyBtn.dispose();
         settingsOverlay.dispose();
+        infoOverlay.dispose();
     }
 
     @Override
@@ -734,9 +740,26 @@ public class LobbyScreen extends ScreenAdapter {
     }
 
     private void updateStageTouchables() {
-        Touchable touchable = overlayState == OverlayState.HIDDEN ? Touchable.enabled : Touchable.disabled;
+        Touchable touchable = overlayState == OverlayState.HIDDEN && !infoOverlay.isVisible()
+            ? Touchable.enabled
+            : Touchable.disabled;
         withBotsActor.setTouchable(touchable);
         multiplyActor.setTouchable(touchable);
+    }
+
+    private boolean handleInfoOverlayInput() {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE) && infoOverlay.handleEscapePressed()) {
+            updateStageTouchables();
+            return true;
+        }
+
+        if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)
+            && infoOverlay.handlePointerDown(Gdx.input.getX(), Gdx.input.getY(), stage.getViewport())) {
+            updateStageTouchables();
+            return true;
+        }
+
+        return infoOverlay.isVisible();
     }
 
     private enum OverlayAction {

@@ -8,17 +8,19 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.NinePatch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
-import com.badlogic.gdx.scenes.scene2d.ui.ImageButton;
-import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton.TextButtonStyle;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
@@ -33,6 +35,7 @@ import static ee.taltech.examplegame.util.Sprites.escapeWindowTexture;
 import static ee.taltech.examplegame.util.Sprites.pauseExitToMenuButtonTexture;
 import static ee.taltech.examplegame.util.Sprites.pauseResumeButtonTexture;
 import static ee.taltech.examplegame.util.Sprites.pauseSettingsButtonTexture;
+import static ee.taltech.examplegame.util.Font.getArialFont;
 import static ee.taltech.examplegame.util.Sprites.uiPixelTexture;
 
 public class LobbyScreen extends ScreenAdapter {
@@ -60,6 +63,28 @@ public class LobbyScreen extends ScreenAdapter {
     private static final float PAUSE_BUTTON_GLOW_ALPHA = 0.38f;
     private static final float PAUSE_BUTTON_FILL_ALPHA = 0.28f;
     private static final float PAUSE_BUTTON_HOVER_SCALE = 1.04f;
+    private static final float LOBBY_BUTTON_WIDTH_RATIO = 0.19f;
+    private static final float LOBBY_BUTTON_MAX_WIDTH = 360f;
+    private static final float LOBBY_BUTTON_MARGIN = 36f;
+    private static final float LOBBY_BUTTON_HOVER_SCALE = 1.05f;
+    private static final float LOBBY_BUTTON_HOVER_TIME = 0.09f;
+    private static final float STORE_BUTTON_SCALE = 0.58f;
+    private static final float STORE_BUTTON_RIGHT_PADDING = 8f;
+    private static final float LINE_VISIBLE_RIGHT_RATIO = 1258f / 1536f;
+    private static final float LOBBY_BUTTON_FILL_ALPHA = 0.20f;
+    private static final float LOBBY_BUTTON_FILL_INSET_X = 0.065f;
+    private static final float LOBBY_BUTTON_FILL_INSET_Y = 0.17f;
+    private static final float LOBBY_BUTTON_OUTLINE_GLOW_SIZE = 4f;
+    private static final float LOBBY_BUTTON_OUTLINE_GLOW_ALPHA = 0.60f;
+    private static final float MODE_WINDOW_WIDTH_RATIO = 0.52f;
+    private static final float MODE_WINDOW_MAX_WIDTH = 980f;
+    private static final float MODE_WINDOW_HEIGHT_RATIO = 0.34f;
+    private static final float MODE_WINDOW_MIN_HEIGHT = 260f;
+    private static final float MODE_WINDOW_ALPHA = 0.94f;
+    private static final float MODE_BUTTON_WIDTH_RATIO = 0.34f;
+    private static final float MODE_BUTTON_GAP = 28f;
+    private static final float MODE_WINDOW_SIDE_PADDING = 64f;
+    private static final float MODE_BUTTON_MAX_WIDTH = 320f;
 
     private final Game game;
 
@@ -67,10 +92,6 @@ public class LobbyScreen extends ScreenAdapter {
     private Texture background;
     private Texture player;
     private float time = 0;
-    Texture playBtn;
-    Texture frame;
-    Texture withBotsBtn;
-    Texture shopBtn;
     Texture shopFrame;
     Texture line;
     Texture cancelBtn;
@@ -78,15 +99,20 @@ public class LobbyScreen extends ScreenAdapter {
     Texture gun;
     String hoveredItem = "";
     BitmapFont font = new BitmapFont();
-    private Texture multiplyBtn;
+    private final BitmapFont lobbyButtonFont = getArialFont(28);
+    private final NinePatch modeWindowPatch = new NinePatch(escapeWindowTexture, 72, 72, 72, 72);
+    private final Texture lobbyButtonTexture = new Texture("button/title_menu_button_outline.png");
+    private final Texture lobbyButtonFillTexture = createRoundedRectTexture();
 
     boolean showShop = false;
 
     boolean showFrame = false;
 
     private Stage stage;
-    private ImageButton withBotsActor;
-    private ImageButton multiplyActor;
+    private TextButton playActor;
+    private TextButton storeActor;
+    private TextButton withBotsActor;
+    private TextButton multiplyActor;
     // SHOP
     private Texture vodka;
     private Texture vitamins;
@@ -101,6 +127,7 @@ public class LobbyScreen extends ScreenAdapter {
     private boolean alreadyJoined = false;
     private final Rectangle inventorySlotBounds = new Rectangle();
     private final Rectangle overlayWindowBounds = new Rectangle();
+    private final Rectangle modeWindowBounds = new Rectangle();
     private final Rectangle resumeButtonBaseBounds = new Rectangle();
     private final Rectangle settingsButtonBaseBounds = new Rectangle();
     private final Rectangle exitButtonBaseBounds = new Rectangle();
@@ -118,21 +145,17 @@ public class LobbyScreen extends ScreenAdapter {
         batch = new SpriteBatch();
         background = new Texture("sprites/sexLobby.jpg");
         player = new Texture("sprites/girl.png");
-        playBtn = new Texture("button/play.png");
-        frame = new Texture("button/ramka.png");
-        withBotsBtn = new Texture("button/withbots.png");
-        shopBtn = new Texture("sprites/shop.png");
         shopFrame = new Texture("sprites/ramkashop.png");
         line = new Texture("sprites/line.png");
         cancelBtn = new Texture("sprites/cancel.png");
         knife = new Texture("button/knife.png");
         gun = new Texture("button/gun.png");
-        multiplyBtn = new Texture("button/multiply.png");
         vodka = new Texture("button/vodka.png");
         inventar = new Texture("button/inventar.png");
         vitamins = new Texture("button/vitamins.png");
         arrowRight = new Texture("button/arrowRight.png");
         buyBtn = new Texture("button/buy.png");
+        font.setColor(Color.WHITE);
         shopItemTypes = new Main.ItemType[] {
                 Main.ItemType.VODKA,
                 Main.ItemType.KNIFE,
@@ -155,63 +178,40 @@ public class LobbyScreen extends ScreenAdapter {
 
         stage = new Stage(new ScreenViewport());
 
-        TextureRegionDrawable drawable = new TextureRegionDrawable(new TextureRegion(withBotsBtn));
-        withBotsActor = new ImageButton(drawable);
+        InputListener hoverListener = createLobbyHoverListener();
+        playActor = createLobbyButton("PLAY", hoverListener, () -> {
+            showFrame = true;
+            updateStageTouchables();
+        });
+        playActor.getLabel().setFontScale(1.5f);
+        playActor.getLabelCell().padBottom(5f);
 
-        TextureRegionDrawable multiplyDrawable = new TextureRegionDrawable(new TextureRegion(multiplyBtn));
-
-        multiplyActor = new ImageButton(multiplyDrawable);
-
-        withBotsActor.setTransform(true);
+        storeActor = createLobbyButton("STORE", hoverListener, () -> {
+            showShop = true;
+            updateStageTouchables();
+        });
+        storeActor.getLabel().setFontScale(0.86f);
+        withBotsActor = createLobbyButton("WITH BOTS", hoverListener, this::joinWithBots);
+        multiplyActor = createLobbyButton("MULTY", hoverListener, this::joinMultiplayer);
         withBotsActor.setVisible(false);
-        multiplyActor.setTransform(true);
         multiplyActor.setVisible(false);
 
-        //withBotsActor.addListener(hoverListener);
-        //multiplyActor.addListener(hoverListener);
-        withBotsActor.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                if (alreadyJoined)
-                    return;
-                alreadyJoined = true;
-                event.stop();
+        stage.addActor(playActor);
+        stage.addActor(storeActor);
 
-                System.out.println("CLIENT: Bots button clicked");
-
-                ServerConnection.getInstance().connect();
-                ServerConnection.getInstance().getClient().sendTCP(new GameJoinMessage(true));
-
-                // Пока не трогаем экран, чтобы проверить join без лишнего шума
-                game.setScreen(new GameScreen(game));
-            }
-        });
-
-        multiplyActor.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                if (alreadyJoined)
-                    return;
-                alreadyJoined = true;
-                event.stop();
-
-                System.out.println("CLIENT: MULTI button clicked");
-
-                ServerConnection.getInstance().connect();
-                ServerConnection.getInstance().getClient().sendTCP(new GameJoinMessage(false));
-
-                // Пока не трогаем экран, чтобы проверить join без лишнего шума
-                game.setScreen(new GameScreen(game));
-            }
-        });
 
         stage.addActor(withBotsActor);
+
+
         stage.addActor(multiplyActor);
+        layoutLobbyButtons();
+        updateStageTouchables();
     }
 
     @Override
     public void show() {
         Gdx.input.setInputProcessor(stage);
+        updateStageTouchables();
         super.show();
     }
 
@@ -222,6 +222,9 @@ public class LobbyScreen extends ScreenAdapter {
             return;
         }
 
+        layoutLobbyButtons();
+        stage.act(delta);
+        Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
         time += delta;
 
@@ -237,6 +240,7 @@ public class LobbyScreen extends ScreenAdapter {
         float cancelOffsetX = 70;
         float cancelOffsetY = 50;
 
+        batch.setProjectionMatrix(stage.getViewport().getCamera().combined);
         batch.begin();
 
         batch.draw(background, 0, 0,
@@ -258,22 +262,8 @@ public class LobbyScreen extends ScreenAdapter {
         batch.setColor(1f, 1f, 1f, 1f);
         batch.draw(player, x, y, playerWidth, playerHeight);
 
-        float btnWidth = 300;
-        float btnHeight = 150;
-        float btnX = Gdx.graphics.getWidth() - btnWidth - 30;
-        float btnY = 0;
-
-        batch.draw(playBtn, btnX, btnY, btnWidth, btnHeight);
-        // SHOP
-        float shopWidth = 150;
-        float shopHeight = 80;
-        float shopX = Gdx.graphics.getWidth() - shopWidth - 280;
-        float shopY = Gdx.graphics.getHeight() - shopHeight - 40;
-
-        batch.draw(shopBtn, shopX, shopY, shopWidth, shopHeight);
         float lineHeight = 200;
-
-        float lineY = shopY - 110;
+        float lineY = storeActor.getY() - 110f;
         batch.draw(line, 0, lineY, Gdx.graphics.getWidth(),
                 lineHeight);
 
@@ -343,114 +333,11 @@ public class LobbyScreen extends ScreenAdapter {
             }
         }
 
-        if (!infoOverlayBlocking && overlayState == OverlayState.HIDDEN && Gdx.input.justTouched()) {
-            float touchX = Gdx.input.getX();
-            float touchY = Gdx.graphics.getHeight() - Gdx.input.getY();
-
-            if (touchX >= btnX && touchX <= btnX + btnWidth &&
-                    touchY >= btnY && touchY <= btnY + btnHeight) {
-
-                showFrame = true;
-            }
-            if (touchX >= shopX && touchX <= shopX + shopWidth &&
-                    touchY >= shopY && touchY <= shopY + shopHeight) {
-                showShop = true;
-            }
-            if (showShop &&
-                    touchX >= cancelX && touchX <= cancelX + cancelWidth &&
-                    touchY >= cancelY && touchY <= cancelY + cancelHeight) {
-                showShop = false;
-            }
-
-            if (showShop) {
-                float w = 1350;
-                float h = 600;
-                float frameX = Gdx.graphics.getWidth() / 2f - w / 2f;
-                float frameY = Gdx.graphics.getHeight() / 2f - h / 2f;
-                float itemWidth = 280;
-                float itemHeight = 340;
-                float startX = frameX + 310;
-                float startY = frameY + h - itemHeight - 90;
-                float spacing = 200;
-                int startIndex = shopPage * itemsPerPage;
-
-                for (int i = 0; i < itemsPerPage; i++) {
-                    int itemIndex = startIndex + i;
-                    if (itemIndex >= shopItems.length)
-                        break;
-                    float itemX = startX + i * (itemWidth + spacing);
-
-                    float buyW = 150;
-                    float buyH = 80;
-                    float buyX = itemX + 60;
-                    float buyY = startY + itemHeight - buyH - 350;
-
-                    if (touchX >= buyX && touchX <= buyX + buyW &&
-                            touchY >= buyY && touchY <= buyY + buyH) {
-
-                        Main mainGame = (Main) game;
-                        if (mainGame.inventory.size() < Main.MAX_INVENTORY_SIZE) {
-                            mainGame.inventory.add(shopItemTypes[itemIndex]);
-                            System.out.println("Added: " + shopItemNames[itemIndex]);
-                        }
-                    }
-                }
-
-                float arrowW = 300;
-                float arrowH = 300;
-                float arrowX = frameX + w - arrowW - 30;
-                float arrowY = frameY + h / 2f - arrowH / 2f;
-
-                if (touchX >= arrowX && touchX <= arrowX + arrowW &&
-                        touchY >= arrowY && touchY <= arrowY + arrowH) {
-
-                    int maxPage = (shopItems.length - 1) / itemsPerPage;
-
-                    shopPage++;
-                    if (shopPage > maxPage) {
-                        shopPage = 0;
-                    }
-                }
-            }
-        }
-
         if (showFrame) {
-            float w = 1400;
-            float h = 400;
-            float gap = 40;
-
-            float frameX = Gdx.graphics.getWidth() / 2f - w / 2f;
-            float frameY = Gdx.graphics.getHeight() / 2f - h / 2f;
-
-            batch.draw(frame, frameX, frameY, w, h);
-
-            float btnW = 400;
-            float btnH = 300;
-
-            float btnInsideX = frameX + 310;
-            float btnInsideY = frameY + h / 2f - btnH / 2f + 10;
-
-            //batch.draw(withBotsBtn, btnInsideX, btnInsideY, btnW, btnH);
-
-            withBotsActor.setVisible(true);
-            withBotsActor.setSize(btnW, btnH);
-            withBotsActor.setPosition(btnInsideX, btnInsideY);
-
-            // multiply
-
-            float multiplyX = btnInsideX + btnW + 20;
-            float multiplyY = btnInsideY;
-
-            //batch.draw(multiplyBtn, multiplyX, multiplyY, btnW, btnH);
-
-            multiplyActor.setVisible(true);
-            multiplyActor.setSize(btnW, btnH);
-            multiplyActor.setPosition(multiplyX, multiplyY);
-        } else {
-            withBotsActor.setVisible(false);
-            multiplyActor.setVisible(false);
+            renderModeWindow();
         }
-        batch.draw(line, 0, lineY, Gdx.graphics.getWidth(), lineHeight);
+        renderLobbyButtonOutlineGlow();
+        renderLobbyButtonFills();
         if (!hoveredItem.isEmpty()) {
             font.draw(batch, hoveredItem, 50, 50);
         }
@@ -473,7 +360,14 @@ public class LobbyScreen extends ScreenAdapter {
         }
         batch.end();
 
-        stage.act(delta);
+        handleShopInput(
+                Gdx.graphics.getWidth(),
+                Gdx.graphics.getHeight(),
+                cancelX,
+                cancelY,
+                cancelWidth,
+                cancelHeight);
+
         stage.draw();
 
         if (overlayState != OverlayState.HIDDEN) {
@@ -487,6 +381,7 @@ public class LobbyScreen extends ScreenAdapter {
     @Override
     public void resize(int width, int height) {
         stage.getViewport().update(width, height, true);
+        layoutLobbyButtons();
     }
 
     @Override
@@ -494,19 +389,21 @@ public class LobbyScreen extends ScreenAdapter {
         batch.dispose();
         background.dispose();
         player.dispose();
-        playBtn.dispose();
-        frame.dispose();
-        withBotsBtn.dispose();
-        stage.dispose();
-        shopBtn.dispose();
         shopFrame.dispose();
         line.dispose();
         cancelBtn.dispose();
+        knife.dispose();
+        gun.dispose();
         vodka.dispose();
         vitamins.dispose();
         arrowRight.dispose();
         inventar.dispose();
         buyBtn.dispose();
+        font.dispose();
+        lobbyButtonFont.dispose();
+        lobbyButtonTexture.dispose();
+        lobbyButtonFillTexture.dispose();
+        stage.dispose();
         settingsOverlay.dispose();
         infoOverlay.dispose();
     }
@@ -517,6 +414,273 @@ public class LobbyScreen extends ScreenAdapter {
             Gdx.input.setInputProcessor(null);
         }
         super.hide();
+    }
+
+    private TextButton createLobbyButton(String text, InputListener hoverListener, Runnable action) {
+        TextButton button = new TextButton(text, createLobbyButtonStyle());
+        button.setTransform(true);
+        button.setColor(1f, 1f, 1f, 1f);
+        button.getLabel().setColor(Color.WHITE);
+        button.getLabel().setVisible(true);
+        button.addListener(hoverListener);
+        button.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                if (button.getTouchable() != Touchable.enabled) {
+                    return;
+                }
+                action.run();
+            }
+        });
+        return button;
+    }
+
+    private TextButtonStyle createLobbyButtonStyle() {
+        TextureRegionDrawable backgroundDrawable = new TextureRegionDrawable(new TextureRegion(lobbyButtonTexture));
+        TextButtonStyle style = new TextButtonStyle();
+        style.up = backgroundDrawable;
+        style.over = backgroundDrawable;
+        style.down = backgroundDrawable;
+        style.font = lobbyButtonFont;
+        style.fontColor = Color.WHITE;
+        style.overFontColor = Color.WHITE;
+        style.downFontColor = Color.WHITE;
+        return style;
+    }
+
+    private InputListener createLobbyHoverListener() {
+        return new InputListener() {
+            @Override
+            public void enter(InputEvent event, float x, float y, int pointer, Actor fromActor) {
+                Actor actor = event.getListenerActor();
+                actor.clearActions();
+                actor.addAction(Actions.scaleTo(LOBBY_BUTTON_HOVER_SCALE, LOBBY_BUTTON_HOVER_SCALE, LOBBY_BUTTON_HOVER_TIME));
+            }
+
+            @Override
+            public void exit(InputEvent event, float x, float y, int pointer, Actor toActor) {
+                Actor actor = event.getListenerActor();
+                actor.clearActions();
+                actor.addAction(Actions.scaleTo(1f, 1f, LOBBY_BUTTON_HOVER_TIME));
+            }
+        };
+    }
+
+    private void layoutLobbyButtons() {
+        Viewport viewport = stage.getViewport();
+        float worldWidth = viewport.getWorldWidth();
+        float worldHeight = viewport.getWorldHeight();
+        float buttonWidth = Math.min(worldWidth * LOBBY_BUTTON_WIDTH_RATIO, LOBBY_BUTTON_MAX_WIDTH);
+        float buttonHeight = buttonWidth * lobbyButtonTexture.getHeight() / lobbyButtonTexture.getWidth();
+        float buttonX = worldWidth - buttonWidth - LOBBY_BUTTON_MARGIN;
+        float playY = LOBBY_BUTTON_MARGIN;
+        float storeWidth = buttonWidth * STORE_BUTTON_SCALE;
+        float storeHeight = buttonHeight * STORE_BUTTON_SCALE;
+        float storeX = worldWidth * LINE_VISIBLE_RIGHT_RATIO - storeWidth - STORE_BUTTON_RIGHT_PADDING;
+        float storeY = worldHeight - storeHeight - LOBBY_BUTTON_MARGIN;
+
+        layoutButton(playActor, buttonX, playY, buttonWidth, buttonHeight);
+        layoutButton(storeActor, storeX, storeY, storeWidth, storeHeight);
+
+        if (!showFrame) {
+            withBotsActor.setVisible(false);
+            multiplyActor.setVisible(false);
+            return;
+        }
+
+        Rectangle bounds = getModeWindowBounds();
+        float maxButtonWidth = Math.min(
+                MODE_BUTTON_MAX_WIDTH,
+                (bounds.width - MODE_WINDOW_SIDE_PADDING * 2f - MODE_BUTTON_GAP) * 0.5f);
+        float modeButtonWidth = Math.max(220f, maxButtonWidth);
+        float modeButtonHeight = modeButtonWidth * lobbyButtonTexture.getHeight() / lobbyButtonTexture.getWidth();
+        float totalWidth = modeButtonWidth * 2f + MODE_BUTTON_GAP;
+        float startX = bounds.x + (bounds.width - totalWidth) * 0.5f;
+        float buttonY = bounds.y + (bounds.height - modeButtonHeight) * 0.5f;
+
+        layoutButton(withBotsActor, startX, buttonY, modeButtonWidth, modeButtonHeight);
+        layoutButton(multiplyActor, startX + modeButtonWidth + MODE_BUTTON_GAP, buttonY, modeButtonWidth, modeButtonHeight);
+        withBotsActor.setVisible(true);
+        multiplyActor.setVisible(true);
+    }
+
+    private void layoutButton(TextButton button, float x, float y, float width, float height) {
+        button.setSize(width, height);
+        button.setOrigin(width * 0.5f, height * 0.5f);
+        button.setPosition(x, y);
+    }
+
+    private void renderLobbyButtonOutlineGlow() {
+        drawLobbyButtonOutlineGlow(playActor);
+        drawLobbyButtonOutlineGlow(storeActor);
+        drawLobbyButtonOutlineGlow(withBotsActor);
+        drawLobbyButtonOutlineGlow(multiplyActor);
+    }
+
+    private void drawLobbyButtonOutlineGlow(TextButton button) {
+        if (button == null || !button.isVisible()) {
+            return;
+        }
+
+        float scaleX = button.getScaleX();
+        float scaleY = button.getScaleY();
+        float scaledWidth = button.getWidth() * scaleX;
+        float scaledHeight = button.getHeight() * scaleY;
+        float drawX = button.getX() - (scaledWidth - button.getWidth()) * 0.5f - LOBBY_BUTTON_OUTLINE_GLOW_SIZE;
+        float drawY = button.getY() - (scaledHeight - button.getHeight()) * 0.5f - LOBBY_BUTTON_OUTLINE_GLOW_SIZE;
+
+        batch.setColor(1f, 0.97f, 1f, LOBBY_BUTTON_OUTLINE_GLOW_ALPHA);
+        batch.draw(
+                lobbyButtonTexture,
+                drawX,
+                drawY,
+                scaledWidth + LOBBY_BUTTON_OUTLINE_GLOW_SIZE * 2f,
+                scaledHeight + LOBBY_BUTTON_OUTLINE_GLOW_SIZE * 2f
+        );
+        batch.setColor(Color.WHITE);
+    }
+
+    private void renderLobbyButtonFills() {
+        drawLobbyButtonFill(playActor);
+        drawLobbyButtonFill(storeActor);
+        drawLobbyButtonFill(withBotsActor);
+        drawLobbyButtonFill(multiplyActor);
+    }
+
+    private void drawLobbyButtonFill(TextButton button) {
+        if (button == null || !button.isVisible()) {
+            return;
+        }
+
+        float scaleX = button.getScaleX();
+        float scaleY = button.getScaleY();
+        float scaledWidth = button.getWidth() * scaleX;
+        float scaledHeight = button.getHeight() * scaleY;
+        float drawX = button.getX() - (scaledWidth - button.getWidth()) * 0.5f;
+        float drawY = button.getY() - (scaledHeight - button.getHeight()) * 0.5f;
+        float insetX = scaledWidth * LOBBY_BUTTON_FILL_INSET_X;
+        float insetY = scaledHeight * LOBBY_BUTTON_FILL_INSET_Y;
+
+        batch.setColor(0.58f, 0.18f, 0.39f, LOBBY_BUTTON_FILL_ALPHA);
+        batch.draw(
+                lobbyButtonFillTexture,
+                drawX + insetX,
+                drawY + insetY,
+                scaledWidth - insetX * 2f,
+                scaledHeight - insetY * 2f
+        );
+        batch.setColor(Color.WHITE);
+    }
+
+    private void renderModeWindow() {
+        Rectangle bounds = getModeWindowBounds();
+        batch.setColor(1f, 1f, 1f, MODE_WINDOW_ALPHA);
+        modeWindowPatch.draw(batch, bounds.x, bounds.y, bounds.width, bounds.height);
+        batch.setColor(Color.WHITE);
+    }
+
+    private Rectangle getModeWindowBounds() {
+        Viewport viewport = stage.getViewport();
+        float drawWidth = Math.min(viewport.getWorldWidth() * MODE_WINDOW_WIDTH_RATIO, MODE_WINDOW_MAX_WIDTH);
+        drawWidth = Math.min(drawWidth, viewport.getWorldWidth() - 64f);
+        float drawHeight = Math.max(MODE_WINDOW_MIN_HEIGHT, drawWidth * MODE_WINDOW_HEIGHT_RATIO);
+        drawHeight = Math.min(drawHeight, viewport.getWorldHeight() - 96f);
+        float drawX = (viewport.getWorldWidth() - drawWidth) * 0.5f;
+        float drawY = (viewport.getWorldHeight() - drawHeight) * 0.5f;
+        modeWindowBounds.set(drawX, drawY, drawWidth, drawHeight);
+        return modeWindowBounds;
+    }
+
+    private void joinWithBots() {
+        if (alreadyJoined) {
+            return;
+        }
+        alreadyJoined = true;
+        System.out.println("CLIENT: Bots button clicked");
+        ServerConnection.getInstance().connect();
+        ServerConnection.getInstance().getClient().sendTCP(new GameJoinMessage(true));
+        game.setScreen(new GameScreen(game));
+    }
+
+    private void joinMultiplayer() {
+        if (alreadyJoined) {
+            return;
+        }
+        alreadyJoined = true;
+        System.out.println("CLIENT: MULTI button clicked");
+        ServerConnection.getInstance().connect();
+        ServerConnection.getInstance().getClient().sendTCP(new GameJoinMessage(false));
+        game.setScreen(new GameScreen(game));
+    }
+
+    private void handleShopInput(
+            float worldWidth,
+            float worldHeight,
+            float cancelX,
+            float cancelY,
+            float cancelWidth,
+            float cancelHeight) {
+        if (overlayState != OverlayState.HIDDEN || infoOverlay.isVisible() || !Gdx.input.justTouched() || !showShop) {
+            return;
+        }
+
+        float touchX = Gdx.input.getX();
+        float touchY = worldHeight - Gdx.input.getY();
+
+        if (touchX >= cancelX && touchX <= cancelX + cancelWidth
+                && touchY >= cancelY && touchY <= cancelY + cancelHeight) {
+            showShop = false;
+            updateStageTouchables();
+            return;
+        }
+
+        float w = 1350f;
+        float h = 600f;
+        float frameX = worldWidth / 2f - w / 2f;
+        float frameY = worldHeight / 2f - h / 2f;
+        float itemWidth = 280f;
+        float itemHeight = 340f;
+        float startX = frameX + 310f;
+        float startY = frameY + h - itemHeight - 90f;
+        float spacing = 200f;
+        int startIndex = shopPage * itemsPerPage;
+
+        for (int i = 0; i < itemsPerPage; i++) {
+            int itemIndex = startIndex + i;
+            if (itemIndex >= shopItems.length) {
+                break;
+            }
+
+            float itemX = startX + i * (itemWidth + spacing);
+            float buyW = 150f;
+            float buyH = 80f;
+            float buyX = itemX + 60f;
+            float buyY = startY + itemHeight - buyH - 350f;
+
+            if (touchX >= buyX && touchX <= buyX + buyW
+                    && touchY >= buyY && touchY <= buyY + buyH) {
+                Main mainGame = (Main) game;
+                if (mainGame.inventory.size() < Main.MAX_INVENTORY_SIZE) {
+                    mainGame.inventory.add(shopItemTypes[itemIndex]);
+                    System.out.println("Added: " + shopItemNames[itemIndex]);
+                }
+                return;
+            }
+        }
+
+        float arrowW = 300f;
+        float arrowH = 300f;
+        float arrowX = frameX + w - arrowW - 30f;
+        float arrowY = frameY + h / 2f - arrowH / 2f;
+
+        if (touchX >= arrowX && touchX <= arrowX + arrowW
+                && touchY >= arrowY && touchY <= arrowY + arrowH) {
+            int maxPage = (shopItems.length - 1) / itemsPerPage;
+            shopPage++;
+            if (shopPage > maxPage) {
+                shopPage = 0;
+            }
+        }
     }
 
     private Texture getTextureForItem(Main.ItemType itemType) {
@@ -739,12 +903,30 @@ public class LobbyScreen extends ScreenAdapter {
         targetBounds.set(scaledX, scaledY, scaledWidth, scaledHeight);
     }
 
+    private Texture createRoundedRectTexture() {
+        var pixmap = new com.badlogic.gdx.graphics.Pixmap(160, 96, com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888);
+        pixmap.setColor(1f, 1f, 1f, 1f);
+        fillRoundedRect(pixmap, 160, 96, 18);
+        Texture texture = new Texture(pixmap);
+        pixmap.dispose();
+        return texture;
+    }
+
+    private void fillRoundedRect(com.badlogic.gdx.graphics.Pixmap pixmap, int width, int height, int radius) {
+        pixmap.fillRectangle(radius, 0, width - radius * 2, height);
+        pixmap.fillRectangle(0, radius, width, height - radius * 2);
+        pixmap.fillCircle(radius, radius, radius);
+        pixmap.fillCircle(width - radius - 1, radius, radius);
+        pixmap.fillCircle(radius, height - radius - 1, radius);
+        pixmap.fillCircle(width - radius - 1, height - radius - 1, radius);
+    }
+
     private void updateStageTouchables() {
-        Touchable touchable = overlayState == OverlayState.HIDDEN && !infoOverlay.isVisible()
-            ? Touchable.enabled
-            : Touchable.disabled;
-        withBotsActor.setTouchable(touchable);
-        multiplyActor.setTouchable(touchable);
+        boolean baseEnabled = overlayState == OverlayState.HIDDEN && !infoOverlay.isVisible() && !showShop;
+        playActor.setTouchable(baseEnabled && !showFrame ? Touchable.enabled : Touchable.disabled);
+        storeActor.setTouchable(baseEnabled && !showFrame ? Touchable.enabled : Touchable.disabled);
+        withBotsActor.setTouchable(baseEnabled && showFrame ? Touchable.enabled : Touchable.disabled);
+        multiplyActor.setTouchable(baseEnabled && showFrame ? Touchable.enabled : Touchable.disabled);
     }
 
     private boolean handleInfoOverlayInput() {

@@ -5,6 +5,7 @@ import message.dto.BulletState;
 import message.dto.ChatMessageState;
 import message.dto.EnemyState;
 import message.dto.PlayerState;
+import message.dto.BossState;
 
 import java.util.List;
 
@@ -17,4 +18,5 @@ public class GameStateMessage {
     private boolean inGarderobe;
     private int gameTime;
     private boolean allPlayersHaveJoined;
+    private BossState bossState;
 }

@@ -15,30 +15,35 @@ import static constant.Constants.ARENA_LOWER_BOUND_Y;
 import static constant.Constants.ARENA_UPPER_BOUND_X;
 import static constant.Constants.ARENA_UPPER_BOUND_Y;
 import static constant.Constants.SCORE_PER_BOT_KILL;
+
 /**
  * Handles bullet collisions with players and arena boundaries.
  */
 public class BulletCollisionHandler {
 
     /**
-     * Checks for collisions between bullets and players, removes bullets that hit players or moved out of bounds.
+     * Checks for collisions between bullets and players, removes bullets that hit
+     * players or moved out of bounds.
      *
      * @param bullets The list of bullets in the game.
      * @param players The list of players to check for collisions.
      * @return A list of remaining bullets after handling collisions.
      */
-    public List<Bullet> handleCollisions(List<Bullet> bullets, List<Player> players, List<Enemy> enemies) {
+    public List<Bullet> handleCollisions(List<Bullet> bullets, List<Player> players, List<Enemy> enemies, Enemy boss) {
         List<CollisionTarget> targets = new ArrayList<>();
         targets.addAll(players);
         targets.addAll(enemies);
+        if (boss != null && boss.getLives() > 0) {
+            targets.add(boss);
+        }
         List<Bullet> bulletsToBeRemoved = new ArrayList<>();
 
         for (CollisionTarget target : targets) {
             Rectangle hitBox = target.getHitBox();
             for (Bullet bullet : bullets) {
                 if (target.acceptsBulletFrom(bullet)
-                    && bullet.getRoomId() == target.getRoomId()
-                    && hitBox.contains(bullet.getX(), bullet.getY())) {
+                        && bullet.getRoomId() == target.getRoomId()
+                        && hitBox.contains(bullet.getX(), bullet.getY())) {
                     int targetLivesBeforeHit = target.getLives();
                     target.decreaseLives();
                     bulletsToBeRemoved.add(bullet);
@@ -51,15 +56,15 @@ public class BulletCollisionHandler {
         }
 
         bulletsToBeRemoved.addAll(findOutOfBoundsBullets(bullets));
-        bullets.removeAll(bulletsToBeRemoved);  // remove bullets that hit a player or move out of bounds
+        bullets.removeAll(bulletsToBeRemoved); // remove bullets that hit a player or move out of bounds
         return bullets;
     }
 
     private void awardScoreToShooter(List<Player> players, int shooterId) {
         players.stream()
-            .filter(player -> player.getId() == shooterId)
-            .findFirst()
-            .ifPresent(player -> player.addScore(SCORE_PER_BOT_KILL));
+                .filter(player -> player.getId() == shooterId)
+                .findFirst()
+                .ifPresent(player -> player.addScore(SCORE_PER_BOT_KILL));
     }
 
     /**
@@ -72,10 +77,9 @@ public class BulletCollisionHandler {
         List<Bullet> outOfBoundsBullets = new ArrayList<>();
         for (Bullet bullet : bullets) {
             if (bullet.getX() < ARENA_LOWER_BOUND_X ||
-                bullet.getX() > ARENA_UPPER_BOUND_X ||
-                bullet.getY() < ARENA_LOWER_BOUND_Y ||
-                bullet.getY() > ARENA_UPPER_BOUND_Y
-            ) {
+                    bullet.getX() > ARENA_UPPER_BOUND_X ||
+                    bullet.getY() < ARENA_LOWER_BOUND_Y ||
+                    bullet.getY() > ARENA_UPPER_BOUND_Y) {
                 outOfBoundsBullets.add(bullet);
             }
         }

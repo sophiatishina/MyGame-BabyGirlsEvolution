@@ -7,6 +7,7 @@ import ee.taltech.examplegame.server.game.object.Enemy;
 import ee.taltech.examplegame.server.game.object.Player;
 import ee.taltech.examplegame.server.listener.ServerListener;
 import lombok.Getter;
+import ee.taltech.examplegame.server.game.object.Boss;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -21,18 +22,22 @@ import static constant.Constants.*;
 
 /**
  * Represents the game logic and server-side management of the game instance.
- * Handles player connections, game state updates, bullet collisions, and communication with clients.
+ * Handles player connections, game state updates, bullet collisions, and
+ * communication with clients.
  * <p>
- * This class extends {@link Thread} because the game loop needs to run continuously
- * in the background, independent of other server operations. By running in a separate thread,
- * it ensures that the game state updates at a fixed tick rate without blocking other processes in the main server.
+ * This class extends {@link Thread} because the game loop needs to run
+ * continuously
+ * in the background, independent of other server operations. By running in a
+ * separate thread,
+ * it ensures that the game state updates at a fixed tick rate without blocking
+ * other processes in the main server.
  */
 public class GameInstance extends Thread {
-    private static final float[] GARDEROBE_ENEMY_SPAWN_POINT = new float[]{500f, 100f};
-    private static final float[][] MAIN_HALL_ENEMY_SPAWN_POINTS = new float[][]{
-        {860f, 600f},
-        {1180f, 760f},
-        {1480f, 640f}
+    private static final float[] GARDEROBE_ENEMY_SPAWN_POINT = new float[] { 500f, 100f };
+    private static final float[][] MAIN_HALL_ENEMY_SPAWN_POINTS = new float[][] {
+            { 860f, 600f },
+            { 1180f, 760f },
+            { 1480f, 640f }
     };
 
     private final ServerListener server;
@@ -42,19 +47,22 @@ public class GameInstance extends Thread {
     private final EnemyDealtDamageHandler enemyDealtDamageHandler = new EnemyDealtDamageHandler();
     private final BotChatService botChatService = new BotChatService();
 
-    private final Set<Connection> connections = new HashSet<>();  // Avoid a connection (player) joining the game twice
+    private final Set<Connection> connections = new HashSet<>(); // Avoid a connection (player) joining the game twice
     private final Map<Integer, Boolean> pausedConnections = new HashMap<>();
     private final List<Player> players = new ArrayList<>();
     private final List<Long> pendingEnemyRespawns = new ArrayList<>();
     private List<Bullet> bullets = new ArrayList<>();
     @Getter
     private final List<Enemy> enemies = new ArrayList<>();
+    @Getter
+    private Boss boss;
     private int nextMainHallSpawnIndex = 0;
 
     /**
      * Initializes the game instance.
      *
-     * @param server Reference to ServerListener to call dispose() when the game is finished or all players leave.
+     * @param server          Reference to ServerListener to call dispose() when the
+     *                        game is finished or all players leave.
      * @param firstConnection Connection of the first player.
      */
     public GameInstance(ServerListener server, Connection firstConnection, boolean botsOnly) {
@@ -106,14 +114,24 @@ public class GameInstance extends Thread {
         }
     }
 
+    private void spawnBoss() {
+        if (boss != null) {
+            return;
+        }
+        boss = new Boss(
+                ARENA_UPPER_BOUND_X / 2f,
+                ARENA_UPPER_BOUND_Y / 2f,
+                300,
+                ROOM_MAIN_HALL);
+    }
+
     private void spawnInitialGarderobeEnemies() {
         for (int i = 0; i < ENEMY_COUNT_IN_GARDEROBE; i++) {
             enemies.add(new Enemy(
-                GARDEROBE_ENEMY_SPAWN_POINT[0],
-                GARDEROBE_ENEMY_SPAWN_POINT[1],
-                ENEMY_LIVES_COUNT,
-                ROOM_GARDEROBE
-            ));
+                    GARDEROBE_ENEMY_SPAWN_POINT[0],
+                    GARDEROBE_ENEMY_SPAWN_POINT[1],
+                    ENEMY_LIVES_COUNT,
+                    ROOM_GARDEROBE));
         }
     }
 
@@ -135,8 +153,8 @@ public class GameInstance extends Thread {
             }
 
             List<Player> alivePlayersInRoom = players.stream()
-                .filter(player -> player.getLives() > 0 && player.getRoomId() == enemy.getRoomId())
-                .toList();
+                    .filter(player -> player.getLives() > 0 && player.getRoomId() == enemy.getRoomId())
+                    .toList();
 
             if (alivePlayersInRoom.isEmpty()) {
                 continue;
@@ -152,15 +170,31 @@ public class GameInstance extends Thread {
         }
     }
 
+    private void updateBoss() {
+        if (boss == null || boss.getLives() <= 0) {
+            return;
+        }
+        List<Player> alivePlayersInHall = players.stream()
+                .filter(player -> player.getLives() > 0 && player.getRoomId() == ROOM_MAIN_HALL)
+                .toList();
+        if (alivePlayersInHall.isEmpty()) {
+            return;
+        }
+        Player target = alivePlayersInHall.getFirst();
+        boss.follow(target);
+        if (boss.canShootAt(target) && boss.canShootNow()) {
+            enemyShoot(boss, target);
+        }
+    }
+
     private void enemyShoot(Enemy enemy, Player target) {
         bullets.add(new Bullet(
-            enemy.getX() + enemy.getCurrentWidth() / 2,
-            enemy.getY() + enemy.getCurrentHeight() / 2,
-            enemy.getShootingDirection(target),
-            enemy.getId(),
-            true,
-            enemy.getRoomId()
-        ));
+                enemy.getX() + enemy.getCurrentWidth() / 2,
+                enemy.getY() + enemy.getCurrentHeight() / 2,
+                enemy.getShootingDirection(target),
+                enemy.getId(),
+                true,
+                enemy.getRoomId()));
     }
 
     public void removeConnection(Connection connection) {
@@ -171,9 +205,9 @@ public class GameInstance extends Thread {
 
     public void handlePlayerChat(Connection connection, String text) {
         players.stream()
-            .filter(player -> player.getConnection().equals(connection))
-            .findFirst()
-            .ifPresent(player -> botChatService.addPlayerMessage(player, text, enemies));
+                .filter(player -> player.getConnection().equals(connection))
+                .findFirst()
+                .ifPresent(player -> botChatService.addPlayerMessage(player, text, enemies));
     }
 
     private boolean isPaused() {
@@ -181,23 +215,24 @@ public class GameInstance extends Thread {
     }
 
     /**
-     * Stops and disposes the current game instance, so a new one can be created with the same or new players.
+     * Stops and disposes the current game instance, so a new one can be created
+     * with the same or new players.
      */
     private void disposeGame() {
-        players.forEach(Player::dispose);  // remove movement and shooting listeners
+        players.forEach(Player::dispose); // remove movement and shooting listeners
         connections.clear();
-        botChatService.dispose();  // Sets the active game instance in main server to null
+        botChatService.dispose(); // Sets the active game instance in main server to null
     }
 
     private void removeDeadEnemies() {
         long now = System.currentTimeMillis();
         List<Enemy> deadEnemies = enemies.stream()
-            .filter(enemy -> enemy.getLives() <= 0)
-            .toList();
+                .filter(enemy -> enemy.getLives() <= 0)
+                .toList();
 
         deadEnemies.stream()
-            .filter(enemy -> enemy.getRoomId() == ROOM_MAIN_HALL)
-            .forEach(enemy -> pendingEnemyRespawns.add(now + ENEMY_RESPAWN_TIMEOUT_IN_MILLIS));
+                .filter(enemy -> enemy.getRoomId() == ROOM_MAIN_HALL)
+                .forEach(enemy -> pendingEnemyRespawns.add(now + ENEMY_RESPAWN_TIMEOUT_IN_MILLIS));
 
         enemies.removeIf(enemy -> enemy.getLives() <= 0);
     }
@@ -205,14 +240,14 @@ public class GameInstance extends Thread {
     private void respawnMainHallEnemies() {
         long now = System.currentTimeMillis();
         long activeMainHallEnemies = enemies.stream()
-            .filter(enemy -> enemy.getLives() > 0)
-            .filter(enemy -> enemy.getRoomId() == ROOM_MAIN_HALL)
-            .count();
+                .filter(enemy -> enemy.getLives() > 0)
+                .filter(enemy -> enemy.getRoomId() == ROOM_MAIN_HALL)
+                .count();
 
         pendingEnemyRespawns.sort(Comparator.naturalOrder());
         while (!pendingEnemyRespawns.isEmpty()
-            && pendingEnemyRespawns.getFirst() <= now
-            && activeMainHallEnemies < ENEMY_COUNT_IN_MAIN_HALL) {
+                && pendingEnemyRespawns.getFirst() <= now
+                && activeMainHallEnemies < ENEMY_COUNT_IN_MAIN_HALL) {
             pendingEnemyRespawns.removeFirst();
             spawnMainHallEnemy();
             activeMainHallEnemies++;
@@ -222,12 +257,14 @@ public class GameInstance extends Thread {
     public boolean isBotsOnly() {
         return botsOnly;
     }
+
     public int getPlayerCount() {
         return players.size();
     }
 
     /**
-     * Game loop. Updates the game state, checks for collisions, and sends updates to clients.
+     * Game loop. Updates the game state, checks for collisions, and sends updates
+     * to clients.
      * The game loop runs until the game is stopped or no players remain.
      */
     @Override
@@ -236,6 +273,7 @@ public class GameInstance extends Thread {
 
         spawnInitialGarderobeEnemies();
         spawnInitialMainHallEnemies();
+        spawnBoss();
 
         while (isGameRunning) {
             if (!isPaused()) {
@@ -243,15 +281,17 @@ public class GameInstance extends Thread {
                 players.forEach(Player::updatePhysics);
 
                 updateEnemies();
+                updateBoss();
                 bullets.forEach(Bullet::update);
-                bullets = collisionHandler.handleCollisions(bullets, players, enemies);
+                bullets = collisionHandler.handleCollisions(bullets, players, enemies, boss);
 
-                enemyDealtDamageHandler.handleEnemyDamage(players, enemies);
+                enemyDealtDamageHandler.handleEnemyDamage(players, enemies, boss);
                 removeDeadEnemies();
                 respawnMainHallEnemies();
             }
 
-            var gameStateMessage = gameStateHandler.getGameStateMessage(players, bullets, enemies, botChatService.snapshot());
+            var gameStateMessage = gameStateHandler.getGameStateMessage(players, bullets, enemies,
+                    boss, botChatService.snapshot());
             connections.forEach(connection -> connection.sendUDP(gameStateMessage));
 
             if (players.stream().allMatch(x -> x.getLives() <= 0)) {

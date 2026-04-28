@@ -42,6 +42,14 @@ public class Sprites {
     public static final TextureRegion enemyLeftRegion2 = new TextureRegion(enemyLeftTexture2);
     public static final TextureRegion enemyUpRegion = new TextureRegion(enemyUpTexture);
     public static final TextureRegion enemyDownRegion = new TextureRegion(enemyDownTexture);
+    public static final TextureRegion bossDownRegion = new TextureRegion(new Texture("sprites/boss_down.png"));
+    public static final TextureRegion bossDownRegion1 = new TextureRegion(new Texture("sprites/boss_down1.png"));
+    public static final TextureRegion bossLeftRegion = new TextureRegion(new Texture("sprites/boss_left.png"));
+    public static final TextureRegion bossLeftRegion1 = new TextureRegion(new Texture("sprites/boss_left1.png"));
+    public static final TextureRegion bossRightRegion = new TextureRegion(new Texture("sprites/boss_right.png"));
+    public static final TextureRegion bossRightRegion1 = new TextureRegion(new Texture("sprites/boss_right1.png"));
+    public static final TextureRegion bossUpRegion = new TextureRegion(new Texture("sprites/boss_up.png"));
+    public static final TextureRegion bossUpRegion1 = new TextureRegion(new Texture("sprites/boss_up1.png"));
     public static final TextureRegion secondRightRegion1 = createTrimmedRegion("sprites/second_right1.PNG", secondRightTexture1);
     public static final TextureRegion secondRightRegion2 = createTrimmedRegion("sprites/second_right2.PNG", secondRightTexture2);
     public static final TextureRegion secondLeftRegion1 = createTrimmedRegion("sprites/second_left1.PNG", secondLeftTexture1);

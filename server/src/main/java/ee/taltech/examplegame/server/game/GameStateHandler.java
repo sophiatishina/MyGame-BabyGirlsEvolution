@@ -4,6 +4,8 @@ import ee.taltech.examplegame.server.game.object.Bullet;
 import ee.taltech.examplegame.server.game.object.Enemy;
 import ee.taltech.examplegame.server.game.object.Player;
 import ee.taltech.examplegame.server.game.object.Stateful;
+import ee.taltech.examplegame.server.game.object.Boss;
+import message.dto.BossState;
 import lombok.Getter;
 import lombok.Setter;
 import message.GameStateMessage;
@@ -28,11 +30,11 @@ public class GameStateHandler {
     }
 
     public GameStateMessage getGameStateMessage(
-        List<Player> players,
-        List<Bullet> bullets,
-        List<Enemy> enemies,
-        List<ChatMessageState> chatMessages
-    ) {
+            List<Player> players,
+            List<Bullet> bullets,
+            List<Enemy> enemies,
+            Boss boss,
+            List<ChatMessageState> chatMessages) {
         var playerStates = collectStates(players);
 
         var bulletStates = collectStates(bullets);
@@ -43,6 +45,9 @@ public class GameStateHandler {
         gameStateMessage.setPlayerStates(playerStates);
         gameStateMessage.setBulletStates(bulletStates);
         gameStateMessage.setEnemyStates(enemyStates);
+        if (boss != null) {
+            gameStateMessage.setBossState(boss.getBossState());
+        }
         gameStateMessage.setChatMessages(new ArrayList<>(chatMessages));
         gameStateMessage.setGameTime(Math.round(gameTime));
         gameStateMessage.setAllPlayersHaveJoined(allPlayersHaveJoined);
@@ -50,7 +55,9 @@ public class GameStateHandler {
 
         return gameStateMessage;
     }
+
     private <T> List<T> collectStates(List<? extends Stateful<T>> entities) {
-        return entities.stream().map(Stateful::getState).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+        return entities.stream().map(Stateful::getState)
+                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
     }
 }

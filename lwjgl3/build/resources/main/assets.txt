@@ -41,6 +41,14 @@ shaders/simple_wave.vert
 sprites/Garderobe.png
 sprites/MainHall.jpg
 sprites/MainMenuLogo.png
+sprites/boss_down.png
+sprites/boss_down1.png
+sprites/boss_left.png
+sprites/boss_left1.png
+sprites/boss_right.png
+sprites/boss_right1.png
+sprites/boss_up.png
+sprites/boss_up1.png
 sprites/bullet.png
 sprites/cancel.png
 sprites/enemy.png

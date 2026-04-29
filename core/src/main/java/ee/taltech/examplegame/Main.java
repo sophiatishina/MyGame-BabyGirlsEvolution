@@ -22,6 +22,7 @@ public class Main extends Game {
 
     public final List<ItemType> inventory = new ArrayList<>();
     public static final int MAX_INVENTORY_SIZE = 4;
+    public int playerScore = 0;
 
     @Override
     public void create() {

@@ -37,6 +37,7 @@ import static ee.taltech.examplegame.util.Sprites.pauseResumeButtonTexture;
 import static ee.taltech.examplegame.util.Sprites.pauseSettingsButtonTexture;
 import static ee.taltech.examplegame.util.Font.getArialFont;
 import static ee.taltech.examplegame.util.Sprites.uiPixelTexture;
+import static constant.Constants.LEVEL_THREE_SCORE_THRESHOLD;
 
 public class LobbyScreen extends ScreenAdapter {
     private enum OverlayState {
@@ -51,8 +52,8 @@ public class LobbyScreen extends ScreenAdapter {
     private static final float INVENTORY_SLOT_SOURCE_Y = 102f;
     private static final float INVENTORY_SLOT_SOURCE_HEIGHT = 310f;
     private static final float INVENTORY_ITEM_INSET = 2f;
-    private static final float[] INVENTORY_SLOT_SOURCE_X = {118f, 502f, 886f, 1272f};
-    private static final float[] INVENTORY_SLOT_SOURCE_WIDTH = {291f, 293f, 301f, 305f};
+    private static final float[] INVENTORY_SLOT_SOURCE_X = { 118f, 502f, 886f, 1272f };
+    private static final float[] INVENTORY_SLOT_SOURCE_WIDTH = { 291f, 293f, 301f, 305f };
     private static final float OVERLAY_BACKDROP_ALPHA = 0.55f;
     private static final float ESCAPE_WINDOW_WIDTH_RATIO = 0.62f;
     private static final float ESCAPE_WINDOW_MAX_WIDTH = 920f;
@@ -85,6 +86,7 @@ public class LobbyScreen extends ScreenAdapter {
     private static final float MODE_BUTTON_GAP = 28f;
     private static final float MODE_WINDOW_SIDE_PADDING = 64f;
     private static final float MODE_BUTTON_MAX_WIDTH = 320f;
+    private Texture lockTexture;
 
     private final Game game;
 
@@ -149,6 +151,7 @@ public class LobbyScreen extends ScreenAdapter {
         line = new Texture("sprites/line.png");
         cancelBtn = new Texture("sprites/cancel.png");
         knife = new Texture("button/knife.png");
+        lockTexture = new Texture("button/lock.png");
         gun = new Texture("button/gun.png");
         vodka = new Texture("button/vodka.png");
         inventar = new Texture("button/inventar.png");
@@ -198,11 +201,7 @@ public class LobbyScreen extends ScreenAdapter {
 
         stage.addActor(playActor);
         stage.addActor(storeActor);
-
-
         stage.addActor(withBotsActor);
-
-
         stage.addActor(multiplyActor);
         layoutLobbyButtons();
         updateStageTouchables();
@@ -298,6 +297,9 @@ public class LobbyScreen extends ScreenAdapter {
 
                 float itemX = startX + i * (itemWidth + spacing);
                 batch.draw(shopItems[itemIndex], itemX, startY, itemWidth, itemHeight);
+                if (isKnifeLocked(itemIndex)) {
+                    batch.draw(lockTexture, itemX, startY, itemWidth, itemHeight);
+                }
                 float buyW = 150;
                 float buyH = 80;
                 float buyX = itemX + 60;
@@ -406,6 +408,7 @@ public class LobbyScreen extends ScreenAdapter {
         stage.dispose();
         settingsOverlay.dispose();
         infoOverlay.dispose();
+        lockTexture.dispose();
     }
 
     @Override
@@ -454,7 +457,8 @@ public class LobbyScreen extends ScreenAdapter {
             public void enter(InputEvent event, float x, float y, int pointer, Actor fromActor) {
                 Actor actor = event.getListenerActor();
                 actor.clearActions();
-                actor.addAction(Actions.scaleTo(LOBBY_BUTTON_HOVER_SCALE, LOBBY_BUTTON_HOVER_SCALE, LOBBY_BUTTON_HOVER_TIME));
+                actor.addAction(
+                        Actions.scaleTo(LOBBY_BUTTON_HOVER_SCALE, LOBBY_BUTTON_HOVER_SCALE, LOBBY_BUTTON_HOVER_TIME));
             }
 
             @Override
@@ -499,7 +503,8 @@ public class LobbyScreen extends ScreenAdapter {
         float buttonY = bounds.y + (bounds.height - modeButtonHeight) * 0.5f;
 
         layoutButton(withBotsActor, startX, buttonY, modeButtonWidth, modeButtonHeight);
-        layoutButton(multiplyActor, startX + modeButtonWidth + MODE_BUTTON_GAP, buttonY, modeButtonWidth, modeButtonHeight);
+        layoutButton(multiplyActor, startX + modeButtonWidth + MODE_BUTTON_GAP, buttonY, modeButtonWidth,
+                modeButtonHeight);
         withBotsActor.setVisible(true);
         multiplyActor.setVisible(true);
     }
@@ -535,8 +540,7 @@ public class LobbyScreen extends ScreenAdapter {
                 drawX,
                 drawY,
                 scaledWidth + LOBBY_BUTTON_OUTLINE_GLOW_SIZE * 2f,
-                scaledHeight + LOBBY_BUTTON_OUTLINE_GLOW_SIZE * 2f
-        );
+                scaledHeight + LOBBY_BUTTON_OUTLINE_GLOW_SIZE * 2f);
         batch.setColor(Color.WHITE);
     }
 
@@ -567,8 +571,7 @@ public class LobbyScreen extends ScreenAdapter {
                 drawX + insetX,
                 drawY + insetY,
                 scaledWidth - insetX * 2f,
-                scaledHeight - insetY * 2f
-        );
+                scaledHeight - insetY * 2f);
         batch.setColor(Color.WHITE);
     }
 
@@ -659,6 +662,12 @@ public class LobbyScreen extends ScreenAdapter {
 
             if (touchX >= buyX && touchX <= buyX + buyW
                     && touchY >= buyY && touchY <= buyY + buyH) {
+
+                if (isKnifeLocked(itemIndex)) {
+                    System.out.println("Knife is locked until level 3");
+                    return;
+                }
+
                 Main mainGame = (Main) game;
                 if (mainGame.inventory.size() < Main.MAX_INVENTORY_SIZE) {
                     mainGame.inventory.add(shopItemTypes[itemIndex]);
@@ -692,19 +701,20 @@ public class LobbyScreen extends ScreenAdapter {
         };
     }
 
-    private Rectangle getInventorySlotBounds(int slotIndex, float barX, float barY, Texture barTexture, Rectangle target) {
+    private Rectangle getInventorySlotBounds(int slotIndex, float barX, float barY, Texture barTexture,
+            Rectangle target) {
         float scaleX = INVENTORY_BAR_WIDTH / barTexture.getWidth();
         float scaleY = INVENTORY_BAR_HEIGHT / barTexture.getHeight();
         target.set(
                 barX + INVENTORY_SLOT_SOURCE_X[slotIndex] * scaleX,
                 barY + INVENTORY_SLOT_SOURCE_Y * scaleY,
                 INVENTORY_SLOT_SOURCE_WIDTH[slotIndex] * scaleX,
-                INVENTORY_SLOT_SOURCE_HEIGHT * scaleY
-        );
+                INVENTORY_SLOT_SOURCE_HEIGHT * scaleY);
         return target;
     }
 
-    private void drawTextureContained(SpriteBatch spriteBatch, Texture texture, float x, float y, float boxWidth, float boxHeight) {
+    private void drawTextureContained(SpriteBatch spriteBatch, Texture texture, float x, float y, float boxWidth,
+            float boxHeight) {
         float sourceWidth = texture.getWidth();
         float sourceHeight = texture.getHeight();
         if (sourceWidth <= 0f || sourceHeight <= 0f || boxWidth <= 0f || boxHeight <= 0f) {
@@ -810,8 +820,7 @@ public class LobbyScreen extends ScreenAdapter {
                 windowBounds.x + windowBounds.width * 0.045f,
                 windowBounds.y + windowBounds.height * 0.055f,
                 windowBounds.width * 0.91f,
-                windowBounds.height * 0.89f
-        );
+                windowBounds.height * 0.89f);
         batch.setColor(Color.WHITE);
         drawOverlayButton(pauseResumeButtonTexture, resumeButtonBounds);
         drawOverlayButton(pauseSettingsButtonTexture, settingsButtonBounds);
@@ -835,8 +844,7 @@ public class LobbyScreen extends ScreenAdapter {
                 bounds.x + fillInsetX,
                 bounds.y + fillInsetY,
                 bounds.width - fillInsetX * 2f,
-                bounds.height - fillInsetY * 2f
-        );
+                bounds.height - fillInsetY * 2f);
         batch.setColor(Color.WHITE);
         batch.draw(texture, bounds.x, bounds.y, bounds.width, bounds.height);
     }
@@ -855,8 +863,10 @@ public class LobbyScreen extends ScreenAdapter {
         Rectangle windowBounds = getOverlayWindowBounds();
         float buttonWidth = windowBounds.width * PAUSE_BUTTON_WIDTH_RATIO;
         float resumeHeight = buttonWidth * pauseResumeButtonTexture.getHeight() / pauseResumeButtonTexture.getWidth();
-        float settingsHeight = buttonWidth * pauseSettingsButtonTexture.getHeight() / pauseSettingsButtonTexture.getWidth();
-        float exitHeight = buttonWidth * pauseExitToMenuButtonTexture.getHeight() / pauseExitToMenuButtonTexture.getWidth();
+        float settingsHeight = buttonWidth * pauseSettingsButtonTexture.getHeight()
+                / pauseSettingsButtonTexture.getWidth();
+        float exitHeight = buttonWidth * pauseExitToMenuButtonTexture.getHeight()
+                / pauseExitToMenuButtonTexture.getWidth();
         float gap = Math.max(PAUSE_BUTTON_MIN_GAP, windowBounds.height * 0.035f);
         float totalHeight = resumeHeight + settingsHeight + exitHeight + gap * 2f;
         float startX = windowBounds.x + (windowBounds.width - buttonWidth) * 0.5f;
@@ -936,7 +946,7 @@ public class LobbyScreen extends ScreenAdapter {
         }
 
         if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)
-            && infoOverlay.handlePointerDown(Gdx.input.getX(), Gdx.input.getY(), stage.getViewport())) {
+                && infoOverlay.handlePointerDown(Gdx.input.getX(), Gdx.input.getY(), stage.getViewport())) {
             updateStageTouchables();
             return true;
         }
@@ -949,5 +959,19 @@ public class LobbyScreen extends ScreenAdapter {
         RESUME,
         OPEN_SETTINGS,
         EXIT_TO_MENU
+    }
+
+    private boolean isKnifeLocked(int itemIndex) {
+        return shopItemTypes[itemIndex] == Main.ItemType.KNIFE && getPlayerLevel() < 3;
+    }
+
+    private int getPlayerLevel() {
+        Main mainGame = (Main) game;
+
+        if (mainGame.playerScore >= LEVEL_THREE_SCORE_THRESHOLD) {
+            return 3;
+        }
+
+        return 1;
     }
 }

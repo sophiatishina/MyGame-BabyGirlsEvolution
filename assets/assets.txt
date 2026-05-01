@@ -10,6 +10,7 @@ button/gun.png
 button/info_button.png
 button/inventar.png
 button/knife.png
+button/lock.png
 button/multiply.png
 button/one.png
 button/play.png

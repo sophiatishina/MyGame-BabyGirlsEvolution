@@ -125,6 +125,19 @@ public class GameInstance extends Thread {
                 ROOM_MAIN_HALL);
     }
 
+    public void spawnBossIfPlayerInMainHall(Connection connection) {
+        boolean playerIsInMainHall = players.stream()
+                .anyMatch(player -> player.getConnection().equals(connection)
+                        && player.getRoomId() == ROOM_MAIN_HALL
+                        && player.getLives() > 0);
+
+        if (!playerIsInMainHall) {
+            return;
+        }
+
+        spawnBoss();
+    }
+
     private void spawnInitialGarderobeEnemies() {
         for (int i = 0; i < ENEMY_COUNT_IN_GARDEROBE; i++) {
             enemies.add(new Enemy(
@@ -273,7 +286,6 @@ public class GameInstance extends Thread {
 
         spawnInitialGarderobeEnemies();
         spawnInitialMainHallEnemies();
-        spawnBoss();
 
         while (isGameRunning) {
             if (!isPaused()) {

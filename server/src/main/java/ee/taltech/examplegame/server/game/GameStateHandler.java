@@ -45,9 +45,7 @@ public class GameStateHandler {
         gameStateMessage.setPlayerStates(playerStates);
         gameStateMessage.setBulletStates(bulletStates);
         gameStateMessage.setEnemyStates(enemyStates);
-        if (boss != null) {
-            gameStateMessage.setBossState(boss.getBossState());
-        }
+        gameStateMessage.setBossState(boss == null ? null : boss.getBossState());
         gameStateMessage.setChatMessages(new ArrayList<>(chatMessages));
         gameStateMessage.setGameTime(Math.round(gameTime));
         gameStateMessage.setAllPlayersHaveJoined(allPlayersHaveJoined);

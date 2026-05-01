@@ -24,6 +24,8 @@ import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 
+import message.UseKnifeMessage;
+
 import ee.taltech.examplegame.Main;
 import ee.taltech.examplegame.game.Player;
 import message.dto.Direction;
@@ -41,8 +43,8 @@ public class GameScreen extends ScreenAdapter {
     private static final float INVENTORY_SLOT_SOURCE_Y = 102f;
     private static final float INVENTORY_SLOT_SOURCE_HEIGHT = 310f;
     private static final float INVENTORY_ITEM_INSET = 2f;
-    private static final float[] INVENTORY_SLOT_SOURCE_X = {118f, 502f, 886f, 1272f};
-    private static final float[] INVENTORY_SLOT_SOURCE_WIDTH = {291f, 293f, 301f, 305f};
+    private static final float[] INVENTORY_SLOT_SOURCE_X = { 118f, 502f, 886f, 1272f };
+    private static final float[] INVENTORY_SLOT_SOURCE_WIDTH = { 291f, 293f, 301f, 305f };
 
     private final Game game;
     private final GameStateManager gameStateManager;
@@ -222,6 +224,13 @@ public class GameScreen extends ScreenAdapter {
         GameStateMessage latestGameState = gameStateManager.getLatestGameStateMessage();
         GameStateMessage currentGameState = latestGameState;
 
+        Main mainGame = (Main) game;
+
+        latestGameState.getPlayerStates().stream()
+                .filter(playerState -> playerState.getId() == ServerConnection.getInstance().getClient().getID())
+                .findFirst()
+                .ifPresent(playerState -> mainGame.playerScore = playerState.getScore());
+
         if (hud.isBlockingOverlayVisible()) {
             if (pausedGameState == null) {
                 pausedGameState = latestGameState;
@@ -286,7 +295,7 @@ public class GameScreen extends ScreenAdapter {
         }
 
         if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)
-            && hud.handleInfoClick(Gdx.input.getX(), Gdx.input.getY())) {
+                && hud.handleInfoClick(Gdx.input.getX(), Gdx.input.getY())) {
             if (hud.isInfoOverlayVisible()) {
                 chatInputController.cancel();
             }
@@ -493,13 +502,12 @@ public class GameScreen extends ScreenAdapter {
         for (int i = 0; i < visibleItemCount; i++) {
             Rectangle slotBounds = getInventorySlotBounds(i, invX, invY, inventoryBarTexture, inventorySlotBounds);
             drawTextureContained(
-                spriteBatch,
-                getTextureForItem(mainGame.inventory.get(i)),
-                slotBounds.x + INVENTORY_ITEM_INSET,
-                slotBounds.y + INVENTORY_ITEM_INSET,
-                slotBounds.width - INVENTORY_ITEM_INSET * 2f,
-                slotBounds.height - INVENTORY_ITEM_INSET * 2f
-            );
+                    spriteBatch,
+                    getTextureForItem(mainGame.inventory.get(i)),
+                    slotBounds.x + INVENTORY_ITEM_INSET,
+                    slotBounds.y + INVENTORY_ITEM_INSET,
+                    slotBounds.width - INVENTORY_ITEM_INSET * 2f,
+                    slotBounds.height - INVENTORY_ITEM_INSET * 2f);
         }
 
         spriteBatch.end();
@@ -543,7 +551,9 @@ public class GameScreen extends ScreenAdapter {
                 mainGame.inventory.remove(index);
             }
             case KNIFE -> {
-                // пока пусто
+                UseKnifeMessage useKnifeMessage = new UseKnifeMessage();
+                ServerConnection.getInstance().getClient().sendTCP(useKnifeMessage);
+                mainGame.inventory.remove(index);
             }
             case GUN -> {
                 gunEffectActive = true;
@@ -551,6 +561,7 @@ public class GameScreen extends ScreenAdapter {
                 mainGame.inventory.remove(index);
             }
         }
+
     }
 
     private void renderScreenEffects() {
@@ -649,19 +660,20 @@ public class GameScreen extends ScreenAdapter {
         fullscreenQuad.render(gunShader, GL20.GL_TRIANGLES);
     }
 
-    private Rectangle getInventorySlotBounds(int slotIndex, float barX, float barY, Texture barTexture, Rectangle target) {
+    private Rectangle getInventorySlotBounds(int slotIndex, float barX, float barY, Texture barTexture,
+            Rectangle target) {
         float scaleX = INVENTORY_BAR_WIDTH / barTexture.getWidth();
         float scaleY = INVENTORY_BAR_HEIGHT / barTexture.getHeight();
         target.set(
-            barX + INVENTORY_SLOT_SOURCE_X[slotIndex] * scaleX,
-            barY + INVENTORY_SLOT_SOURCE_Y * scaleY,
-            INVENTORY_SLOT_SOURCE_WIDTH[slotIndex] * scaleX,
-            INVENTORY_SLOT_SOURCE_HEIGHT * scaleY
-        );
+                barX + INVENTORY_SLOT_SOURCE_X[slotIndex] * scaleX,
+                barY + INVENTORY_SLOT_SOURCE_Y * scaleY,
+                INVENTORY_SLOT_SOURCE_WIDTH[slotIndex] * scaleX,
+                INVENTORY_SLOT_SOURCE_HEIGHT * scaleY);
         return target;
     }
 
-    private void drawTextureContained(SpriteBatch batch, Texture texture, float x, float y, float boxWidth, float boxHeight) {
+    private void drawTextureContained(SpriteBatch batch, Texture texture, float x, float y, float boxWidth,
+            float boxHeight) {
         float sourceWidth = texture.getWidth();
         float sourceHeight = texture.getHeight();
         if (sourceWidth <= 0f || sourceHeight <= 0f || boxWidth <= 0f || boxHeight <= 0f) {

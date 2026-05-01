@@ -6,6 +6,7 @@ import com.esotericsoftware.minlog.Log;
 import ee.taltech.examplegame.server.game.GameInstance;
 import message.GameJoinMessage;
 import message.GamePauseMessage;
+import message.UseKnifeMessage;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -78,6 +79,16 @@ public class ServerListener extends Listener {
             if (game != null) {
                 game.setConnectionPaused(connection, pause.isPaused());
             }
+        }
+
+        if (object instanceof UseKnifeMessage) {
+            GameInstance game = connectionToGame.get(connection.getID());
+
+            if (game != null) {
+                game.spawnBossIfPlayerInMainHall(connection);
+            }
+
+            return;
         }
 
         super.received(connection, object);

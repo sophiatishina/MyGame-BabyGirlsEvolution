@@ -28,7 +28,6 @@ import message.UseKnifeMessage;
 
 import ee.taltech.examplegame.Main;
 import ee.taltech.examplegame.game.Player;
-import message.dto.Direction;
 import java.util.ArrayList;
 import java.util.Iterator;
 import com.badlogic.gdx.graphics.Mesh;
@@ -54,31 +53,30 @@ public class GameScreen extends ScreenAdapter {
     private final Arena arena;
     private final Hud hud;
     private final ChatInputController chatInputController;
-    private final InputAdapter overlayInputBlocker;
     private final InputMultiplexer inputMultiplexer;
     private final Matrix4 uiProjection = new Matrix4();
     private final Rectangle inventorySlotBounds = new Rectangle();
     private GameStateMessage pausedGameState;
     // vitamin
-    private ShaderProgram vitaminsShader;
-    private Mesh fullscreenQuad;
+    private final ShaderProgram vitaminsShader;
+    private final Mesh fullscreenQuad;
     private boolean vitaminsEffectActive = false;
     private float vitaminsEffectTime = 0f;
     private static final float VITAMINS_EFFECT_DURATION = 5f;
-    private ShaderProgram gunShader;
+    private final ShaderProgram gunShader;
     private boolean gunEffectActive = false;
     private float gunEffectTime = 0f;
     private static final float GUN_EFFECT_DURATION = 2f;
 
     // vodka
-    private Texture boyOneTexture;
-    private Texture boyTwoTexture;
-    private Texture boyThreeTexture;
-    private Texture boyFourTexture;
-    private Texture boyFiveTexture;
-    private Texture boySixTexture;
-    private Texture boySevenTexture;
-    private Animation<TextureRegion> boyAnimation;
+    private final Texture boyOneTexture;
+    private final Texture boyTwoTexture;
+    private final Texture boyThreeTexture;
+    private final Texture boyFourTexture;
+    private final Texture boyFiveTexture;
+    private final Texture boySixTexture;
+    private final Texture boySevenTexture;
+    private final Animation<TextureRegion> boyAnimation;
 
     private static class BoyInstance {
         float x;
@@ -92,23 +90,24 @@ public class GameScreen extends ScreenAdapter {
         }
     }
 
-    private Texture whitePixelTexture;
+    private final Texture whitePixelTexture;
     private float spawnFlashTimer = 0f;
     private float endFlashTimer = 0f;
     private static final float FLASH_DURATION = 0.22f;
     private boolean hallucinationEffectActive = false;
     private float shakeTime = 0f;
-    private float shakePower = 18f;
     private final ArrayList<BoyInstance> boyInstances = new ArrayList<>();
-    private float boyWidth = 300f;
-    private float boyHeight = 350f;
-    private float boySpawnDistance = 20f;
 
-    private Texture vodkaTexture;
-    private Texture knifeTexture;
-    private Texture gunTexture;
-    private Texture vitaminsTexture;
-    private Texture inventoryBarTexture;
+    private final Texture vodkaTexture;
+    private final Texture knifeTexture;
+    private final Texture gunTexture;
+    private final Texture vitaminsTexture;
+    private final Texture inventoryBarTexture;
+
+    private boolean pinkWindowVisible = false;
+
+    // Add a new texture for the pink window
+    private final Texture escWindowTexture;
 
     /**
      * Initialize new GameScreen, where the main gameplay happens.
@@ -124,7 +123,7 @@ public class GameScreen extends ScreenAdapter {
         arena = new Arena(); // manages players and bullets
         hud = new Hud(spriteBatch); // info overlay
         chatInputController = new ChatInputController();
-        overlayInputBlocker = new InputAdapter() {
+        InputAdapter overlayInputBlocker = new InputAdapter() {
             @Override
             public boolean keyDown(int keycode) {
                 return hud.isInputBlocked();
@@ -203,6 +202,20 @@ public class GameScreen extends ScreenAdapter {
         whitePixelTexture = new Texture(pixmap);
         pixmap.dispose();
 
+        // Add the keyDown method to the inputMultiplexer
+        inputMultiplexer.addProcessor(new InputAdapter() {
+            @Override
+            public boolean keyDown(int keycode) {
+                if (keycode == Input.Keys.E) {
+                    pinkWindowVisible = !pinkWindowVisible;
+                    return true;
+                }
+                return false;
+            }
+        });
+
+        // Initialize the escWindowTexture
+        escWindowTexture = new Texture("sprites/esc_window.png");
     }
 
     /**
@@ -213,6 +226,17 @@ public class GameScreen extends ScreenAdapter {
     @Override
     public void render(float delta) {
         super.render(delta);
+        if (pinkWindowVisible) {
+            spriteBatch.begin();
+            float windowWidth = Gdx.graphics.getWidth() * 0.5f;
+            float windowHeight = Gdx.graphics.getHeight() * 0.5f;
+            float windowX = (Gdx.graphics.getWidth() - windowWidth) / 2;
+            float windowY = (Gdx.graphics.getHeight() - windowHeight) / 2;
+            spriteBatch.draw(escWindowTexture, windowX, windowY, windowWidth, windowHeight);
+            spriteBatch.end();
+            return; // Skip game rendering when pink window is visible
+        }
+
         // clear the screen
         Gdx.gl.glClearColor(192 / 255f, 192 / 255f, 192 / 255f, 1); // to get that win 95 look
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
@@ -365,6 +389,7 @@ public class GameScreen extends ScreenAdapter {
 
     @Override
     public void dispose() {
+        escWindowTexture.dispose();
         hud.dispose();
         spriteBatch.dispose();
         super.dispose();
@@ -474,8 +499,7 @@ public class GameScreen extends ScreenAdapter {
                     frame,
                     boy.x + localShakeX,
                     boy.y + localShakeY,
-                    boyWidth,
-                    boyHeight);
+                    1, 1);
         }
     }
 
@@ -523,13 +547,12 @@ public class GameScreen extends ScreenAdapter {
         Main mainGame = (Main) game;
 
         float invX = (Gdx.graphics.getWidth() - INVENTORY_BAR_WIDTH) * 0.5f;
-        float invY = INVENTORY_BOTTOM_MARGIN;
         float touchX = Gdx.input.getX();
         float touchY = Gdx.graphics.getHeight() - Gdx.input.getY();
 
         int visibleItemCount = Math.min(mainGame.inventory.size(), INVENTORY_SLOT_SOURCE_X.length);
         for (int i = 0; i < visibleItemCount; i++) {
-            Rectangle slotBounds = getInventorySlotBounds(i, invX, invY, inventoryBarTexture, inventorySlotBounds);
+            Rectangle slotBounds = getInventorySlotBounds(i, invX, INVENTORY_BOTTOM_MARGIN, inventoryBarTexture, inventorySlotBounds);
             if (slotBounds.contains(touchX, touchY)) {
                 useItem(mainGame.inventory.get(i), i);
                 return;

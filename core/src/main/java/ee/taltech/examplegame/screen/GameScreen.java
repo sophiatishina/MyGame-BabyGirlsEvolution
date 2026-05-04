@@ -36,14 +36,18 @@ import com.badlogic.gdx.graphics.VertexAttributes;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 
 public class GameScreen extends ScreenAdapter {
-    private static final float INVENTORY_BAR_WIDTH = 220f;
-    private static final float INVENTORY_BAR_HEIGHT = 70f;
+    private static final float INVENTORY_BAR_WIDTH = 220f; // Reverted to original size
     private static final float INVENTORY_BOTTOM_MARGIN = 28f;
     private static final float INVENTORY_SLOT_SOURCE_Y = 102f;
     private static final float INVENTORY_SLOT_SOURCE_HEIGHT = 310f;
     private static final float INVENTORY_ITEM_INSET = 2f;
     private static final float[] INVENTORY_SLOT_SOURCE_X = { 118f, 502f, 886f, 1272f };
     private static final float[] INVENTORY_SLOT_SOURCE_WIDTH = { 291f, 293f, 301f, 305f };
+
+    private static final float PINK_INVENTORY_BAR_WIDTH = 600f;
+    private static final float PINK_INVENTORY_BAR_HEIGHT = 200f;
+    private static final float BOTTOM_INVENTORY_BAR_WIDTH = 220f;
+    private static final float BOTTOM_INVENTORY_BAR_HEIGHT = 70f;
 
     private final Game game;
     private final GameStateManager gameStateManager;
@@ -232,7 +236,31 @@ public class GameScreen extends ScreenAdapter {
             float windowHeight = Gdx.graphics.getHeight() * 0.5f;
             float windowX = (Gdx.graphics.getWidth() - windowWidth) / 2;
             float windowY = (Gdx.graphics.getHeight() - windowHeight) / 2;
+
+            // Draw the pink screen
             spriteBatch.draw(escWindowTexture, windowX, windowY, windowWidth, windowHeight);
+
+            // Render the inventory bar
+            float inventoryBarX = windowX + (windowWidth - PINK_INVENTORY_BAR_WIDTH) / 2;
+            float inventoryBarY = windowY + windowHeight * 0.05f; // Previously 0.25f
+            // Updated to use PINK_INVENTORY_BAR_HEIGHT
+            spriteBatch.draw(inventoryBarTexture, inventoryBarX, inventoryBarY, PINK_INVENTORY_BAR_WIDTH, PINK_INVENTORY_BAR_HEIGHT);
+
+            // Render items in the inventory
+            Main mainGame = (Main) game;
+            int visibleItemCount = Math.min(mainGame.inventory.size(), INVENTORY_SLOT_SOURCE_X.length);
+            for (int i = 0; i < visibleItemCount; i++) {
+                Rectangle slotBounds = getInventorySlotBounds(i, inventoryBarX, inventoryBarY, inventoryBarTexture, inventorySlotBounds, PINK_INVENTORY_BAR_WIDTH, PINK_INVENTORY_BAR_HEIGHT);
+                drawTextureContained(
+                    spriteBatch,
+                    getTextureForItem(mainGame.inventory.get(i)),
+                    slotBounds.x + INVENTORY_ITEM_INSET,
+                    slotBounds.y + INVENTORY_ITEM_INSET,
+                    slotBounds.width - INVENTORY_ITEM_INSET * 2f,
+                    slotBounds.height - INVENTORY_ITEM_INSET * 2f
+                );
+            }
+
             spriteBatch.end();
             return; // Skip game rendering when pink window is visible
         }
@@ -516,15 +544,16 @@ public class GameScreen extends ScreenAdapter {
         Main mainGame = (Main) game;
         float screenWidth = Gdx.graphics.getWidth();
         float screenHeight = Gdx.graphics.getHeight();
-        float invX = (screenWidth - INVENTORY_BAR_WIDTH) * 0.5f;
+        float invX = (screenWidth - BOTTOM_INVENTORY_BAR_WIDTH) * 0.5f;
         float invY = INVENTORY_BOTTOM_MARGIN;
 
         spriteBatch.setProjectionMatrix(uiProjection.setToOrtho2D(0, 0, screenWidth, screenHeight));
         spriteBatch.begin();
-        spriteBatch.draw(inventoryBarTexture, invX, invY, INVENTORY_BAR_WIDTH, INVENTORY_BAR_HEIGHT);
+        // Updated to use BOTTOM_INVENTORY_BAR_HEIGHT
+        spriteBatch.draw(inventoryBarTexture, invX, invY, BOTTOM_INVENTORY_BAR_WIDTH, BOTTOM_INVENTORY_BAR_HEIGHT);
         int visibleItemCount = Math.min(mainGame.inventory.size(), INVENTORY_SLOT_SOURCE_X.length);
         for (int i = 0; i < visibleItemCount; i++) {
-            Rectangle slotBounds = getInventorySlotBounds(i, invX, invY, inventoryBarTexture, inventorySlotBounds);
+            Rectangle slotBounds = getInventorySlotBounds(i, invX, invY, inventoryBarTexture, inventorySlotBounds, BOTTOM_INVENTORY_BAR_WIDTH, BOTTOM_INVENTORY_BAR_HEIGHT);
             drawTextureContained(
                     spriteBatch,
                     getTextureForItem(mainGame.inventory.get(i)),
@@ -552,7 +581,7 @@ public class GameScreen extends ScreenAdapter {
 
         int visibleItemCount = Math.min(mainGame.inventory.size(), INVENTORY_SLOT_SOURCE_X.length);
         for (int i = 0; i < visibleItemCount; i++) {
-            Rectangle slotBounds = getInventorySlotBounds(i, invX, INVENTORY_BOTTOM_MARGIN, inventoryBarTexture, inventorySlotBounds);
+            Rectangle slotBounds = getInventorySlotBounds(i, invX, INVENTORY_BOTTOM_MARGIN, inventoryBarTexture, inventorySlotBounds, BOTTOM_INVENTORY_BAR_WIDTH, BOTTOM_INVENTORY_BAR_HEIGHT);
             if (slotBounds.contains(touchX, touchY)) {
                 useItem(mainGame.inventory.get(i), i);
                 return;
@@ -684,9 +713,9 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private Rectangle getInventorySlotBounds(int slotIndex, float barX, float barY, Texture barTexture,
-            Rectangle target) {
-        float scaleX = INVENTORY_BAR_WIDTH / barTexture.getWidth();
-        float scaleY = INVENTORY_BAR_HEIGHT / barTexture.getHeight();
+            Rectangle target, float barWidth, float barHeight) {
+        float scaleX = barWidth / barTexture.getWidth();
+        float scaleY = barHeight / barTexture.getHeight();
         target.set(
                 barX + INVENTORY_SLOT_SOURCE_X[slotIndex] * scaleX,
                 barY + INVENTORY_SLOT_SOURCE_Y * scaleY,

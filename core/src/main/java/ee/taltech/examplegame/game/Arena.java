@@ -11,6 +11,7 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 import ee.taltech.examplegame.network.ServerConnection;
 import ee.taltech.examplegame.util.Sprites;
 import message.GameStateMessage;
+import message.dto.BossState;
 import message.dto.BulletState;
 import message.dto.EnemyState;
 
@@ -50,6 +51,8 @@ public class Arena {
     private final Map<Integer, EnemySprite> enemySprites = new HashMap<>();
     private List<BulletState> bullets = new ArrayList<>();
     private List<EnemyState> enemies = new ArrayList<>();
+    private BossSprite bossSprite = new BossSprite();
+    private BossState boss;
 
     private final OrthographicCamera camera;
     private final Viewport viewport;
@@ -75,23 +78,23 @@ public class Arena {
 
     public void update(GameStateMessage gameStateMessage) {
         Set<Integer> activePlayerIds = gameStateMessage.getPlayerStates()
-            .stream()
-            .map(message.dto.PlayerState::getId)
-            .collect(Collectors.toSet());
+                .stream()
+                .map(message.dto.PlayerState::getId)
+                .collect(Collectors.toSet());
 
         players.removeIf(player -> !activePlayerIds.contains(player.getId()));
         playerRooms.keySet().removeIf(playerId -> !activePlayerIds.contains(playerId));
 
         gameStateMessage.getPlayerStates().forEach(playerState -> {
             var player = players
-                .stream()
-                .filter(p -> p.getId() == playerState.getId())
-                .findFirst()
-                .orElseGet(() -> {
-                    var newPlayer = new Player(playerState.getId());
-                    players.add(newPlayer);
-                    return newPlayer;
-                });
+                    .stream()
+                    .filter(p -> p.getId() == playerState.getId())
+                    .findFirst()
+                    .orElseGet(() -> {
+                        var newPlayer = new Player(playerState.getId());
+                        players.add(newPlayer);
+                        return newPlayer;
+                    });
 
             playerRooms.put(playerState.getId(), playerState.getRoomId());
             player.setX(playerState.getX());
@@ -103,11 +106,11 @@ public class Arena {
 
             if (playerState.getId() == localPlayerId) {
                 float playerWidth = playerState.getRoomId() == ROOM_MAIN_HALL
-                    ? PLAYER_WIDTH_IN_PIXELS * MAIN_HALL_SCALE
-                    : PLAYER_WIDTH_IN_PIXELS * PLAYER_RENDER_SCALE;
+                        ? PLAYER_WIDTH_IN_PIXELS * MAIN_HALL_SCALE
+                        : PLAYER_WIDTH_IN_PIXELS * PLAYER_RENDER_SCALE;
                 float playerHeight = playerState.getRoomId() == ROOM_MAIN_HALL
-                    ? PLAYER_HEIGHT_IN_PIXELS * MAIN_HALL_SCALE
-                    : PLAYER_HEIGHT_IN_PIXELS * PLAYER_RENDER_SCALE;
+                        ? PLAYER_HEIGHT_IN_PIXELS * MAIN_HALL_SCALE
+                        : PLAYER_HEIGHT_IN_PIXELS * PLAYER_RENDER_SCALE;
                 localPlayerX = playerState.getX() + playerWidth * 0.5f;
                 localPlayerY = playerState.getY() + playerHeight * 0.5f;
                 localPlayerCoordsInitialized = true;
@@ -117,6 +120,10 @@ public class Arena {
 
         this.bullets = gameStateMessage.getBulletStates();
         this.enemies = gameStateMessage.getEnemyStates();
+        this.boss = gameStateMessage.getBossState();
+        if (boss != null) {
+            bossSprite.update(boss, Gdx.graphics.getDeltaTime());
+        }
         syncEnemySprites(Gdx.graphics.getDeltaTime());
     }
 
@@ -130,51 +137,62 @@ public class Arena {
         renderPlayers(spriteBatch);
         renderBullets(spriteBatch);
         renderEnemies(spriteBatch);
+        renderBoss(spriteBatch);
         renderCrosshair(spriteBatch);
     }
 
     private void renderMap(SpriteBatch spriteBatch) {
         switch (currentRoomId) {
-            case ROOM_GARDEROBE -> spriteBatch.draw(Sprites.garderobeMapTexture, 0, 0, ARENA_UPPER_BOUND_X, ARENA_UPPER_BOUND_Y);
-            case ROOM_MAIN_HALL -> spriteBatch.draw(Sprites.mainHallMapTexture, 0, 0, ARENA_UPPER_BOUND_X, ARENA_UPPER_BOUND_Y);
+            case ROOM_GARDEROBE ->
+                spriteBatch.draw(Sprites.garderobeMapTexture, 0, 0, ARENA_UPPER_BOUND_X, ARENA_UPPER_BOUND_Y);
+            case ROOM_MAIN_HALL ->
+                spriteBatch.draw(Sprites.mainHallMapTexture, 0, 0, ARENA_UPPER_BOUND_X, ARENA_UPPER_BOUND_Y);
             default -> spriteBatch.draw(taltechMapTexture, 0, 0, ARENA_UPPER_BOUND_X, ARENA_UPPER_BOUND_Y);
         }
     }
 
     private void renderPlayers(SpriteBatch spriteBatch) {
         players.stream()
-            .filter(player -> player.getLives() > 0)
-            .filter(player -> playerRooms.getOrDefault(player.getId(), ROOM_STREET) == currentRoomId)
-            .forEach(player -> player.render(spriteBatch));
+                .filter(player -> player.getLives() > 0)
+                .filter(player -> playerRooms.getOrDefault(player.getId(), ROOM_STREET) == currentRoomId)
+                .forEach(player -> player.render(spriteBatch));
+    }
+
+    private void renderBoss(SpriteBatch spriteBatch) {
+        if (boss == null)
+            return;
+
+        if (boss.getRoomId() != currentRoomId)
+            return;
+
+        bossSprite.render(spriteBatch);
     }
 
     private void renderEnemies(SpriteBatch spriteBatch) {
         enemies.stream()
-            .filter(enemy -> enemy.getRoomId() == currentRoomId)
-            .forEach(enemy -> {
-            EnemySprite enemySprite = enemySprites.computeIfAbsent(enemy.getId(), ignored -> new EnemySprite());
-            enemySprite.render(spriteBatch);
-            UiRenderer.renderLifebar(
-                spriteBatch,
-                enemySprite.getX(),
-                enemySprite.getY(),
-                enemySprite.getCurrentWidth(),
-                enemySprite.getCurrentHeight(),
-                enemy.getLives(),
-                ENEMY_LIVES_COUNT
-            );
-        });
+                .filter(enemy -> enemy.getRoomId() == currentRoomId)
+                .forEach(enemy -> {
+                    EnemySprite enemySprite = enemySprites.computeIfAbsent(enemy.getId(), ignored -> new EnemySprite());
+                    enemySprite.render(spriteBatch);
+                    UiRenderer.renderLifebar(
+                            spriteBatch,
+                            enemySprite.getX(),
+                            enemySprite.getY(),
+                            enemySprite.getCurrentWidth(),
+                            enemySprite.getCurrentHeight(),
+                            enemy.getLives(),
+                            ENEMY_LIVES_COUNT);
+                });
     }
 
     private void syncEnemySprites(float delta) {
         Set<Integer> activeEnemyIds = enemies.stream()
-            .map(EnemyState::getId)
-            .collect(Collectors.toSet());
+                .map(EnemyState::getId)
+                .collect(Collectors.toSet());
         enemySprites.keySet().removeIf(enemyId -> !activeEnemyIds.contains(enemyId));
 
-        enemies.forEach(enemy ->
-            enemySprites.computeIfAbsent(enemy.getId(), ignored -> new EnemySprite()).update(enemy, delta)
-        );
+        enemies.forEach(enemy -> enemySprites.computeIfAbsent(enemy.getId(), ignored -> new EnemySprite()).update(enemy,
+                delta));
     }
 
     private void renderBullets(SpriteBatch spriteBatch) {
@@ -184,12 +202,11 @@ public class Arena {
             }
             float bulletScale = currentRoomId == ROOM_MAIN_HALL ? MAIN_HALL_BULLET_SCALE : 1f;
             spriteBatch.draw(
-                Sprites.bulletTexture,
-                bullet.getX(),
-                bullet.getY(),
-                BULLET_WIDTH_IN_PIXELS * bulletScale,
-                BULLET_HEIGHT_IN_PIXELS * bulletScale
-            );
+                    Sprites.bulletTexture,
+                    bullet.getX(),
+                    bullet.getY(),
+                    BULLET_WIDTH_IN_PIXELS * bulletScale,
+                    BULLET_HEIGHT_IN_PIXELS * bulletScale);
         });
     }
 
@@ -203,19 +220,17 @@ public class Arena {
 
         spriteBatch.setColor(Color.GREEN);
         spriteBatch.draw(
-            Sprites.uiPixelTexture,
-            centerX - crosshairSize * 0.5f,
-            centerY - crosshairThickness * 0.5f,
-            crosshairSize,
-            crosshairThickness
-        );
+                Sprites.uiPixelTexture,
+                centerX - crosshairSize * 0.5f,
+                centerY - crosshairThickness * 0.5f,
+                crosshairSize,
+                crosshairThickness);
         spriteBatch.draw(
-            Sprites.uiPixelTexture,
-            centerX - crosshairThickness * 0.5f,
-            centerY - crosshairSize * 0.5f,
-            crosshairThickness,
-            crosshairSize
-        );
+                Sprites.uiPixelTexture,
+                centerX - crosshairThickness * 0.5f,
+                centerY - crosshairSize * 0.5f,
+                crosshairThickness,
+                crosshairSize);
         spriteBatch.setColor(Color.WHITE);
     }
 
@@ -268,8 +283,8 @@ public class Arena {
 
     public Player getLocalPlayer() {
         return players.stream()
-            .filter(player -> player.getId() == localPlayerId)
-            .findFirst()
-            .orElse(null);
+                .filter(player -> player.getId() == localPlayerId)
+                .findFirst()
+                .orElse(null);
     }
 }

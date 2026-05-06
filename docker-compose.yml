@@ -6,4 +6,11 @@ services:
     ports:
       - "8080:8080/tcp"
       - "8081:8081/udp"
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1/chat/completions}
+      BOT_REPLY_COOLDOWN_MS: ${BOT_REPLY_COOLDOWN_MS:-5000}
+      BOT_TAUNT_COOLDOWN_MS: ${BOT_TAUNT_COOLDOWN_MS:-30000}
+      BOT_TAUNT_CHANCE: ${BOT_TAUNT_CHANCE:-0.012}
     restart: unless-stopped

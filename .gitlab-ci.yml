@@ -31,17 +31,24 @@ deploy:
     - echo "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
     - ssh-keygen -p -P "$SSH_PASSPHRASE" -N "" -f ~/.ssh/id_rsa
   script:
-    - ssh ubuntu@193.40.157.245 "
-      docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY &&
-      docker pull $IMAGE &&
-      docker stop game-server || true &&
-      docker rm game-server || true &&
-      docker run -d
-      --name game-server
-      --restart unless-stopped
-      -p 8080:8080/tcp
-      -p 8081:8081/udp
-      $IMAGE
+    - |
+      ssh ubuntu@193.40.157.245 "
+        docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY &&
+        docker pull $IMAGE &&
+        docker stop game-server || true &&
+        docker rm game-server || true &&
+        docker run -d \
+          --name game-server \
+          --restart unless-stopped \
+          -p 8080:8080/tcp \
+          -p 8081:8081/udp \
+          -e OPENAI_API_KEY=\"$OPENAI_API_KEY\" \
+          -e OPENAI_MODEL=\"${OPENAI_MODEL:-gpt-4o-mini}\" \
+          -e OPENAI_BASE_URL=\"${OPENAI_BASE_URL:-https://api.openai.com/v1/chat/completions}\" \
+          -e BOT_REPLY_COOLDOWN_MS=\"${BOT_REPLY_COOLDOWN_MS:-5000}\" \
+          -e BOT_TAUNT_COOLDOWN_MS=\"${BOT_TAUNT_COOLDOWN_MS:-30000}\" \
+          -e BOT_TAUNT_CHANCE=\"${BOT_TAUNT_CHANCE:-0.012}\" \
+          $IMAGE
       "
   only:
     - main

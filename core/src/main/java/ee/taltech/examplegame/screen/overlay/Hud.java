@@ -15,6 +15,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import ee.taltech.examplegame.network.ServerConnection;
+import ee.taltech.examplegame.util.AudioManager;
 import message.dto.ChatMessageState;
 import message.GameStateMessage;
 import message.dto.PlayerState;
@@ -212,7 +213,11 @@ public class Hud {
             inputPoint.set(screenX, screenY);
             stage.getViewport().unproject(inputPoint);
             updateGameOverButtonBounds();
-            return gameOverExitButtonBounds.contains(inputPoint) ? OverlayAction.EXIT_TO_MENU : OverlayAction.NONE;
+            if (gameOverExitButtonBounds.contains(inputPoint)) {
+                AudioManager.playButton();
+                return OverlayAction.EXIT_TO_MENU;
+            }
+            return OverlayAction.NONE;
         }
 
         if (overlayState == OverlayState.SETTINGS) {
@@ -232,12 +237,15 @@ public class Hud {
         updatePauseButtonBounds();
 
         if (resumeButtonBounds.contains(inputPoint)) {
+            AudioManager.playButton();
             return OverlayAction.RESUME;
         }
         if (settingsButtonBounds.contains(inputPoint)) {
+            AudioManager.playButton();
             return OverlayAction.OPEN_SETTINGS;
         }
         if (exitButtonBounds.contains(inputPoint)) {
+            AudioManager.playButton();
             return OverlayAction.EXIT_TO_MENU;
         }
         return OverlayAction.NONE;

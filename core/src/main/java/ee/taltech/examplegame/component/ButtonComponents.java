@@ -8,6 +8,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton.TextButtonStyle;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
+import ee.taltech.examplegame.util.AudioManager;
 
 import static com.badlogic.gdx.graphics.Color.BLACK;
 import static ee.taltech.examplegame.util.Font.getPixelFont;
@@ -44,6 +45,7 @@ public class ButtonComponents {
         ClickListener clickListener = new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
+                AudioManager.playButton();
                 onClickHandler.handleClick();
                 super.clicked(event, x, y);
             }

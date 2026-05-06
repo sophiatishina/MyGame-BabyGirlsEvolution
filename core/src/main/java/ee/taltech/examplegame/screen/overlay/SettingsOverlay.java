@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.Viewport;
+import ee.taltech.examplegame.util.AudioManager;
 import ee.taltech.examplegame.util.AudioSettings;
 import ee.taltech.examplegame.util.Font;
 
@@ -78,6 +79,7 @@ public class SettingsOverlay {
         updateLayout(viewport);
 
         if (backBounds.contains(inputPoint)) {
+            AudioManager.playButton();
             return Action.BACK;
         }
 
@@ -235,6 +237,7 @@ public class SettingsOverlay {
             case NONE -> {
             }
         }
+        AudioManager.updateVolumes();
     }
 
     private void updateInputPoint(int screenX, int screenY, Viewport viewport) {

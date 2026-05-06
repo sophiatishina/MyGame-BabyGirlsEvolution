@@ -6,6 +6,7 @@ import java.util.List;
 import com.badlogic.gdx.Game;
 import ee.taltech.examplegame.network.ServerConnection;
 import ee.taltech.examplegame.screen.TitleScreen;
+import ee.taltech.examplegame.util.AudioManager;
 
 /**
  * Extending the Game class in here is very important for multiple screen
@@ -26,10 +27,19 @@ public class Main extends Game {
 
     @Override
     public void create() {
+        AudioManager.load();
+        AudioManager.playMenuMusic();
+
         // establish connection to the server
         ServerConnection.getInstance().connect();
 
         // display the title screen to the user
         setScreen(new TitleScreen(this));
+    }
+
+    @Override
+    public void dispose() {
+        AudioManager.dispose();
+        super.dispose();
     }
 }

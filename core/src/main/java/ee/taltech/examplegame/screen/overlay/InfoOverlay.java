@@ -10,6 +10,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.Viewport;
+import ee.taltech.examplegame.util.AudioManager;
 
 import static ee.taltech.examplegame.util.Font.getArialFont;
 import static ee.taltech.examplegame.util.Sprites.escapeWindowTexture;
@@ -89,6 +90,7 @@ public class InfoOverlay {
         updateInputPoint(screenX, screenY, viewport);
 
         if (buttonTouchBounds.contains(inputPoint)) {
+            AudioManager.playButton();
             visible = !visible;
             return true;
         }
@@ -98,6 +100,7 @@ public class InfoOverlay {
         }
 
         if (closeButtonBounds.contains(inputPoint)) {
+            AudioManager.playButton();
             visible = false;
         }
         return true;

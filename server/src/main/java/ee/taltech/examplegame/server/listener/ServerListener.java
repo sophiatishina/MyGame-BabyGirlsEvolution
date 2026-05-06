@@ -13,11 +13,7 @@ import java.util.Map;
 
 public class ServerListener extends Listener {
 
-    // 🔥 САМОЕ ВАЖНОЕ
-    // один connection = одна игра
     private final Map<Integer, GameInstance> connectionToGame = new HashMap<>();
-
-    // 👥 multiplayer (один)
     private GameInstance multiplayerGame;
 
     @Override
@@ -57,8 +53,6 @@ public class ServerListener extends Listener {
             boolean botsOnly = msg.isBotsOnly();
 
             System.out.println("SERVER: join request, botsOnly = " + botsOnly);
-
-            // ❌ если уже в игре → игнор
             if (connectionToGame.containsKey(connection.getID())) {
                 System.out.println("SERVER: already in game, ignoring");
                 return;
@@ -94,9 +88,6 @@ public class ServerListener extends Listener {
         super.received(connection, object);
     }
 
-    // =======================
-    // 🤖 BOT (каждому свой)
-    // =======================
     private void createBotGame(Connection connection) {
 
         System.out.println("SERVER: creating bot game");
@@ -107,9 +98,6 @@ public class ServerListener extends Listener {
         connectionToGame.put(connection.getID(), game);
     }
 
-    // =======================
-    // 👥 MULTIPLAYER
-    // =======================
     private void joinMultiplayer(Connection connection) {
 
         if (multiplayerGame == null) {
@@ -126,9 +114,6 @@ public class ServerListener extends Listener {
         connectionToGame.put(connection.getID(), multiplayerGame);
     }
 
-    // =======================
-    // 🧹 CLEANUP
-    // =======================
     public void disposeGame(GameInstance gameInstance) {
 
         connectionToGame.entrySet().removeIf(e -> e.getValue() == gameInstance);

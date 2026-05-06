@@ -29,6 +29,7 @@ import ee.taltech.examplegame.Main;
 import ee.taltech.examplegame.network.ServerConnection;
 import ee.taltech.examplegame.screen.overlay.InfoOverlay;
 import ee.taltech.examplegame.screen.overlay.SettingsOverlay;
+import ee.taltech.examplegame.util.AudioManager;
 import message.GameJoinMessage;
 
 import static ee.taltech.examplegame.util.Sprites.escapeWindowTexture;
@@ -209,6 +210,7 @@ public class LobbyScreen extends ScreenAdapter {
 
     @Override
     public void show() {
+        AudioManager.playMenuMusic();
         Gdx.input.setInputProcessor(stage);
         updateStageTouchables();
         super.show();
@@ -432,6 +434,7 @@ public class LobbyScreen extends ScreenAdapter {
                 if (button.getTouchable() != Touchable.enabled) {
                     return;
                 }
+                AudioManager.playButton();
                 action.run();
             }
         });
@@ -632,6 +635,7 @@ public class LobbyScreen extends ScreenAdapter {
 
         if (touchX >= cancelX && touchX <= cancelX + cancelWidth
                 && touchY >= cancelY && touchY <= cancelY + cancelHeight) {
+            AudioManager.playButton();
             showShop = false;
             updateStageTouchables();
             return;
@@ -662,6 +666,7 @@ public class LobbyScreen extends ScreenAdapter {
 
             if (touchX >= buyX && touchX <= buyX + buyW
                     && touchY >= buyY && touchY <= buyY + buyH) {
+                AudioManager.playButton();
 
                 if (isKnifeLocked(itemIndex)) {
                     System.out.println("Knife is locked until level 3");
@@ -684,6 +689,7 @@ public class LobbyScreen extends ScreenAdapter {
 
         if (touchX >= arrowX && touchX <= arrowX + arrowW
                 && touchY >= arrowY && touchY <= arrowY + arrowH) {
+            AudioManager.playButton();
             int maxPage = (shopItems.length - 1) / itemsPerPage;
             shopPage++;
             if (shopPage > maxPage) {
@@ -763,17 +769,20 @@ public class LobbyScreen extends ScreenAdapter {
             updatePauseButtonBounds();
 
             if (resumeButtonBounds.contains(inputPoint)) {
+                AudioManager.playButton();
                 overlayState = OverlayState.HIDDEN;
                 settingsOverlay.handlePointerUp();
                 updateStageTouchables();
                 return false;
             }
             if (settingsButtonBounds.contains(inputPoint)) {
+                AudioManager.playButton();
                 overlayState = OverlayState.SETTINGS;
                 updateStageTouchables();
                 return false;
             }
             if (exitButtonBounds.contains(inputPoint)) {
+                AudioManager.playButton();
                 settingsOverlay.handlePointerUp();
                 game.setScreen(new TitleScreen(game));
                 return true;

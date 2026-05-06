@@ -39,6 +39,16 @@ shaders/gun_effect.frag
 shaders/gun_effect.vert
 shaders/simple_wave.frag
 shaders/simple_wave.vert
+sounds/button.mp3
+sounds/club.mp3
+sounds/death.mp3
+sounds/gunshot.mp3
+sounds/heels.mp3
+sounds/levelup.mp3
+sounds/lost.mp3
+sounds/menu.mp3
+sounds/street.mp3
+sounds/win.mp3
 sprites/Garderobe.png
 sprites/MainHall.jpg
 sprites/MainMenuLogo.png

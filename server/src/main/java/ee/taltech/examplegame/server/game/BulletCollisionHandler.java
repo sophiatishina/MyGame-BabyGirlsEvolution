@@ -5,6 +5,7 @@ import ee.taltech.examplegame.server.game.object.Bullet;
 import ee.taltech.examplegame.server.game.object.CollisionTarget;
 import ee.taltech.examplegame.server.game.object.Enemy;
 import ee.taltech.examplegame.server.game.object.Player;
+import ee.taltech.examplegame.server.game.object.MoneyDrop;
 
 import java.awt.*;
 import java.util.ArrayList;
@@ -29,7 +30,8 @@ public class BulletCollisionHandler {
      * @param players The list of players to check for collisions.
      * @return A list of remaining bullets after handling collisions.
      */
-    public List<Bullet> handleCollisions(List<Bullet> bullets, List<Player> players, List<Enemy> enemies, Enemy boss) {
+    public List<Bullet> handleCollisions(List<Bullet> bullets, List<Player> players, List<Enemy> enemies, Enemy boss,
+            List<MoneyDrop> moneyDrops) {
         List<CollisionTarget> targets = new ArrayList<>();
         targets.addAll(players);
         targets.addAll(enemies);
@@ -47,8 +49,20 @@ public class BulletCollisionHandler {
                     int targetLivesBeforeHit = target.getLives();
                     target.decreaseLives();
                     bulletsToBeRemoved.add(bullet);
-                    if (target instanceof Enemy && targetLivesBeforeHit > 0 && target.getLives() <= 0) {
+                    if (target instanceof Enemy enemy && targetLivesBeforeHit > 0 && target.getLives() <= 0) {
                         awardScoreToShooter(players, bullet.getShotById());
+                        moneyDrops.add(new MoneyDrop(
+                                enemy.getX(),
+                                enemy.getY(),
+                                enemy.getRoomId()
+
+                        ));
+                        Log.info("MONEY DROP CREATED at x="
+                                + enemy.getX()
+                                + " y=" + enemy.getY()
+                                + " room=" + enemy.getRoomId()
+                                + " total=" + moneyDrops.size());
+
                     }
                     Log.info("Target with id " + target.getId() + " was hit. " + target.getLives() + " lives left.");
                 }

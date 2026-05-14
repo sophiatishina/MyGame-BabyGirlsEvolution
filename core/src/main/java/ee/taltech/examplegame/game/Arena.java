@@ -14,6 +14,7 @@ import message.GameStateMessage;
 import message.dto.BossState;
 import message.dto.BulletState;
 import message.dto.EnemyState;
+import message.dto.MoneyDropState;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -53,6 +54,11 @@ public class Arena {
     private List<EnemyState> enemies = new ArrayList<>();
     private BossSprite bossSprite = new BossSprite();
     private BossState boss;
+
+    private static final float MONEY_WIDTH = 64f;
+    private static final float MONEY_HEIGHT = 64f;
+    private static final float MAIN_HALL_MONEY_SCALE = 0.5f;
+    private List<MoneyDropState> moneyDrops = new ArrayList<>();
 
     private final OrthographicCamera camera;
     private final Viewport viewport;
@@ -120,6 +126,10 @@ public class Arena {
 
         this.bullets = gameStateMessage.getBulletStates();
         this.enemies = gameStateMessage.getEnemyStates();
+        this.moneyDrops = gameStateMessage.getMoneyDropStates() == null
+                ? new ArrayList<>()
+                : gameStateMessage.getMoneyDropStates();
+
         this.boss = gameStateMessage.getBossState();
         if (boss != null) {
             bossSprite.update(boss, Gdx.graphics.getDeltaTime());
@@ -139,6 +149,7 @@ public class Arena {
         renderEnemies(spriteBatch);
         renderBoss(spriteBatch);
         renderCrosshair(spriteBatch);
+        renderMoneyDrops(spriteBatch);
     }
 
     private void renderMap(SpriteBatch spriteBatch) {
@@ -286,5 +297,22 @@ public class Arena {
                 .filter(player -> player.getId() == localPlayerId)
                 .findFirst()
                 .orElse(null);
+    }
+
+    private void renderMoneyDrops(SpriteBatch spriteBatch) {
+        moneyDrops.forEach(moneyDrop -> {
+            if (moneyDrop.getRoomId() != currentRoomId) {
+                return;
+            }
+
+            float scale = currentRoomId == ROOM_MAIN_HALL ? MAIN_HALL_MONEY_SCALE : 1f;
+
+            spriteBatch.draw(
+                    Sprites.moneyTexture,
+                    moneyDrop.getX(),
+                    moneyDrop.getY(),
+                    MONEY_WIDTH * scale,
+                    MONEY_HEIGHT * scale);
+        });
     }
 }

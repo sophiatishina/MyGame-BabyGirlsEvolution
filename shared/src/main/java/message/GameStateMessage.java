@@ -6,6 +6,7 @@ import message.dto.ChatMessageState;
 import message.dto.EnemyState;
 import message.dto.PlayerState;
 import message.dto.BossState;
+import message.dto.MoneyDropState;
 
 import java.util.List;
 
@@ -19,4 +20,6 @@ public class GameStateMessage {
     private int gameTime;
     private boolean allPlayersHaveJoined;
     private BossState bossState;
+    private List<MoneyDropState> moneyDropStates;
+
 }

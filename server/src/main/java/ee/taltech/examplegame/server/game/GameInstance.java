@@ -205,10 +205,16 @@ public class GameInstance extends Thread {
     }
 
     private void enemyShoot(Enemy enemy, Player target) {
+        float enemyCenterX = enemy.getX() + enemy.getCurrentWidth() * 0.5f;
+        float enemyCenterY = enemy.getY() + enemy.getCurrentHeight() * 0.5f;
+        float targetCenterX = target.getX() + target.getCurrentWidth() * 0.5f;
+        float targetCenterY = target.getY() + target.getCurrentHeight() * 0.5f;
+
         bullets.add(new Bullet(
-                enemy.getX() + enemy.getCurrentWidth() / 2,
-                enemy.getY() + enemy.getCurrentHeight() / 2,
-                enemy.getShootingDirection(target),
+                enemyCenterX,
+                enemyCenterY,
+                targetCenterX,
+                targetCenterY,
                 enemy.getId(),
                 true,
                 enemy.getRoomId()));

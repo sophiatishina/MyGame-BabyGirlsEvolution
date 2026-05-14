@@ -152,6 +152,18 @@ public class Arena {
         renderMoneyDrops(spriteBatch);
     }
 
+    public void renderStatic(SpriteBatch spriteBatch) {
+        viewport.apply();
+        spriteBatch.setProjectionMatrix(camera.combined);
+
+        renderMap(spriteBatch);
+        renderPlayers(spriteBatch);
+        renderBullets(spriteBatch);
+        renderEnemies(spriteBatch);
+        renderBoss(spriteBatch);
+        renderMoneyDrops(spriteBatch);
+    }
+
     private void renderMap(SpriteBatch spriteBatch) {
         switch (currentRoomId) {
             case ROOM_GARDEROBE ->

@@ -28,14 +28,23 @@ import ee.taltech.examplegame.game.Player;
 import ee.taltech.examplegame.game.PlayerInputManager;
 import ee.taltech.examplegame.network.ServerConnection;
 import ee.taltech.examplegame.screen.overlay.Hud;
+import ee.taltech.examplegame.util.AudioManager;
 import message.GamePauseMessage;
 import message.GameStateMessage;
 import message.UseKnifeMessage;
+import message.dto.PlayerState;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static constant.Constants.LEVEL_THREE_SCORE_THRESHOLD;
+import static constant.Constants.LEVEL_TWO_SCORE_THRESHOLD;
+import static constant.Constants.ROOM_GARDEROBE;
+import static constant.Constants.ROOM_MAIN_HALL;
+import static constant.Constants.WIN_POPUP_SCORE_THRESHOLD;
 
 public class GameScreen extends ScreenAdapter {
     private static final float INVENTORY_BAR_WIDTH = 220f;
@@ -81,6 +90,15 @@ public class GameScreen extends ScreenAdapter {
     private final Rectangle inventorySlotBounds = new Rectangle();
     private final Rectangle shopButtonBounds = new Rectangle();
     private GameStateMessage pausedGameState;
+    private static final float WALK_SOUND_POSITION_EPSILON = 0.05f;
+    private boolean audioStateInitialized = false;
+    private float previousLocalX = 0f;
+    private float previousLocalY = 0f;
+    private int previousLocalScore = 0;
+    private int previousLocalRoomId = -1;
+    private int previousBulletCountInRoom = 0;
+    private Set<Integer> previousEnemyIds = new HashSet<>();
+    private boolean endSoundPlayed = false;
 
     // vitamin
     private final ShaderProgram vitaminsShader;
@@ -114,6 +132,31 @@ public class GameScreen extends ScreenAdapter {
             this.time = 0f;
         }
     }
+
+    private static class ShopLayout {
+        float scale;
+        float frameX;
+        float frameY;
+        float frameWidth;
+        float frameHeight;
+        float cancelX;
+        float cancelY;
+        float cancelWidth;
+        float cancelHeight;
+        float itemWidth;
+        float itemHeight;
+        float startX;
+        float startY;
+        float spacing;
+        float buyWidth;
+        float buyHeight;
+        float arrowX;
+        float arrowY;
+        float arrowWidth;
+        float arrowHeight;
+    }
+
+    private final ShopLayout shopLayout = new ShopLayout();
 
     private final Texture whitePixelTexture;
     private float spawnFlashTimer = 0f;
@@ -295,6 +338,7 @@ public class GameScreen extends ScreenAdapter {
         super.render(delta);
 
         if (pinkWindowVisible) {
+            AudioManager.stopHeels();
             spriteBatch.begin();
 
             float windowWidth = Gdx.graphics.getWidth() * 0.5f;
@@ -397,6 +441,8 @@ public class GameScreen extends ScreenAdapter {
             }
         }
 
+        updateGameplayAudio(currentGameState, hud.isInputBlocked());
+
         if (vitaminsEffectActive) {
             vitaminsEffectTime += delta;
             if (vitaminsEffectTime >= VITAMINS_EFFECT_DURATION) {
@@ -482,6 +528,7 @@ public class GameScreen extends ScreenAdapter {
                 case RESUME -> hud.closeOverlay();
                 case OPEN_SETTINGS -> hud.openSettingsOverlay();
                 case EXIT_TO_MENU -> {
+                    AudioManager.stopGameplayAudio();
                     ServerConnection.getInstance().disconnect();
                     game.setScreen(new TitleScreen(game));
                     return true;
@@ -518,6 +565,7 @@ public class GameScreen extends ScreenAdapter {
 
     @Override
     public void dispose() {
+        AudioManager.stopGameplayAudio();
         escWindowTexture.dispose();
         shopButtonTexture.dispose();
         shopFrameTexture.dispose();
@@ -557,10 +605,133 @@ public class GameScreen extends ScreenAdapter {
 
     @Override
     public void hide() {
+        AudioManager.stopGameplayAudio();
         if (Gdx.input.getInputProcessor() == inputMultiplexer) {
             Gdx.input.setInputProcessor(null);
         }
         super.hide();
+    }
+
+    private void updateGameplayAudio(GameStateMessage gameStateMessage, boolean inputBlocked) {
+        PlayerState localPlayerState = getLocalPlayerState(gameStateMessage);
+        if (localPlayerState == null) {
+            AudioManager.stopHeels();
+            return;
+        }
+
+        int localRoomId = localPlayerState.getRoomId();
+        int bulletCountInRoom = getBulletCountInRoom(gameStateMessage, localRoomId);
+        boolean localPlayerWon = localPlayerState.getLives() > 0
+                && localPlayerState.getScore() >= WIN_POPUP_SCORE_THRESHOLD;
+        boolean localPlayerLost = !localPlayerWon && localPlayerState.getLives() <= 0;
+
+        if (localPlayerWon || localPlayerLost) {
+            if (!endSoundPlayed) {
+                if (localPlayerWon) {
+                    AudioManager.playWin();
+                } else {
+                    AudioManager.playLost();
+                }
+                endSoundPlayed = true;
+            }
+            AudioManager.stopGameplayAudio();
+            rememberAudioState(localPlayerState, bulletCountInRoom, gameStateMessage);
+            return;
+        }
+
+        if (isClubRoom(localRoomId)) {
+            AudioManager.stopMenuMusic();
+            AudioManager.stopStreetMusic();
+            AudioManager.playClubMusic();
+        } else {
+            AudioManager.stopMenuMusic();
+            AudioManager.stopClubMusic();
+            AudioManager.playStreetMusic();
+        }
+
+        if (audioStateInitialized) {
+            boolean crossedLevelTwoThreshold = previousLocalScore < LEVEL_TWO_SCORE_THRESHOLD
+                    && localPlayerState.getScore() >= LEVEL_TWO_SCORE_THRESHOLD;
+            boolean crossedLevelThreeThreshold = previousLocalScore < LEVEL_THREE_SCORE_THRESHOLD
+                    && localPlayerState.getScore() >= LEVEL_THREE_SCORE_THRESHOLD;
+            if (crossedLevelTwoThreshold || crossedLevelThreeThreshold) {
+                AudioManager.playLevelUp();
+            }
+
+            boolean localPlayerMoved = Math.abs(localPlayerState.getX() - previousLocalX) > WALK_SOUND_POSITION_EPSILON
+                    || Math.abs(localPlayerState.getY() - previousLocalY) > WALK_SOUND_POSITION_EPSILON;
+            if (!inputBlocked && localPlayerState.getLives() > 0 && localPlayerMoved) {
+                AudioManager.startHeels();
+            } else {
+                AudioManager.stopHeels();
+            }
+
+            if (previousLocalRoomId == localRoomId && bulletCountInRoom > previousBulletCountInRoom) {
+                AudioManager.playGunshot();
+            }
+
+            Set<Integer> currentEnemyIds = getEnemyIds(gameStateMessage);
+            boolean enemyDied = previousEnemyIds
+                    .stream()
+                    .anyMatch(previousEnemyId -> !currentEnemyIds.contains(previousEnemyId));
+            if (enemyDied) {
+                AudioManager.playDeath();
+            }
+        } else {
+            AudioManager.stopHeels();
+            audioStateInitialized = true;
+        }
+
+        rememberAudioState(localPlayerState, bulletCountInRoom, gameStateMessage);
+    }
+
+    private PlayerState getLocalPlayerState(GameStateMessage gameStateMessage) {
+        if (gameStateMessage.getPlayerStates() == null) {
+            return null;
+        }
+
+        int localPlayerId = ServerConnection.getInstance().getClient().getID();
+        return gameStateMessage.getPlayerStates()
+                .stream()
+                .filter(playerState -> playerState.getId() == localPlayerId)
+                .findFirst()
+                .orElse(null);
+    }
+
+    private int getBulletCountInRoom(GameStateMessage gameStateMessage, int roomId) {
+        if (gameStateMessage.getBulletStates() == null) {
+            return 0;
+        }
+
+        return (int) gameStateMessage.getBulletStates()
+                .stream()
+                .filter(bulletState -> bulletState.getRoomId() == roomId)
+                .count();
+    }
+
+    private Set<Integer> getEnemyIds(GameStateMessage gameStateMessage) {
+        if (gameStateMessage.getEnemyStates() == null) {
+            return new HashSet<>();
+        }
+
+        return gameStateMessage.getEnemyStates()
+                .stream()
+                .map(enemyState -> enemyState.getId())
+                .collect(Collectors.toSet());
+    }
+
+    private boolean isClubRoom(int roomId) {
+        return roomId == ROOM_GARDEROBE || roomId == ROOM_MAIN_HALL;
+    }
+
+    private void rememberAudioState(PlayerState localPlayerState, int bulletCountInRoom,
+                                    GameStateMessage gameStateMessage) {
+        previousLocalX = localPlayerState.getX();
+        previousLocalY = localPlayerState.getY();
+        previousLocalScore = localPlayerState.getScore();
+        previousLocalRoomId = localPlayerState.getRoomId();
+        previousBulletCountInRoom = bulletCountInRoom;
+        previousEnemyIds = getEnemyIds(gameStateMessage);
     }
 
     private void triggerBoyAnimation() {
@@ -879,6 +1050,7 @@ public class GameScreen extends ScreenAdapter {
         float mouseY = Gdx.graphics.getHeight() - Gdx.input.getY();
 
         if (shopButtonBounds.contains(mouseX, mouseY)) {
+            AudioManager.playButton();
             showShop = true;
             shopPage = 0;
         }
@@ -954,6 +1126,7 @@ public class GameScreen extends ScreenAdapter {
         float cancelY = frameY + h - SHOP_CANCEL_HEIGHT - 50f;
         if (touchX >= cancelX && touchX <= cancelX + SHOP_CANCEL_WIDTH
                 && touchY >= cancelY && touchY <= cancelY + SHOP_CANCEL_HEIGHT) {
+            AudioManager.playButton();
             showShop = false;
             return;
         }
@@ -977,6 +1150,7 @@ public class GameScreen extends ScreenAdapter {
 
             if (touchX >= buyX && touchX <= buyX + SHOP_BUY_WIDTH
                     && touchY >= buyY && touchY <= buyY + SHOP_BUY_HEIGHT) {
+                AudioManager.playButton();
 
                 if (isKnifeLocked(itemIndex)) {
                     System.out.println("Knife is locked until level 3");
@@ -996,6 +1170,7 @@ public class GameScreen extends ScreenAdapter {
         float arrowY = frameY + h / 2f - SHOP_ARROW_HEIGHT / 2f;
         if (touchX >= arrowX && touchX <= arrowX + SHOP_ARROW_WIDTH
                 && touchY >= arrowY && touchY <= arrowY + SHOP_ARROW_HEIGHT) {
+            AudioManager.playButton();
             int maxPage = (shopItems.length - 1) / SHOP_ITEMS_PER_PAGE;
             shopPage++;
             if (shopPage > maxPage) {

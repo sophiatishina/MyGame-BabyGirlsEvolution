@@ -15,6 +15,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import ee.taltech.examplegame.network.ServerConnection;
+import ee.taltech.examplegame.util.AudioManager;
 import message.dto.ChatMessageState;
 import message.GameStateMessage;
 import message.dto.PlayerState;
@@ -75,11 +76,14 @@ public class Hud {
     private final BitmapFont chatFont;
     private final BitmapFont gameOverFont;
     private final GlyphLayout glyphLayout = new GlyphLayout();
+
     private final Label playerLivesLabel;
     private final Label playerScoreLabel;
     private final Label enemyLivesLabel;
     private final Label statusLabel;
     private final Label centerStatusLabel;
+    private final Label playerMoneyLabel;
+
     private final Rectangle overlayWindowBounds = new Rectangle();
     private final Rectangle gameOverExitButtonBaseBounds = new Rectangle();
     private final Rectangle gameOverExitButtonBounds = new Rectangle();
@@ -101,9 +105,11 @@ public class Hud {
     private String chatDraft = "";
 
     /**
-     * Info overlay that contains information about: player names, lives, game status, game time.
+     * Info overlay that contains information about: player names, lives, game
+     * status, game time.
      *
-     * @param spriteBatch used for rendering all visual elements. Using the same spritebatch as the Arena (players,
+     * @param spriteBatch used for rendering all visual elements. Using the same
+     *                    spritebatch as the Arena (players,
      *                    bullets etc.) helps with scaling and resizing
      */
     public Hud(SpriteBatch spriteBatch) {
@@ -118,6 +124,7 @@ public class Hud {
         table.setDebug(false);
         playerLivesLabel = createLabelWithBackground("Player HP: " + PLAYER_LIVES_COUNT, Color.WHITE, 24);
         playerScoreLabel = createLabelWithBackground("Score: 0", Color.WHITE, 24);
+        playerMoneyLabel = createLabelWithBackground("Money: 0", Color.WHITE, 24);
         enemyLivesLabel = createLabelWithBackground("Bots left: 0", Color.WHITE, 24);
         statusLabel = createLabelWithBackground("Kill all bots", Color.WHITE, 28);
         centerStatusLabel = createLabelWithBackground("You lost", Color.WHITE, 42);
@@ -125,6 +132,7 @@ public class Hud {
 
         table.add(playerLivesLabel).padRight(16);
         table.add(playerScoreLabel).padRight(16);
+        table.add(playerMoneyLabel).padRight(16);
         table.add(enemyLivesLabel).padRight(16);
         table.add(statusLabel);
         stage.addActor(table);
@@ -145,7 +153,8 @@ public class Hud {
     }
 
     /**
-     * Stage, which contains all HUD content, must be re-rendered each frame, even if there are no changes.
+     * Stage, which contains all HUD content, must be re-rendered each frame, even
+     * if there are no changes.
      */
     public void render(GameStateMessage gameStateMessage) {
         updateLabels(gameStateMessage);
@@ -212,7 +221,11 @@ public class Hud {
             inputPoint.set(screenX, screenY);
             stage.getViewport().unproject(inputPoint);
             updateGameOverButtonBounds();
-            return gameOverExitButtonBounds.contains(inputPoint) ? OverlayAction.EXIT_TO_MENU : OverlayAction.NONE;
+            if (gameOverExitButtonBounds.contains(inputPoint)) {
+                AudioManager.playButton();
+                return OverlayAction.EXIT_TO_MENU;
+            }
+            return OverlayAction.NONE;
         }
 
         if (overlayState == OverlayState.SETTINGS) {
@@ -232,12 +245,15 @@ public class Hud {
         updatePauseButtonBounds();
 
         if (resumeButtonBounds.contains(inputPoint)) {
+            AudioManager.playButton();
             return OverlayAction.RESUME;
         }
         if (settingsButtonBounds.contains(inputPoint)) {
+            AudioManager.playButton();
             return OverlayAction.OPEN_SETTINGS;
         }
         if (exitButtonBounds.contains(inputPoint)) {
+            AudioManager.playButton();
             return OverlayAction.EXIT_TO_MENU;
         }
         return OverlayAction.NONE;
@@ -275,35 +291,43 @@ public class Hud {
 
     private void updateLabels(GameStateMessage gameStateMessage) {
         int playerLives = gameStateMessage.getPlayerStates()
-            .stream()
-            .filter(playerState -> playerState.getId() == localPlayerId)
-            .findFirst()
-            .map(PlayerState::getLives)
-            .orElse(PLAYER_LIVES_COUNT);
+                .stream()
+                .filter(playerState -> playerState.getId() == localPlayerId)
+                .findFirst()
+                .map(PlayerState::getLives)
+                .orElse(PLAYER_LIVES_COUNT);
 
         localPlayerRoomId = gameStateMessage.getPlayerStates()
-            .stream()
-            .filter(playerState -> playerState.getId() == localPlayerId)
-            .findFirst()
-            .map(PlayerState::getRoomId)
-            .orElse(0);
+                .stream()
+                .filter(playerState -> playerState.getId() == localPlayerId)
+                .findFirst()
+                .map(PlayerState::getRoomId)
+                .orElse(0);
 
         int playerScore = gameStateMessage.getPlayerStates()
-            .stream()
-            .filter(playerState -> playerState.getId() == localPlayerId)
-            .findFirst()
-            .map(PlayerState::getScore)
-            .orElse(0);
+                .stream()
+                .filter(playerState -> playerState.getId() == localPlayerId)
+                .findFirst()
+                .map(PlayerState::getScore)
+                .orElse(0);
+    
+        int playerMoney = gameStateMessage.getPlayerStates()
+                .stream()
+                .filter(playerState -> playerState.getId() == localPlayerId)
+                .findFirst()
+                .map(PlayerState::getMoney)
+                .orElse(0);
 
         int enemiesLeft = (int) gameStateMessage.getEnemyStates()
-            .stream()
-            .filter(enemyState -> enemyState.getRoomId() == localPlayerRoomId)
-            .count();
+                .stream()
+                .filter(enemyState -> enemyState.getRoomId() == localPlayerRoomId)
+                .count();
         boolean reachedWinScore = playerScore >= WIN_POPUP_SCORE_THRESHOLD;
 
         playerLivesLabel.setText("Player HP: " + playerLives);
         playerScoreLabel.setText("Score: " + playerScore);
         enemyLivesLabel.setText("Bots left: " + enemiesLeft);
+        playerMoneyLabel.setText("Money: " + playerMoney);
         statusLabel.setText(resolveStatus(playerLives, enemiesLeft, localPlayerRoomId));
         if (!localPlayerWon && playerLives > 0 && reachedWinScore) {
             localPlayerWon = true;
@@ -339,10 +363,10 @@ public class Hud {
 
     private void renderChat(GameStateMessage gameStateMessage) {
         List<ChatMessageState> roomMessages = gameStateMessage.getChatMessages()
-            .stream()
-            .filter(message -> message.getRoomId() == localPlayerRoomId)
-            .sorted(Comparator.comparingLong(ChatMessageState::getCreatedAt))
-            .toList();
+                .stream()
+                .filter(message -> message.getRoomId() == localPlayerRoomId)
+                .sorted(Comparator.comparingLong(ChatMessageState::getCreatedAt))
+                .toList();
 
         int fromIndex = Math.max(0, roomMessages.size() - CHAT_VISIBLE_LINES);
         List<ChatMessageState> visibleMessages = roomMessages.subList(fromIndex, roomMessages.size());
@@ -358,12 +382,14 @@ public class Hud {
 
         float textY = CHAT_PANEL_Y + panelHeight - 18f;
         chatFont.setColor(Color.LIGHT_GRAY);
-        chatFont.draw(batch, chatActive ? "Chat: Enter send, Esc cancel" : "Chat: press Enter to talk", CHAT_PANEL_X + 14f, textY);
+        chatFont.draw(batch, chatActive ? "Chat: Enter send, Esc cancel" : "Chat: press Enter to talk",
+                CHAT_PANEL_X + 14f, textY);
         textY -= 26f;
 
         for (ChatMessageState message : visibleMessages) {
             chatFont.setColor(message.isBot() ? Color.SALMON : Color.WHITE);
-            chatFont.draw(batch, fitToWidth(message.getAuthor() + ": " + message.getText(), CHAT_PANEL_WIDTH - 28f), CHAT_PANEL_X + 14f, textY);
+            chatFont.draw(batch, fitToWidth(message.getAuthor() + ": " + message.getText(), CHAT_PANEL_WIDTH - 28f),
+                    CHAT_PANEL_X + 14f, textY);
             textY -= CHAT_LINE_HEIGHT;
         }
 
@@ -407,10 +433,10 @@ public class Hud {
         batch.draw(escapeWindowTexture, windowBounds.x, windowBounds.y, windowBounds.width, windowBounds.height);
         batch.setColor(0.98f, 0.18f, 0.78f, OVERLAY_WINDOW_FILL_ALPHA);
         batch.draw(uiPixelTexture,
-            windowBounds.x + windowBounds.width * 0.045f,
-            windowBounds.y + windowBounds.height * 0.055f,
-            windowBounds.width * 0.91f,
-            windowBounds.height * 0.89f);
+                windowBounds.x + windowBounds.width * 0.045f,
+                windowBounds.y + windowBounds.height * 0.055f,
+                windowBounds.width * 0.91f,
+                windowBounds.height * 0.89f);
         batch.setColor(Color.WHITE);
 
         if (overlayState == OverlayState.PAUSE) {
@@ -433,12 +459,11 @@ public class Hud {
         batch.draw(escapeWindowTexture, windowBounds.x, windowBounds.y, windowBounds.width, windowBounds.height);
         batch.setColor(0.98f, 0.18f, 0.78f, 0.30f);
         batch.draw(
-            uiPixelTexture,
-            windowBounds.x + windowBounds.width * 0.045f,
-            windowBounds.y + windowBounds.height * 0.055f,
-            windowBounds.width * 0.91f,
-            windowBounds.height * 0.89f
-        );
+                uiPixelTexture,
+                windowBounds.x + windowBounds.width * 0.045f,
+                windowBounds.y + windowBounds.height * 0.055f,
+                windowBounds.width * 0.91f,
+                windowBounds.height * 0.89f);
         batch.setColor(Color.WHITE);
 
         drawEndGameTitle(batch, windowBounds, title);
@@ -466,12 +491,11 @@ public class Hud {
         batch.draw(texture, glowX, glowY, glowWidth, glowHeight);
         batch.setColor(0.33f, 0.02f, 0.20f, PAUSE_BUTTON_FILL_ALPHA);
         batch.draw(
-            uiPixelTexture,
-            bounds.x + fillInsetX,
-            bounds.y + fillInsetY,
-            bounds.width - fillInsetX * 2f,
-            bounds.height - fillInsetY * 2f
-        );
+                uiPixelTexture,
+                bounds.x + fillInsetX,
+                bounds.y + fillInsetY,
+                bounds.width - fillInsetX * 2f,
+                bounds.height - fillInsetY * 2f);
         batch.setColor(Color.WHITE);
         batch.draw(texture, bounds.x, bounds.y, bounds.width, bounds.height);
         batch.setColor(Color.WHITE);
@@ -512,8 +536,10 @@ public class Hud {
         Rectangle windowBounds = getOverlayWindowBounds();
         float buttonWidth = windowBounds.width * PAUSE_BUTTON_WIDTH_RATIO;
         float resumeHeight = buttonWidth * pauseResumeButtonTexture.getHeight() / pauseResumeButtonTexture.getWidth();
-        float settingsHeight = buttonWidth * pauseSettingsButtonTexture.getHeight() / pauseSettingsButtonTexture.getWidth();
-        float exitHeight = buttonWidth * pauseExitToMenuButtonTexture.getHeight() / pauseExitToMenuButtonTexture.getWidth();
+        float settingsHeight = buttonWidth * pauseSettingsButtonTexture.getHeight()
+                / pauseSettingsButtonTexture.getWidth();
+        float exitHeight = buttonWidth * pauseExitToMenuButtonTexture.getHeight()
+                / pauseExitToMenuButtonTexture.getWidth();
         float gap = Math.max(PAUSE_BUTTON_MIN_GAP, windowBounds.height * 0.035f);
         float totalHeight = resumeHeight + settingsHeight + exitHeight + gap * 2f;
         float startX = windowBounds.x + (windowBounds.width - buttonWidth) * 0.5f;
@@ -534,7 +560,8 @@ public class Hud {
     private void updateGameOverButtonBounds() {
         Rectangle windowBounds = getOverlayWindowBounds();
         float buttonWidth = windowBounds.width * GAME_OVER_BUTTON_WIDTH_RATIO;
-        float buttonHeight = buttonWidth * pauseExitToMenuButtonTexture.getHeight() / pauseExitToMenuButtonTexture.getWidth();
+        float buttonHeight = buttonWidth * pauseExitToMenuButtonTexture.getHeight()
+                / pauseExitToMenuButtonTexture.getWidth();
         float buttonX = windowBounds.x + (windowBounds.width - buttonWidth) * 0.5f;
         float buttonY = windowBounds.y + windowBounds.height * GAME_OVER_BUTTON_BOTTOM_RATIO;
 

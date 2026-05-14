@@ -22,6 +22,7 @@ import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import ee.taltech.examplegame.network.ServerConnection;
 import ee.taltech.examplegame.screen.overlay.SettingsOverlay;
+import ee.taltech.examplegame.util.AudioManager;
 import message.GameJoinMessage;
 
 import static ee.taltech.examplegame.util.Sprites.uiPixelTexture;
@@ -86,6 +87,7 @@ public class TitleScreen extends ScreenAdapter {
 
     @Override
     public void show() {
+        AudioManager.playMenuMusic();
         Gdx.input.setInputProcessor(stage);
         super.show();
     }
@@ -163,6 +165,7 @@ public class TitleScreen extends ScreenAdapter {
         button.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
+                AudioManager.playButton();
                 action.run();
             }
         });

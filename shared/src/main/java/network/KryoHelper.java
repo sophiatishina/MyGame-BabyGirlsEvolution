@@ -9,13 +9,14 @@ import message.dto.Direction;
 import message.dto.EnemyState;
 import message.dto.PlayerState;
 import message.UseKnifeMessage;
+import message.dto.MoneyDropState;
 
 import java.util.ArrayList;
 
 public class KryoHelper {
 
     public static void registerClasses(Kryo kryo) {
-        System.out.println("KRYO REGISTERED WITH KNIFE ✅");
+        System.out.println("Kryo opened.");
         // all classes that you want to send over the network
         // must be registered here. To make the handling of these classes
         // easier they are all stored in the "messages" package
@@ -33,5 +34,6 @@ public class KryoHelper {
         kryo.register(message.PlayerShootingMessage.class);
         kryo.register(BossState.class);
         kryo.register(UseKnifeMessage.class);
+        kryo.register(MoneyDropState.class);
     }
 }

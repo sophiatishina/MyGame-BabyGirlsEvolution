@@ -8,6 +8,8 @@ import ee.taltech.examplegame.server.game.object.Player;
 import ee.taltech.examplegame.server.listener.ServerListener;
 import lombok.Getter;
 import ee.taltech.examplegame.server.game.object.Boss;
+import ee.taltech.examplegame.server.game.object.MoneyDrop;
+import java.awt.Rectangle;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -56,6 +58,8 @@ public class GameInstance extends Thread {
     private final List<Enemy> enemies = new ArrayList<>();
     @Getter
     private Boss boss;
+    @Getter
+    private final List<MoneyDrop> moneyDrops = new ArrayList<>();
     private int nextMainHallSpawnIndex = 0;
 
     /**
@@ -275,6 +279,35 @@ public class GameInstance extends Thread {
         return players.size();
     }
 
+    private void handleMoneyPickup() {
+        for (Player player : players) {
+            if (player.getLives() <= 0) {
+                continue;
+            }
+
+            Rectangle playerHitBox = player.getHitBox();
+
+            moneyDrops.removeIf(moneyDrop -> {
+                if (moneyDrop.getRoomId() != player.getRoomId()) {
+                    return false;
+                }
+
+                Rectangle moneyHitBox = new Rectangle(
+                        Math.round(moneyDrop.getX()),
+                        Math.round(moneyDrop.getY()),
+                        64,
+                        64);
+
+                if (playerHitBox.intersects(moneyHitBox)) {
+                    player.addMoney(1);
+                    return true;
+                }
+
+                return false;
+            });
+        }
+    }
+
     /**
      * Game loop. Updates the game state, checks for collisions, and sends updates
      * to clients.
@@ -295,15 +328,16 @@ public class GameInstance extends Thread {
                 updateEnemies();
                 updateBoss();
                 bullets.forEach(Bullet::update);
-                bullets = collisionHandler.handleCollisions(bullets, players, enemies, boss);
-
+                bullets = collisionHandler.handleCollisions(bullets, players, enemies, boss, moneyDrops);
+                moneyDrops.forEach(drop -> drop.update(1f / GAME_TICK_RATE));
+                handleMoneyPickup();
                 enemyDealtDamageHandler.handleEnemyDamage(players, enemies, boss);
                 removeDeadEnemies();
                 respawnMainHallEnemies();
             }
 
             var gameStateMessage = gameStateHandler.getGameStateMessage(players, bullets, enemies,
-                    boss, botChatService.snapshot());
+                    boss, moneyDrops, botChatService.snapshot());
             connections.forEach(connection -> connection.sendUDP(gameStateMessage));
 
             if (players.stream().allMatch(x -> x.getLives() <= 0)) {

@@ -9,6 +9,7 @@ import message.dto.Direction;
 import message.dto.EnemyState;
 import message.dto.PlayerState;
 import message.UseKnifeMessage;
+import message.dto.MoneyDropState;
 
 import java.util.ArrayList;
 
@@ -33,5 +34,6 @@ public class KryoHelper {
         kryo.register(message.PlayerShootingMessage.class);
         kryo.register(BossState.class);
         kryo.register(UseKnifeMessage.class);
+        kryo.register(MoneyDropState.class);
     }
 }

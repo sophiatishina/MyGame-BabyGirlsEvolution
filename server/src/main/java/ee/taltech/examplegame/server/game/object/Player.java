@@ -30,22 +30,19 @@ public class Player extends Character implements Stateful<PlayerState> {
     public static final float PLAYER_ACCELERATION = 0.4f;
     public static final float PLAYER_DECELERATION = 0.3f;
 
-
     // STREET COLLISIONS
     private static final List<Shape> STREET_SOLID_OBJECTS = List.of(
             createScaledRectangle(0, 0, 2520, 770),
             createScaledRectangle(2515, 0, 516, 487),
             createScaledRectangle(3030, 0, 807, 1056),
-            createScaledRectangle(0, 1099, 1056, 502)
-    );
+            createScaledRectangle(0, 1099, 1056, 502));
 
     // GARDEROBE COLLISIONS
     private static final List<Shape> GARDEROBE_SOLID_OBJECTS = List.of(
             createScaledRectangle(0f, -3.52714f, 2934.58f, 495.351f),
             createScaledRectangle(-14.1086f, 814.77f, 518.49f, 445.971f),
             createScaledRectangle(984.073f, 966.437f, 1435.55f, 33.296f),
-            createScaledRectangle(3449.55f, 624.304f, 398.567f, 1232.52f)
-    );
+            createScaledRectangle(3449.55f, 624.304f, 398.567f, 1232.52f));
 
     // MAIN HALL COLLISIONS FROM UPDATED TILED MAP
     private static final float MAIN_HALL_TILED_WIDTH = 3840f;
@@ -77,15 +74,13 @@ public class Player extends Character implements Stateful<PlayerState> {
                     "10.5814,70.5428 -342.133,211.629 -345.66,306.861 215.156,631.359 525.544,455.001 1111.05,723.064 1118.1,-7.05428 797.134,253.954 553.761,317.443"),
 
             createTiledPolygon(3103.89f, 1707.14f,
-                    "0,0 218.683,-141.086 638.413,88.1786 451.474,222.21")
-    );
+                    "0,0 218.683,-141.086 638.413,88.1786 451.474,222.21"));
 
     // DOORS
     private static final Rectangle ENTRANCE_TRIGGER = createScaledRectangle(2650, 600, 100, 200);
     private static final Rectangle EXIT_TRIGGER = createScaledRectangle(0, 1800, 100, 200);
     private static final Rectangle MAIN_HALL_TRIGGER = createScaledRectangle(3250, 260, 100, 200);
-    private static final Rectangle MAIN_HALL_TO_GARDEROBE_TRIGGER =
-            new Rectangle(60, 700, 150, 200);
+    private static final Rectangle MAIN_HALL_TO_GARDEROBE_TRIGGER = new Rectangle(60, 700, 150, 200);
 
     private static final long TELEPORT_COOLDOWN_MS = 750L;
     private static final float TELEPORT_SEARCH_STEP = 40f;
@@ -102,6 +97,7 @@ public class Player extends Character implements Stateful<PlayerState> {
     private final GameInstance game;
     private int roomId = ROOM_STREET;
     private int score = 0;
+    private int money = 0;
     private boolean inputUp, inputDown, inputLeft, inputRight;
 
     private long lastTeleportTime = 0L;
@@ -124,15 +120,20 @@ public class Player extends Character implements Stateful<PlayerState> {
     }
 
     public void updatePhysics() {
-        if (getLives() <= 0) return;
+        if (getLives() <= 0)
+            return;
 
         float currentMovementSpeed = getCurrentMovementSpeed();
         float targetVx = 0f;
         float targetVy = 0f;
-        if (inputUp) targetVy += currentMovementSpeed;
-        if (inputDown) targetVy -= currentMovementSpeed;
-        if (inputLeft) targetVx -= currentMovementSpeed;
-        if (inputRight) targetVx += currentMovementSpeed;
+        if (inputUp)
+            targetVy += currentMovementSpeed;
+        if (inputDown)
+            targetVy -= currentMovementSpeed;
+        if (inputLeft)
+            targetVx -= currentMovementSpeed;
+        if (inputRight)
+            targetVx += currentMovementSpeed;
 
         if (targetVx != 0 && targetVy != 0) {
             float len = (float) Math.sqrt(targetVx * targetVx + targetVy * targetVy);
@@ -153,20 +154,28 @@ public class Player extends Character implements Stateful<PlayerState> {
         float nextY = clamped[1];
 
         if (roomId == ROOM_STREET && entersEntrance(nextX, nextY)) {
-            velocityX = 0f; velocityY = 0f;
-            teleportToGarderobe(); return;
+            velocityX = 0f;
+            velocityY = 0f;
+            teleportToGarderobe();
+            return;
         }
         if (roomId == ROOM_GARDEROBE && entersMainHall(nextX, nextY)) {
-            velocityX = 0f; velocityY = 0f;
-            teleportToMainHall(); return;
+            velocityX = 0f;
+            velocityY = 0f;
+            teleportToMainHall();
+            return;
         }
         if (roomId == ROOM_MAIN_HALL && entersMainHallBack(nextX, nextY)) {
-            velocityX = 0f; velocityY = 0f;
-            teleportToGarderobeFromMainHall(); return;
+            velocityX = 0f;
+            velocityY = 0f;
+            teleportToGarderobeFromMainHall();
+            return;
         }
         if (roomId == ROOM_GARDEROBE && entersExit(nextX, nextY)) {
-            velocityX = 0f; velocityY = 0f;
-            teleportToStreet(); return;
+            velocityX = 0f;
+            velocityY = 0f;
+            teleportToStreet();
+            return;
         }
 
         if (collidesWithSolidObject(nextX, oldY) || collidesWithEnemy(nextX, oldY)) {
@@ -180,13 +189,13 @@ public class Player extends Character implements Stateful<PlayerState> {
         setX(nextX);
         setY(nextY);
     }
+
     private boolean collidesWithSolidObject(float nextX, float nextY) {
         Rectangle playerHitBox = new Rectangle(
                 Math.round(nextX),
                 Math.round(nextY),
                 Math.round(getCurrentWidth()),
-                Math.round(getCurrentHeight())
-        );
+                Math.round(getCurrentHeight()));
         List<Shape> solids;
         if (roomId == ROOM_MAIN_HALL) {
             solids = MAIN_HALL_SOLID_OBJECTS;
@@ -197,7 +206,8 @@ public class Player extends Character implements Stateful<PlayerState> {
     }
 
     private boolean collidesWithEnemy(float nextX, float nextY) {
-        Rectangle playerHitBox = HitBoxBuilder.constructHitBox(nextX, nextY, getCurrentWidth(), getCurrentHeight(), HitBoxProfile.PLAYER);
+        Rectangle playerHitBox = HitBoxBuilder.constructHitBox(nextX, nextY, getCurrentWidth(), getCurrentHeight(),
+                HitBoxProfile.PLAYER);
 
         return game.getEnemies().stream()
                 .filter(enemy -> enemy.getLives() > 0)
@@ -207,53 +217,53 @@ public class Player extends Character implements Stateful<PlayerState> {
     }
 
     private boolean entersEntrance(float nextX, float nextY) {
-        if (System.currentTimeMillis() - lastTeleportTime < TELEPORT_COOLDOWN_MS) return false;
+        if (System.currentTimeMillis() - lastTeleportTime < TELEPORT_COOLDOWN_MS)
+            return false;
 
         Rectangle playerHitBox = new Rectangle(
                 Math.round(nextX),
                 Math.round(nextY),
                 Math.round(getCurrentWidth()),
-                Math.round(getCurrentHeight())
-        );
+                Math.round(getCurrentHeight()));
 
         return playerHitBox.intersects(ENTRANCE_TRIGGER);
     }
 
     private boolean entersExit(float nextX, float nextY) {
-        if (System.currentTimeMillis() - lastTeleportTime < TELEPORT_COOLDOWN_MS) return false;
+        if (System.currentTimeMillis() - lastTeleportTime < TELEPORT_COOLDOWN_MS)
+            return false;
 
         Rectangle playerHitBox = new Rectangle(
                 Math.round(nextX),
                 Math.round(nextY),
                 Math.round(getCurrentWidth()),
-                Math.round(getCurrentHeight())
-        );
+                Math.round(getCurrentHeight()));
 
         return playerHitBox.intersects(EXIT_TRIGGER);
     }
 
     private boolean entersMainHall(float nextX, float nextY) {
-        if (System.currentTimeMillis() - lastTeleportTime < TELEPORT_COOLDOWN_MS) return false;
+        if (System.currentTimeMillis() - lastTeleportTime < TELEPORT_COOLDOWN_MS)
+            return false;
 
         Rectangle playerHitBox = new Rectangle(
                 Math.round(nextX),
                 Math.round(nextY),
                 Math.round(getCurrentWidth()),
-                Math.round(getCurrentHeight())
-        );
+                Math.round(getCurrentHeight()));
 
         return playerHitBox.intersects(MAIN_HALL_TRIGGER);
     }
 
     private boolean entersMainHallBack(float nextX, float nextY) {
-        if (System.currentTimeMillis() - lastTeleportTime < TELEPORT_COOLDOWN_MS) return false;
+        if (System.currentTimeMillis() - lastTeleportTime < TELEPORT_COOLDOWN_MS)
+            return false;
 
         Rectangle playerHitBox = new Rectangle(
                 Math.round(nextX),
                 Math.round(nextY),
                 Math.round(getCurrentWidth()),
-                Math.round(getCurrentHeight())
-        );
+                Math.round(getCurrentHeight()));
 
         return playerHitBox.intersects(MAIN_HALL_TO_GARDEROBE_TRIGGER);
     }
@@ -303,11 +313,13 @@ public class Player extends Character implements Stateful<PlayerState> {
     }
 
     private float[] findSafeTeleportPosition(float preferredX, float preferredY) {
-        float clampedPreferredX = Math.max(ARENA_LOWER_BOUND_X, Math.min(preferredX, ARENA_UPPER_BOUND_X - getCurrentWidth()));
-        float clampedPreferredY = Math.max(ARENA_LOWER_BOUND_Y, Math.min(preferredY, ARENA_UPPER_BOUND_Y - getCurrentHeight()));
+        float clampedPreferredX = Math.max(ARENA_LOWER_BOUND_X,
+                Math.min(preferredX, ARENA_UPPER_BOUND_X - getCurrentWidth()));
+        float clampedPreferredY = Math.max(ARENA_LOWER_BOUND_Y,
+                Math.min(preferredY, ARENA_UPPER_BOUND_Y - getCurrentHeight()));
 
         if (isSafePosition(clampedPreferredX, clampedPreferredY)) {
-            return new float[]{clampedPreferredX, clampedPreferredY};
+            return new float[] { clampedPreferredX, clampedPreferredY };
         }
 
         for (int radius = 1; radius <= TELEPORT_SEARCH_RADIUS; radius++) {
@@ -316,17 +328,19 @@ public class Player extends Character implements Stateful<PlayerState> {
                     float candidateX = clampedPreferredX + offsetX * TELEPORT_SEARCH_STEP;
                     float candidateY = clampedPreferredY + offsetY * TELEPORT_SEARCH_STEP;
 
-                    candidateX = Math.max(ARENA_LOWER_BOUND_X, Math.min(candidateX, ARENA_UPPER_BOUND_X - getCurrentWidth()));
-                    candidateY = Math.max(ARENA_LOWER_BOUND_Y, Math.min(candidateY, ARENA_UPPER_BOUND_Y - getCurrentHeight()));
+                    candidateX = Math.max(ARENA_LOWER_BOUND_X,
+                            Math.min(candidateX, ARENA_UPPER_BOUND_X - getCurrentWidth()));
+                    candidateY = Math.max(ARENA_LOWER_BOUND_Y,
+                            Math.min(candidateY, ARENA_UPPER_BOUND_Y - getCurrentHeight()));
 
                     if (isSafePosition(candidateX, candidateY)) {
-                        return new float[]{candidateX, candidateY};
+                        return new float[] { candidateX, candidateY };
                     }
                 }
             }
         }
 
-        return new float[]{clampedPreferredX, clampedPreferredY};
+        return new float[] { clampedPreferredX, clampedPreferredY };
     }
 
     private float[] findSpawnNearExitTrigger() {
@@ -354,8 +368,7 @@ public class Player extends Character implements Stateful<PlayerState> {
                 Math.round(x * scaleX),
                 Math.round(convertedY * scaleY),
                 Math.round(w * scaleX),
-                Math.round(h * scaleY)
-        );
+                Math.round(h * scaleY));
     }
 
     private static boolean intersects(Rectangle hitBox, Shape solid) {
@@ -373,7 +386,8 @@ public class Player extends Character implements Stateful<PlayerState> {
         boolean first = true;
 
         for (String vertex : vertices) {
-            if (vertex.isBlank()) continue;
+            if (vertex.isBlank())
+                continue;
 
             String[] xy = vertex.split(",");
             float localX = Float.parseFloat(xy[0]);
@@ -393,7 +407,7 @@ public class Player extends Character implements Stateful<PlayerState> {
         path.closePath();
         return new Area(path);
     }
-    
+
     @Override
     public PlayerState getState() {
         PlayerState state = new PlayerState();
@@ -403,7 +417,12 @@ public class Player extends Character implements Stateful<PlayerState> {
         state.setLives(getLives());
         state.setRoomId(roomId);
         state.setScore(score);
+        state.setMoney(money);
         return state;
+    }
+
+    public void addMoney(int amount) {
+        money += amount;
     }
 
     public void addScore(int scoreDelta) {
@@ -421,8 +440,7 @@ public class Player extends Character implements Stateful<PlayerState> {
                 targetY,
                 getId(),
                 false,
-                roomId
-        ));
+                roomId));
     }
 
     public void dispose() {

@@ -78,6 +78,7 @@ sprites/garderobe_map.tmx
 sprites/girl.png
 sprites/line.png
 sprites/mainhall_map.tmx
+sprites/money.png
 sprites/pause_exit_to_menu_button.png
 sprites/pause_resume_button.png
 sprites/pause_settings_button.png

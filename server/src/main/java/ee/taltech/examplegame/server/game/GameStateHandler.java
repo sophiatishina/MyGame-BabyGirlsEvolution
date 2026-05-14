@@ -5,11 +5,12 @@ import ee.taltech.examplegame.server.game.object.Enemy;
 import ee.taltech.examplegame.server.game.object.Player;
 import ee.taltech.examplegame.server.game.object.Stateful;
 import ee.taltech.examplegame.server.game.object.Boss;
-import message.dto.BossState;
 import lombok.Getter;
 import lombok.Setter;
 import message.GameStateMessage;
 import message.dto.ChatMessageState;
+import ee.taltech.examplegame.server.game.object.MoneyDrop;
+import com.esotericsoftware.minlog.Log;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +35,7 @@ public class GameStateHandler {
             List<Bullet> bullets,
             List<Enemy> enemies,
             Boss boss,
+            List<MoneyDrop> moneyDrops,
             List<ChatMessageState> chatMessages) {
         var playerStates = collectStates(players);
 
@@ -41,10 +43,13 @@ public class GameStateHandler {
 
         var enemyStates = collectStates(enemies);
 
+        var moneyDropStates = collectStates(moneyDrops);
+
         var gameStateMessage = new GameStateMessage();
         gameStateMessage.setPlayerStates(playerStates);
         gameStateMessage.setBulletStates(bulletStates);
         gameStateMessage.setEnemyStates(enemyStates);
+        gameStateMessage.setMoneyDropStates(moneyDropStates);
         gameStateMessage.setBossState(boss == null ? null : boss.getBossState());
         gameStateMessage.setChatMessages(new ArrayList<>(chatMessages));
         gameStateMessage.setGameTime(Math.round(gameTime));

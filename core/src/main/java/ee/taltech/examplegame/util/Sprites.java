@@ -61,6 +61,7 @@ public class Sprites {
     public static final TextureRegion finalUpRegion = createTrimmedRegion("sprites/final_up.png", finalUpTexture);
     public static final TextureRegion finalDownRegion = createTrimmedRegion("sprites/final_down.png", finalDownTexture);
     public static final Texture uiPixelTexture = createUiPixelTexture();
+    public static final Texture moneyTexture = new Texture("sprites/money.png");
 
     private static Texture createUiPixelTexture() {
         Pixmap pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);

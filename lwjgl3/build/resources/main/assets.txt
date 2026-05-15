@@ -56,6 +56,7 @@ sounds/heels.mp3
 sounds/levelup.mp3
 sounds/lost.mp3
 sounds/menu.mp3
+sounds/money.mp3
 sounds/street.mp3
 sounds/win.mp3
 sprites/Garderobe.png

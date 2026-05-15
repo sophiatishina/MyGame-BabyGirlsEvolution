@@ -12,7 +12,7 @@ public class Constants {
     private static final float DEFAULT_CHARACTER_HEIGHT_IN_PIXELS = 200f;
     private static final float DEFAULT_CHARACTER_WIDTH_IN_PIXELS = 200f;
     public static final float PLAYER_SIZE_SCALE = 0.7875f;
-    public static final int PLAYER_LIVES_COUNT = 50;
+    public static final int PLAYER_LIVES_COUNT = 100;
     public static final float PLAYER_HEIGHT_IN_PIXELS = DEFAULT_CHARACTER_HEIGHT_IN_PIXELS * PLAYER_SIZE_SCALE;
     public static final float PLAYER_WIDTH_IN_PIXELS = DEFAULT_CHARACTER_WIDTH_IN_PIXELS * PLAYER_SIZE_SCALE;
     public static final int SCORE_PER_BOT_KILL = 10;
@@ -35,8 +35,7 @@ public class Constants {
     public static final float ENEMY_HEIGHT_IN_PIXELS = DEFAULT_CHARACTER_HEIGHT_IN_PIXELS;
     public static final float ENEMY_WIDTH_IN_PIXELS = DEFAULT_CHARACTER_WIDTH_IN_PIXELS;
     public static final long ENEMY_SHOOT_TIMEOUT_IN_MILLIS = 1800;
-    public static final float ENEMY_SHOOT_ALIGNMENT_THRESHOLD = 50f;
-    public static final float ENEMY_SHOOT_RANGE_IN_PIXELS = 260f;
+    public static final float ENEMY_SHOOT_RANGE_IN_PIXELS = 850f;
     public static final float ENEMY_FOLLOW_TOLERANCE_IN_PIXELS = 24f;
     public static final float ENEMY_LIFEBAR_WIDTH_IN_PIXELS = ENEMY_WIDTH_IN_PIXELS;
     public static final float ENEMY_LIFEBAR_HEIGHT_IN_PIXELS = 6f;

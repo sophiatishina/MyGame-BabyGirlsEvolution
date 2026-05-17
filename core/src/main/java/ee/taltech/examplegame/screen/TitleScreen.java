@@ -20,6 +20,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
+import ee.taltech.examplegame.Main;
 import ee.taltech.examplegame.network.ServerConnection;
 import ee.taltech.examplegame.screen.overlay.SettingsOverlay;
 import ee.taltech.examplegame.util.AudioManager;
@@ -39,6 +40,7 @@ public class TitleScreen extends ScreenAdapter {
     private static final float BUTTON_HOVER_TIME = 0.09f;
     private static final float OVERLAY_BACKDROP_ALPHA = 0.55f;
 
+    private final Game game; // Reference to the game instance
     private final Stage stage;
     private final ScreenViewport viewport;
     private final Texture titleImage;
@@ -53,6 +55,7 @@ public class TitleScreen extends ScreenAdapter {
     private boolean settingsOverlayVisible;
 
     public TitleScreen(Game game) {
+        this.game = game; // Store the game instance
         viewport = new ScreenViewport();
         stage = new Stage(viewport);
 
@@ -154,6 +157,10 @@ public class TitleScreen extends ScreenAdapter {
     public void hide() {
         if (Gdx.input.getInputProcessor() == stage) {
             Gdx.input.setInputProcessor(null);
+        }
+        // Clear the inventory when transitioning to the title screen
+        if (game instanceof Main) {
+            ((Main) game).inventory.clear();
         }
         super.hide();
     }

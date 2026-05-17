@@ -106,6 +106,7 @@ public class LobbyScreen extends ScreenAdapter {
     Texture gun;
     String hoveredItem = "";
     BitmapFont font = new BitmapFont();
+    private final BitmapFont shopPriceFont = getArialFont(24);
     private final BitmapFont lobbyButtonFont = getArialFont(28);
     private final NinePatch modeWindowPatch = new NinePatch(escapeWindowTexture, 72, 72, 72, 72);
     private final Texture lobbyButtonTexture = new Texture("button/title_menu_button_outline.png");
@@ -131,6 +132,7 @@ public class LobbyScreen extends ScreenAdapter {
     private Texture inventar;
     private Texture buyBtn;
     private Main.ItemType[] shopItemTypes;
+    private int[] shopItemPrices;
     private boolean alreadyJoined = false;
     private final Rectangle inventorySlotBounds = new Rectangle();
     private final Rectangle overlayWindowBounds = new Rectangle();
@@ -161,6 +163,7 @@ public class LobbyScreen extends ScreenAdapter {
         myStoryTexture = new Texture("sprites/myStory.png");
         maliskaStoryTexture = new Texture("sprites/maliska1.png");
         storyFont.setColor(Color.WHITE);
+        shopPriceFont.setColor(Color.WHITE);
         background = new Texture("sprites/sexLobby.jpg");
         player = new Texture("sprites/girl.png");
         shopFrame = new Texture("sprites/ramkashop.png");
@@ -193,6 +196,13 @@ public class LobbyScreen extends ScreenAdapter {
                 "Knife: fast attack, high bleed damage",
                 "Gun: medium damage, long range",
                 "Vitamins: small health boost"
+
+        };
+        shopItemPrices = new int[] {
+                1,   // KNIFE
+                10,   // GUN
+                5,   // VODKA
+                8,  // VITAMINS
         };
 
         stage = new Stage(new ScreenViewport());
@@ -349,8 +359,16 @@ public class LobbyScreen extends ScreenAdapter {
                 float buyW = 150;
                 float buyH = 80;
                 float buyX = itemX + 60;
-                float buyY = startY + itemHeight - buyH - 350;
+                float buyY = startY + itemHeight - buyH - 370;
                 batch.draw(buyBtn, buyX, buyY, buyW, buyH);
+                String priceText = shopItemPrices[itemIndex] + " money";
+
+                shopPriceFont.draw(
+                        batch,
+                        priceText,
+                        itemX + 90f,
+                        buyY + 105f
+                );
             }
 
             float arrowW = 300;
@@ -454,6 +472,7 @@ public class LobbyScreen extends ScreenAdapter {
         inventar.dispose();
         buyBtn.dispose();
         font.dispose();
+        shopPriceFont.dispose();
         lobbyButtonFont.dispose();
         lobbyButtonTexture.dispose();
         lobbyButtonFillTexture.dispose();
@@ -735,9 +754,22 @@ public class LobbyScreen extends ScreenAdapter {
                 }
 
                 Main mainGame = (Main) game;
-                if (mainGame.inventory.size() < Main.MAX_INVENTORY_SIZE || mainGame.inventory.containsKey(shopItemTypes[itemIndex])) {
+
+                int itemPrice = shopItemPrices[itemIndex];
+
+                if (mainGame.playerMoney < itemPrice) {
+                    System.out.println("Not enough money");
+                    return;
+                }
+
+                if (mainGame.inventory.size() < Main.MAX_INVENTORY_SIZE
+                        || mainGame.inventory.containsKey(shopItemTypes[itemIndex])) {
+
                     mainGame.inventory.merge(shopItemTypes[itemIndex], 1, Integer::sum);
-                    System.out.println("Added: " + shopItemNames[itemIndex]);
+
+                    mainGame.playerMoney -= itemPrice;
+
+                    System.out.println("Bought: " + shopItemNames[itemIndex]);
                 }
                 return;
             }

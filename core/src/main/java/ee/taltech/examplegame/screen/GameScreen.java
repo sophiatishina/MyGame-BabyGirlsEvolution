@@ -439,7 +439,7 @@ public class GameScreen extends ScreenAdapter {
         spriteBatch.draw(escWindowTexture, windowX, windowY, windowWidth, windowHeight);
 
         float inventoryBarX = windowX + (windowWidth - PINK_INVENTORY_BAR_WIDTH) / 2f;
-        float inventoryBarY = windowY + windowHeight * 0.05f;
+        float inventoryBarY = windowY + windowHeight * 0.12f;
         spriteBatch.draw(
                 inventoryBarTexture,
                 inventoryBarX,
@@ -1198,6 +1198,13 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void renderShopWindow(float windowX, float windowY, float windowWidth, float windowHeight) {
+        if (showShop) {
+            // Render semi-transparent overlay
+            spriteBatch.setColor(0f, 0f, 0f, 0.5f); // Black with 50% opacity
+            spriteBatch.draw(whitePixelTexture, 0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+            spriteBatch.setColor(1f, 1f, 1f, 1f); // Reset color to default
+        }
+
         float w = SHOP_FRAME_WIDTH;
         float h = SHOP_FRAME_HEIGHT;
 

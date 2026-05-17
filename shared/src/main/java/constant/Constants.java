@@ -11,7 +11,7 @@ public class Constants {
     // --- player constants ---
     private static final float DEFAULT_CHARACTER_HEIGHT_IN_PIXELS = 200f;
     private static final float DEFAULT_CHARACTER_WIDTH_IN_PIXELS = 200f;
-    public static final float PLAYER_SIZE_SCALE = 0.7875f;
+    private static final float PLAYER_SIZE_SCALE = 0.7875f;
     public static final int PLAYER_LIVES_COUNT = 100;
     public static final float PLAYER_HEIGHT_IN_PIXELS = DEFAULT_CHARACTER_HEIGHT_IN_PIXELS * PLAYER_SIZE_SCALE;
     public static final float PLAYER_WIDTH_IN_PIXELS = DEFAULT_CHARACTER_WIDTH_IN_PIXELS * PLAYER_SIZE_SCALE;
@@ -27,14 +27,14 @@ public class Constants {
     public static final float PLAYER_DECELERATION = 0.3f;
 
     // --- enemy constants ---
-    public static final int ENEMY_LIVES_COUNT = 10;
+    public static final int ENEMY_LIVES_COUNT = 5;
     public static final int ENEMY_COUNT_IN_GARDEROBE = 1;
     public static final int ENEMY_COUNT_IN_MAIN_HALL = 3;
     public static final long ENEMY_RESPAWN_TIMEOUT_IN_MILLIS = 10000L;
     public static final float ENEMY_SPEED = 0.50f;
     public static final float ENEMY_HEIGHT_IN_PIXELS = DEFAULT_CHARACTER_HEIGHT_IN_PIXELS;
     public static final float ENEMY_WIDTH_IN_PIXELS = DEFAULT_CHARACTER_WIDTH_IN_PIXELS;
-    public static final long ENEMY_SHOOT_TIMEOUT_IN_MILLIS = 1800;
+    public static final long ENEMY_SHOOT_TIMEOUT_IN_MILLIS = 3000;
     public static final float ENEMY_SHOOT_RANGE_IN_PIXELS = 850f;
     public static final float ENEMY_FOLLOW_TOLERANCE_IN_PIXELS = 24f;
     public static final float ENEMY_LIFEBAR_WIDTH_IN_PIXELS = ENEMY_WIDTH_IN_PIXELS;
@@ -44,8 +44,6 @@ public class Constants {
     public static final float ENEMY_HITBOX_INSET_Y = ENEMY_HEIGHT_IN_PIXELS * 0.25f;
     public static final float CHARACTER_HITBOX_INSET_X = -PLAYER_WIDTH_IN_PIXELS * 0.025f;
     public static final float CHARACTER_HITBOX_INSET_Y = -PLAYER_HEIGHT_IN_PIXELS * 0.025f;
-    public static final float CHARACTER_HEIGHT_IN_PIXELS = PLAYER_HEIGHT_IN_PIXELS;
-    public static final float CHARACTER_WIDTH_IN_PIXELS = PLAYER_WIDTH_IN_PIXELS;
     public static final long HIT_COOLDOWN = 300;
 
     // --- bullet constants ---
@@ -57,7 +55,6 @@ public class Constants {
 
     // --- game constants ---
     public static final int GAME_TICK_RATE = 60;
-    public static final int PLAYER_COUNT_IN_GAME = 1;
     // current values enforce the bounds at the edges of a default-size LibGDX window (defined in Lwjgl3Launcher)
     // changing these constants won't modify the size of the GameScreen
     public static final int ARENA_LOWER_BOUND_X = 0;

@@ -125,7 +125,7 @@ public class GameInstance extends Thread {
         boss = new Boss(
                 ARENA_UPPER_BOUND_X / 2f,
                 ARENA_UPPER_BOUND_Y / 2f,
-                300,
+                100,
                 ROOM_MAIN_HALL);
     }
 

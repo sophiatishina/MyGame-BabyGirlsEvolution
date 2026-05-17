@@ -40,8 +40,7 @@ public abstract class Character implements CollisionTarget {
     }
 
     /**
-     * Decrease lives by 1 if hit by an enemy.
-     * Implements a cooldown to prevent multiple rapid hits.
+     * Decreases lives by 1 with a cooldown to prevent rapid repeated damage.
      */
     public void decreaseLives() {
         long currentTime = System.currentTimeMillis();
@@ -52,7 +51,6 @@ public abstract class Character implements CollisionTarget {
             lastTimeOfReceivingDamage = currentTime;
         }
     }
-
 
     @Override
     public abstract Rectangle getHitBox();

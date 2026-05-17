@@ -85,7 +85,7 @@ public class GameScreen extends ScreenAdapter {
     private static final float STORE_UNLOCK_NOTIFICATION_MARGIN = 28f;
     private static final float STORE_UNLOCK_NOTIFICATION_MIN_WIDTH = 420f;
     private static final String STORE_UNLOCK_NOTIFICATION_TITLE = "New item unlocked in the store!";
-    private static final String STORE_UNLOCK_NOTIFICATION_BODY = "Pick it up before the final boss fight.";
+    private static final String STORE_UNLOCK_NOTIFICATION_BODY = "Pick it up for the final boss fight.";
 
     private final Game game;
     private final GameStateManager gameStateManager;
@@ -360,7 +360,6 @@ public class GameScreen extends ScreenAdapter {
 
                     if (playerState.getMoney() > mainGame.playerMoney) {
                         mainGame.playerMoney = playerState.getMoney();
-                        previousLocalMoney = mainGame.playerMoney;
                     }
                 });
 

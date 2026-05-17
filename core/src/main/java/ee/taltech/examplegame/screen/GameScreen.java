@@ -22,6 +22,7 @@ import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
+import message.dto.EnemyState;
 
 import ee.taltech.examplegame.Main;
 import ee.taltech.examplegame.game.Arena;
@@ -99,6 +100,7 @@ public class GameScreen extends ScreenAdapter {
     private final Rectangle inventorySlotBounds = new Rectangle();
     private final Rectangle shopButtonBounds = new Rectangle();
     private final BitmapFont storeUnlockNotificationFont;
+    private final BitmapFont inventoryCountFont;
     private final GlyphLayout storeUnlockNotificationLayout = new GlyphLayout();
     private GameStateMessage pausedGameState;
     private static final float WALK_SOUND_POSITION_EPSILON = 0.05f;
@@ -145,31 +147,6 @@ public class GameScreen extends ScreenAdapter {
             this.time = 0f;
         }
     }
-
-    private static class ShopLayout {
-        float scale;
-        float frameX;
-        float frameY;
-        float frameWidth;
-        float frameHeight;
-        float cancelX;
-        float cancelY;
-        float cancelWidth;
-        float cancelHeight;
-        float itemWidth;
-        float itemHeight;
-        float startX;
-        float startY;
-        float spacing;
-        float buyWidth;
-        float buyHeight;
-        float arrowX;
-        float arrowY;
-        float arrowWidth;
-        float arrowHeight;
-    }
-
-    private final ShopLayout shopLayout = new ShopLayout();
 
     private final Texture whitePixelTexture;
     private float spawnFlashTimer = 0f;
@@ -221,6 +198,8 @@ public class GameScreen extends ScreenAdapter {
         hud = new Hud(spriteBatch);
         chatInputController = new ChatInputController();
         storeUnlockNotificationFont = getArialFont(18);
+        inventoryCountFont = getArialFont(24);
+        inventoryCountFont.setColor(Color.WHITE);
 
         InputAdapter overlayInputBlocker = new InputAdapter() {
             @Override
@@ -450,6 +429,7 @@ public class GameScreen extends ScreenAdapter {
         Main mainGame = (Main) game;
         int visibleItemCount = Math.min(mainGame.inventory.size(), INVENTORY_SLOT_SOURCE_X.length);
         for (int i = 0; i < visibleItemCount; i++) {
+            Main.ItemType itemType = mainGame.inventory.keySet().toArray(new Main.ItemType[0])[i];
             Rectangle slotBounds = getInventorySlotBounds(
                     i,
                     inventoryBarX,
@@ -461,11 +441,21 @@ public class GameScreen extends ScreenAdapter {
 
             drawTextureContained(
                     spriteBatch,
-                    getTextureForItem(mainGame.inventory.get(i)),
+                    getTextureForItem(itemType),
                     slotBounds.x + INVENTORY_ITEM_INSET,
                     slotBounds.y + INVENTORY_ITEM_INSET,
                     slotBounds.width - INVENTORY_ITEM_INSET * 2f,
                     slotBounds.height - INVENTORY_ITEM_INSET * 2f);
+            int itemCount = mainGame.inventory.get(itemType);
+
+            if (itemCount > 1) {
+                inventoryCountFont.draw(
+                        spriteBatch,
+                        String.valueOf(itemCount),
+                        slotBounds.x + slotBounds.width - 28f,
+                        slotBounds.y + slotBounds.height - 8f
+                );
+            }
         }
 
         float shopWidth = SHOP_BUTTON_WIDTH;
@@ -631,6 +621,7 @@ public class GameScreen extends ScreenAdapter {
 
         hud.dispose();
         storeUnlockNotificationFont.dispose();
+        inventoryCountFont.dispose();
         spriteBatch.dispose();
         super.dispose();
 
@@ -784,7 +775,7 @@ public class GameScreen extends ScreenAdapter {
 
         return gameStateMessage.getEnemyStates()
                 .stream()
-                .map(enemyState -> enemyState.getId())
+                .map(EnemyState::getId)
                 .collect(Collectors.toSet());
     }
 
@@ -918,6 +909,7 @@ public class GameScreen extends ScreenAdapter {
         spriteBatch.draw(inventoryBarTexture, invX, invY, BOTTOM_INVENTORY_BAR_WIDTH, BOTTOM_INVENTORY_BAR_HEIGHT);
         int visibleItemCount = Math.min(mainGame.inventory.size(), INVENTORY_SLOT_SOURCE_X.length);
         for (int i = 0; i < visibleItemCount; i++) {
+            Main.ItemType itemType = mainGame.inventory.keySet().toArray(new Main.ItemType[0])[i];
             Rectangle slotBounds = getInventorySlotBounds(
                     i,
                     invX,
@@ -929,15 +921,27 @@ public class GameScreen extends ScreenAdapter {
 
             drawTextureContained(
                     spriteBatch,
-                    getTextureForItem(mainGame.inventory.get(i)),
+                    getTextureForItem(itemType),
                     slotBounds.x + INVENTORY_ITEM_INSET,
                     slotBounds.y + INVENTORY_ITEM_INSET,
                     slotBounds.width - INVENTORY_ITEM_INSET * 2f,
                     slotBounds.height - INVENTORY_ITEM_INSET * 2f);
+
+            int itemCount = mainGame.inventory.get(itemType);
+
+            if (itemCount > 1) {
+                inventoryCountFont.draw(
+                        spriteBatch,
+                        String.valueOf(itemCount),
+                        slotBounds.x + slotBounds.width - 18f,
+                        slotBounds.y + 22f
+                );
+            }
         }
 
         spriteBatch.end();
     }
+
 
     private void handleInventoryClick() {
         if (!Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
@@ -953,8 +957,8 @@ public class GameScreen extends ScreenAdapter {
         float touchX = Gdx.input.getX();
         float touchY = Gdx.graphics.getHeight() - Gdx.input.getY();
 
-        int visibleItemCount = Math.min(mainGame.inventory.size(), INVENTORY_SLOT_SOURCE_X.length);
-        for (int i = 0; i < visibleItemCount; i++) {
+        for (int i = 0; i < mainGame.inventory.size(); i++) {
+            Main.ItemType itemType = mainGame.inventory.keySet().toArray(new Main.ItemType[0])[i];
             Rectangle slotBounds = getInventorySlotBounds(
                     i,
                     invX,
@@ -965,35 +969,45 @@ public class GameScreen extends ScreenAdapter {
                     BOTTOM_INVENTORY_BAR_HEIGHT);
 
             if (slotBounds.contains(touchX, touchY)) {
-                useItem(mainGame.inventory.get(i), i);
+                useItem(itemType);
                 return;
             }
         }
     }
 
-    private void useItem(Main.ItemType itemType, int index) {
-        Main mainGame = (Main) game;
-
+    private void useItem(Main.ItemType itemType) {
         switch (itemType) {
             case VODKA -> {
                 triggerBoyAnimation();
-                mainGame.inventory.remove(index);
+                consumeItem(itemType);
             }
             case VITAMINS -> {
                 vitaminsEffectActive = true;
                 vitaminsEffectTime = 0f;
-                mainGame.inventory.remove(index);
+                consumeItem(itemType);
             }
             case KNIFE -> {
                 UseKnifeMessage useKnifeMessage = new UseKnifeMessage();
                 ServerConnection.getInstance().getClient().sendTCP(useKnifeMessage);
-                mainGame.inventory.remove(index);
+                consumeItem(itemType);
             }
             case GUN -> {
                 gunEffectActive = true;
                 gunEffectTime = 0f;
-                mainGame.inventory.remove(index);
+                consumeItem(itemType);
             }
+        }
+    }
+
+    private void consumeItem(Main.ItemType itemType) {
+        Main mainGame = (Main) game;
+
+        int count = mainGame.inventory.getOrDefault(itemType, 0);
+
+        if (count <= 1) {
+            mainGame.inventory.remove(itemType);
+        } else {
+            mainGame.inventory.put(itemType, count - 1);
         }
     }
 
@@ -1219,10 +1233,7 @@ public class GameScreen extends ScreenAdapter {
 
         float startX = frameX + 310f;
         float startY = frameY + h - SHOP_ITEM_HEIGHT - 90f;
-        float spacing = SHOP_ITEM_SPACING;
         int startIndex = shopPage * SHOP_ITEMS_PER_PAGE;
-
-        Main mainGame = (Main) game;
 
         for (int i = 0; i < SHOP_ITEMS_PER_PAGE; i++) {
             int itemIndex = startIndex + i;
@@ -1230,7 +1241,7 @@ public class GameScreen extends ScreenAdapter {
                 break;
             }
 
-            float itemX = startX + i * (SHOP_ITEM_WIDTH + spacing);
+            float itemX = startX + i * (SHOP_ITEM_WIDTH + SHOP_ITEM_SPACING);
             spriteBatch.draw(shopItems[itemIndex], itemX, startY, SHOP_ITEM_WIDTH, SHOP_ITEM_HEIGHT);
 
             if (isKnifeLocked(itemIndex)) {
@@ -1270,6 +1281,9 @@ public class GameScreen extends ScreenAdapter {
         float frameX = windowX + (windowWidth - w) / 2f;
         float frameY = windowY + (windowHeight - h) / 2f;
 
+        float startX = frameX + 310f;
+        float startY = frameY + h - SHOP_ITEM_HEIGHT - 90f;
+
         float cancelX = frameX + w - SHOP_CANCEL_WIDTH - 70f;
         float cancelY = frameY + h - SHOP_CANCEL_HEIGHT - 50f;
         if (touchX >= cancelX && touchX <= cancelX + SHOP_CANCEL_WIDTH
@@ -1279,11 +1293,6 @@ public class GameScreen extends ScreenAdapter {
             return;
         }
 
-        float itemWidth = SHOP_ITEM_WIDTH;
-        float itemHeight = SHOP_ITEM_HEIGHT;
-        float startX = frameX + 310f;
-        float startY = frameY + h - itemHeight - 90f;
-        float spacing = SHOP_ITEM_SPACING;
         int startIndex = shopPage * SHOP_ITEMS_PER_PAGE;
 
         for (int i = 0; i < SHOP_ITEMS_PER_PAGE; i++) {
@@ -1292,9 +1301,9 @@ public class GameScreen extends ScreenAdapter {
                 break;
             }
 
-            float itemX = startX + i * (itemWidth + spacing);
+            float itemX = startX + i * (SHOP_ITEM_WIDTH + SHOP_ITEM_SPACING);
             float buyX = itemX + 60f;
-            float buyY = startY + itemHeight - SHOP_BUY_HEIGHT - 350f;
+            float buyY = startY + SHOP_ITEM_HEIGHT - SHOP_BUY_HEIGHT - 350f;
 
             if (touchX >= buyX && touchX <= buyX + SHOP_BUY_WIDTH
                     && touchY >= buyY && touchY <= buyY + SHOP_BUY_HEIGHT) {
@@ -1306,8 +1315,8 @@ public class GameScreen extends ScreenAdapter {
                 }
 
                 Main mainGame = (Main) game;
-                if (mainGame.inventory.size() < Main.MAX_INVENTORY_SIZE) {
-                    mainGame.inventory.add(shopItemTypes[itemIndex]);
+                if (mainGame.inventory.size() < Main.MAX_INVENTORY_SIZE || mainGame.inventory.containsKey(shopItemTypes[itemIndex])) {
+                    mainGame.inventory.merge(shopItemTypes[itemIndex], 1, Integer::sum);
                     System.out.println("Added: " + shopItemNames[itemIndex]);
                 }
                 return;

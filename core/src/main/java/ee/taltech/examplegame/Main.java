@@ -1,7 +1,7 @@
 package ee.taltech.examplegame;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 
 import com.badlogic.gdx.Game;
 import ee.taltech.examplegame.network.ServerConnection;
@@ -18,10 +18,9 @@ public class Main extends Game {
         KNIFE,
         GUN,
         VITAMINS
-
     }
 
-    public final List<ItemType> inventory = new ArrayList<>();
+    public final Map<ItemType, Integer> inventory = new HashMap<>();
     public static final int MAX_INVENTORY_SIZE = 4;
     public int playerScore = 0;
 

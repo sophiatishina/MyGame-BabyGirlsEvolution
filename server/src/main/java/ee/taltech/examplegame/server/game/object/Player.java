@@ -26,9 +26,6 @@ public class Player extends Character implements Stateful<PlayerState> {
     private static final float MAP_SOURCE_HEIGHT = 2160f;
     private static final float MAIN_HALL_SCALE = 0.42f;
     private static final float MAIN_HALL_SPEED_MULTIPLIER = 0.5f;
-    public static final float PLAYER_MAX_SPEED = 4.0f;
-    public static final float PLAYER_ACCELERATION = 0.4f;
-    public static final float PLAYER_DECELERATION = 0.3f;
 
     // STREET COLLISIONS
     private static final List<Shape> STREET_SOLID_OBJECTS = List.of(
@@ -484,12 +481,5 @@ public class Player extends Character implements Stateful<PlayerState> {
             return LEVEL_TWO_SPEED_MULTIPLIER;
         }
         return LEVEL_ONE_SPEED_MULTIPLIER;
-    }
-    public void spendMoney(int amount) {
-        money -= amount;
-
-        if (money < 0) {
-            money = 0;
-        }
     }
 }

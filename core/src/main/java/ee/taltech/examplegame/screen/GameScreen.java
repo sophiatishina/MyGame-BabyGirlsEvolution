@@ -362,11 +362,13 @@ public class GameScreen extends ScreenAdapter {
                 });
 
         if (hud.isBlockingOverlayVisible() || pinkWindowVisible) {
+            arena.setPaused(true);
             if (pausedGameState == null) {
                 pausedGameState = latestGameState;
             }
             currentGameState = pausedGameState;
         } else {
+            arena.setPaused(false);
             pausedGameState = null;
             arena.update(currentGameState);
             if (!chatInputController.isActive() && !hud.isInfoOverlayVisible()) {

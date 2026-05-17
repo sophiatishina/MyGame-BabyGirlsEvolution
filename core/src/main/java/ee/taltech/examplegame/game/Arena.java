@@ -54,6 +54,7 @@ public class Arena {
     private List<EnemyState> enemies = new ArrayList<>();
     private BossSprite bossSprite = new BossSprite();
     private BossState boss;
+    private boolean paused = false;
 
     private static final float MONEY_WIDTH = 64f;
     private static final float MONEY_HEIGHT = 64f;
@@ -71,6 +72,10 @@ public class Arena {
     private boolean localPlayerCoordsInitialized = false;
 
     private int currentRoomId = ROOM_STREET;
+
+    public void setPaused(boolean paused) {
+        this.paused = paused;
+    }
 
     public Arena() {
         localPlayerId = ServerConnection.getInstance().getClient().getID();
@@ -108,7 +113,7 @@ public class Arena {
             player.setLives(playerState.getLives());
             player.setRoomId(playerState.getRoomId());
             player.setScore(playerState.getScore());
-            player.update(Gdx.graphics.getDeltaTime());
+            player.update(paused ? 0f : Gdx.graphics.getDeltaTime());
 
             if (playerState.getId() == localPlayerId) {
                 float playerWidth = playerState.getRoomId() == ROOM_MAIN_HALL
@@ -134,7 +139,7 @@ public class Arena {
         if (boss != null) {
             bossSprite.update(boss, Gdx.graphics.getDeltaTime());
         }
-        syncEnemySprites(Gdx.graphics.getDeltaTime());
+        syncEnemySprites(paused ? 0f : Gdx.graphics.getDeltaTime());
     }
 
     public void render(SpriteBatch spriteBatch) {

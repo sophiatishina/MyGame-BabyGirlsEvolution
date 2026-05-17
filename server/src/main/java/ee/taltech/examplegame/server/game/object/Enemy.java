@@ -5,9 +5,6 @@ import ee.taltech.examplegame.server.game.HitBoxProfile;
 import lombok.Getter;
 import message.dto.Direction;
 import message.dto.EnemyState;
-import ee.taltech.examplegame.server.game.object.Stateful;
-import ee.taltech.examplegame.server.game.object.Player;
-import ee.taltech.examplegame.server.game.object.Character;
 
 import java.awt.Rectangle;
 import java.awt.Shape;
@@ -250,6 +247,12 @@ public class Enemy extends Character implements Stateful<EnemyState> {
         return !bullet.isShotByEnemy();
     }
 
+    @Override
+    public void decreaseLives() {
+        if (getLives() > 0) {
+            setLives(getLives() - 1);
+        }
+    }
 
     /**
      * Returns the current state of the enemy, consisting of their position and remaining lives.

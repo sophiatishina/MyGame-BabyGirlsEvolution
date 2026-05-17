@@ -21,7 +21,6 @@ import static constant.Constants.ARENA_UPPER_BOUND_X;
 import static constant.Constants.ARENA_UPPER_BOUND_Y;
 import static constant.Constants.ENEMY_HEIGHT_IN_PIXELS;
 import static constant.Constants.ENEMY_FOLLOW_TOLERANCE_IN_PIXELS;
-import static constant.Constants.ENEMY_SHOOT_ALIGNMENT_THRESHOLD;
 import static constant.Constants.ENEMY_SHOOT_RANGE_IN_PIXELS;
 import static constant.Constants.ENEMY_SHOOT_TIMEOUT_IN_MILLIS;
 import static constant.Constants.ENEMY_SPEED;
@@ -210,12 +209,7 @@ public class Enemy extends Character implements Stateful<EnemyState> {
         float dy = enemyCenterY - playerCenterY;
         float distanceToPlayer = (float) Math.sqrt(dx * dx + dy * dy);
 
-        if (distanceToPlayer > ENEMY_SHOOT_RANGE_IN_PIXELS) {
-            return false;
-        }
-
-        return Math.abs(enemyCenterX - playerCenterX) <= ENEMY_SHOOT_ALIGNMENT_THRESHOLD ||
-            Math.abs(enemyCenterY - playerCenterY) <= ENEMY_SHOOT_ALIGNMENT_THRESHOLD;
+        return distanceToPlayer <= ENEMY_SHOOT_RANGE_IN_PIXELS;
     }
 
     public Direction getShootingDirection(Player player) {

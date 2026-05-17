@@ -485,4 +485,11 @@ public class Player extends Character implements Stateful<PlayerState> {
         }
         return LEVEL_ONE_SPEED_MULTIPLIER;
     }
+    public void spendMoney(int amount) {
+        money -= amount;
+
+        if (money < 0) {
+            money = 0;
+        }
+    }
 }

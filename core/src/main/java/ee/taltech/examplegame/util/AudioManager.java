@@ -15,6 +15,7 @@ public final class AudioManager {
     private static Sound winSound;
     private static Sound lostSound;
     private static Sound buttonSound;
+    private static Sound moneySound;
 
     private static long heelsLoopId = -1L;
     private static boolean loaded;
@@ -43,6 +44,7 @@ public final class AudioManager {
         winSound = Gdx.audio.newSound(Gdx.files.internal("sounds/win.mp3"));
         lostSound = Gdx.audio.newSound(Gdx.files.internal("sounds/lost.mp3"));
         buttonSound = Gdx.audio.newSound(Gdx.files.internal("sounds/button.mp3"));
+        moneySound = Gdx.audio.newSound(Gdx.files.internal("sounds/money.mp3"));
 
         loaded = true;
         updateVolumes();
@@ -145,6 +147,10 @@ public final class AudioManager {
         play(buttonSound);
     }
 
+    public static void playMoney() {
+        play(moneySound);
+    }
+
     public static void stopGameplayAudio() {
         stopHeels();
         stopStreetMusic();
@@ -196,6 +202,10 @@ public final class AudioManager {
         if (buttonSound != null) {
             buttonSound.dispose();
             buttonSound = null;
+        }
+        if (moneySound != null) {
+            moneySound.dispose();
+            moneySound = null;
         }
         if (menuMusic != null) {
             menuMusic.dispose();

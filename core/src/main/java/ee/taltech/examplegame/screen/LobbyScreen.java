@@ -21,6 +21,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton.TextButtonStyle;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
@@ -31,6 +32,9 @@ import ee.taltech.examplegame.screen.overlay.InfoOverlay;
 import ee.taltech.examplegame.screen.overlay.SettingsOverlay;
 import ee.taltech.examplegame.util.AudioManager;
 import message.GameJoinMessage;
+import com.badlogic.gdx.scenes.scene2d.ui.ImageButton;
+import com.badlogic.gdx.scenes.scene2d.ui.ImageButton.ImageButtonStyle;
+import static ee.taltech.examplegame.util.Font.getCinzelFont;
 
 import static ee.taltech.examplegame.util.Sprites.escapeWindowTexture;
 import static ee.taltech.examplegame.util.Sprites.pauseExitToMenuButtonTexture;
@@ -102,6 +106,7 @@ public class LobbyScreen extends ScreenAdapter {
     Texture gun;
     String hoveredItem = "";
     BitmapFont font = new BitmapFont();
+    private final BitmapFont shopPriceFont = getArialFont(24);
     private final BitmapFont lobbyButtonFont = getArialFont(28);
     private final NinePatch modeWindowPatch = new NinePatch(escapeWindowTexture, 72, 72, 72, 72);
     private final Texture lobbyButtonTexture = new Texture("button/title_menu_button_outline.png");
@@ -127,6 +132,7 @@ public class LobbyScreen extends ScreenAdapter {
     private Texture inventar;
     private Texture buyBtn;
     private Main.ItemType[] shopItemTypes;
+    private int[] shopItemPrices;
     private boolean alreadyJoined = false;
     private final Rectangle inventorySlotBounds = new Rectangle();
     private final Rectangle overlayWindowBounds = new Rectangle();
@@ -142,10 +148,22 @@ public class LobbyScreen extends ScreenAdapter {
     private final InfoOverlay infoOverlay = new InfoOverlay();
     private OverlayState overlayState = OverlayState.HIDDEN;
 
+    // stiry
+    private ImageButton myStoryActor;
+    private Texture myStoryTexture;
+    private Texture maliskaStoryTexture;
+    private boolean storyVisible = false;
+    private float storyTextTime = 0f;
+    private final BitmapFont storyFont = getCinzelFont(20);
+
     public LobbyScreen(Game game) {
         this.game = game;
 
         batch = new SpriteBatch();
+        myStoryTexture = new Texture("sprites/myStory.png");
+        maliskaStoryTexture = new Texture("sprites/maliska1.png");
+        storyFont.setColor(Color.WHITE);
+        shopPriceFont.setColor(Color.WHITE);
         background = new Texture("sprites/sexLobby.jpg");
         player = new Texture("sprites/girl.png");
         shopFrame = new Texture("sprites/ramkashop.png");
@@ -178,6 +196,13 @@ public class LobbyScreen extends ScreenAdapter {
                 "Knife: fast attack, high bleed damage",
                 "Gun: medium damage, long range",
                 "Vitamins: small health boost"
+
+        };
+        shopItemPrices = new int[] {
+                1,   // KNIFE
+                10,   // GUN
+                5,   // VODKA
+                8,  // VITAMINS
         };
 
         stage = new Stage(new ScreenViewport());
@@ -194,6 +219,26 @@ public class LobbyScreen extends ScreenAdapter {
             showShop = true;
             updateStageTouchables();
         });
+        ImageButtonStyle myStoryStyle = new ImageButtonStyle();
+        myStoryStyle.imageUp = new TextureRegionDrawable(new TextureRegion(myStoryTexture));
+        myStoryStyle.imageOver = new TextureRegionDrawable(new TextureRegion(myStoryTexture));
+        myStoryStyle.imageDown = new TextureRegionDrawable(new TextureRegion(myStoryTexture));
+
+        myStoryActor = new ImageButton(myStoryStyle);
+        myStoryActor.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                if (myStoryActor.getTouchable() != Touchable.enabled) {
+                    return;
+                }
+
+                AudioManager.playButton();
+                storyVisible = true;
+                storyTextTime = 0f;
+                updateStageTouchables();
+            }
+        });
+
         storeActor.getLabel().setFontScale(0.86f);
         withBotsActor = createLobbyButton("WITH BOTS", hoverListener, this::joinWithBots);
         multiplyActor = createLobbyButton("MULTY", hoverListener, this::joinMultiplayer);
@@ -203,6 +248,7 @@ public class LobbyScreen extends ScreenAdapter {
         stage.addActor(playActor);
         stage.addActor(storeActor);
         stage.addActor(withBotsActor);
+        stage.addActor(myStoryActor);
         stage.addActor(multiplyActor);
         layoutLobbyButtons();
         updateStageTouchables();
@@ -218,6 +264,11 @@ public class LobbyScreen extends ScreenAdapter {
 
     @Override
     public void render(float delta) {
+        if (storyVisible && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            storyVisible = false;
+            updateStageTouchables();
+        }
+
         boolean infoOverlayBlocking = handleInfoOverlayInput();
         if (!infoOverlayBlocking && handlePauseOverlayInput()) {
             return;
@@ -228,6 +279,9 @@ public class LobbyScreen extends ScreenAdapter {
         Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
         time += delta;
+        if (storyVisible) {
+            storyTextTime += delta;
+        }
 
         float playerWidth = 800;
         float playerHeight = 550;
@@ -305,8 +359,16 @@ public class LobbyScreen extends ScreenAdapter {
                 float buyW = 150;
                 float buyH = 80;
                 float buyX = itemX + 60;
-                float buyY = startY + itemHeight - buyH - 350;
+                float buyY = startY + itemHeight - buyH - 370;
                 batch.draw(buyBtn, buyX, buyY, buyW, buyH);
+                String priceText = shopItemPrices[itemIndex] + " money";
+
+                shopPriceFont.draw(
+                        batch,
+                        priceText,
+                        itemX + 90f,
+                        buyY + 105f
+                );
             }
 
             float arrowW = 300;
@@ -352,7 +414,10 @@ public class LobbyScreen extends ScreenAdapter {
         batch.draw(inventar, invX, invY, INVENTORY_BAR_WIDTH, INVENTORY_BAR_HEIGHT);
         int visibleItemCount = Math.min(mainGame.inventory.size(), INVENTORY_SLOT_SOURCE_X.length);
         for (int i = 0; i < visibleItemCount; i++) {
-            Texture itemTexture = getTextureForItem(mainGame.inventory.get(i));
+            Main.ItemType itemType =
+                    mainGame.inventory.keySet().toArray(new Main.ItemType[0])[i];
+
+            Texture itemTexture = getTextureForItem(itemType);
             Rectangle slotBounds = getInventorySlotBounds(i, invX, invY, inventar, inventorySlotBounds);
             drawTextureContained(
                     batch,
@@ -373,6 +438,9 @@ public class LobbyScreen extends ScreenAdapter {
                 cancelHeight);
 
         stage.draw();
+        if (storyVisible) {
+            renderStoryWindow();
+        }
 
         if (overlayState != OverlayState.HIDDEN) {
             renderBackdrop();
@@ -404,6 +472,7 @@ public class LobbyScreen extends ScreenAdapter {
         inventar.dispose();
         buyBtn.dispose();
         font.dispose();
+        shopPriceFont.dispose();
         lobbyButtonFont.dispose();
         lobbyButtonTexture.dispose();
         lobbyButtonFillTexture.dispose();
@@ -411,6 +480,9 @@ public class LobbyScreen extends ScreenAdapter {
         settingsOverlay.dispose();
         infoOverlay.dispose();
         lockTexture.dispose();
+        myStoryTexture.dispose();
+        maliskaStoryTexture.dispose();
+        storyFont.dispose();
     }
 
     @Override
@@ -488,6 +560,14 @@ public class LobbyScreen extends ScreenAdapter {
 
         layoutButton(playActor, buttonX, playY, buttonWidth, buttonHeight);
         layoutButton(storeActor, storeX, storeY, storeWidth, storeHeight);
+        float storyWidth = 260f;
+        float storyHeight = storyWidth * myStoryTexture.getHeight() / myStoryTexture.getWidth();
+
+        float storyX = 190f;
+        float storyY = worldHeight - storyHeight - 36f;
+
+        myStoryActor.setSize(storyWidth, storyHeight);
+        myStoryActor.setPosition(storyX, storyY);
 
         if (!showFrame) {
             withBotsActor.setVisible(false);
@@ -674,9 +754,22 @@ public class LobbyScreen extends ScreenAdapter {
                 }
 
                 Main mainGame = (Main) game;
-                if (mainGame.inventory.size() < Main.MAX_INVENTORY_SIZE) {
-                    mainGame.inventory.add(shopItemTypes[itemIndex]);
-                    System.out.println("Added: " + shopItemNames[itemIndex]);
+
+                int itemPrice = shopItemPrices[itemIndex];
+
+                if (mainGame.playerMoney < itemPrice) {
+                    System.out.println("Not enough money");
+                    return;
+                }
+
+                if (mainGame.inventory.size() < Main.MAX_INVENTORY_SIZE
+                        || mainGame.inventory.containsKey(shopItemTypes[itemIndex])) {
+
+                    mainGame.inventory.merge(shopItemTypes[itemIndex], 1, Integer::sum);
+
+                    mainGame.playerMoney -= itemPrice;
+
+                    System.out.println("Bought: " + shopItemNames[itemIndex]);
                 }
                 return;
             }
@@ -941,7 +1034,9 @@ public class LobbyScreen extends ScreenAdapter {
     }
 
     private void updateStageTouchables() {
-        boolean baseEnabled = overlayState == OverlayState.HIDDEN && !infoOverlay.isVisible() && !showShop;
+        boolean baseEnabled = overlayState == OverlayState.HIDDEN && !infoOverlay.isVisible() && !showShop
+                && !storyVisible;
+        myStoryActor.setTouchable(baseEnabled && !showFrame ? Touchable.enabled : Touchable.disabled);
         playActor.setTouchable(baseEnabled && !showFrame ? Touchable.enabled : Touchable.disabled);
         storeActor.setTouchable(baseEnabled && !showFrame ? Touchable.enabled : Touchable.disabled);
         withBotsActor.setTouchable(baseEnabled && showFrame ? Touchable.enabled : Touchable.disabled);
@@ -982,5 +1077,57 @@ public class LobbyScreen extends ScreenAdapter {
         }
 
         return 1;
+    }
+
+    private void renderStoryWindow() {
+        float screenW = Gdx.graphics.getWidth();
+        float screenH = Gdx.graphics.getHeight();
+        batch.begin();
+
+        batch.setColor(0f, 0f, 0f, 0.65f);
+        batch.draw(uiPixelTexture, 0, 0, screenW, screenH);
+        batch.setColor(Color.WHITE);
+
+        float storyW = screenW * 0.72f;
+        float storyH = screenH * 0.98f;
+
+        float storyX = (screenW - storyW) / 2f;
+        float storyY = (screenH - storyH) / 2f;
+
+        batch.draw(maliskaStoryTexture, storyX, storyY, storyW, storyH);
+
+        String text = """
+                MALISKA'S STORY
+
+                Maliska was not born for this place.
+                She came into the club like a broken neon dream.
+
+                Everyone thought she was just another pretty face,
+                but she remembered every sound, every shadow,
+                every secret hidden behind the music.
+
+                She learned how to survive between lights,
+                loud bass, fake smiles and dangerous promises.
+
+                Some people came to dance.
+                Some people came to disappear.
+                Maliska came to find the truth.
+
+                Behind her soft look there is a cold mind.
+                Behind her smile there is a story nobody finished.
+
+                And now, every time the lobby opens,
+                her past starts moving again.
+                """;
+
+        float textX = storyX + storyW * 0.43f;
+        float textTopY = storyY + storyH * 0.78f;
+
+        float scroll = (storyTextTime * 45f) % 900f;
+
+        float animatedY = textTopY + scroll - 100f;
+
+        storyFont.draw(batch, text, textX, animatedY);
+        batch.end();
     }
 }

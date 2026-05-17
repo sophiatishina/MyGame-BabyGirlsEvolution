@@ -310,13 +310,8 @@ public class Hud {
                 .findFirst()
                 .map(PlayerState::getScore)
                 .orElse(0);
-    
-        int playerMoney = gameStateMessage.getPlayerStates()
-                .stream()
-                .filter(playerState -> playerState.getId() == localPlayerId)
-                .findFirst()
-                .map(PlayerState::getMoney)
-                .orElse(0);
+
+        int playerMoney = ee.taltech.examplegame.Main.INSTANCE.playerMoney;
 
         int enemiesLeft = (int) gameStateMessage.getEnemyStates()
                 .stream()

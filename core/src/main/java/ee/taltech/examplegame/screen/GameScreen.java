@@ -61,7 +61,7 @@ public class GameScreen extends ScreenAdapter {
     private static final float[] INVENTORY_SLOT_SOURCE_WIDTH = {291f, 293f, 301f, 305f};
 
     private static final float PINK_INVENTORY_BAR_WIDTH = 600f;
-    private static final float PINK_INVENTORY_BAR_HEIGHT = 200f;
+    private static final float PINK_INVENTORY_BAR_HEIGHT = 180f;
     private static final float BOTTOM_INVENTORY_BAR_WIDTH = 220f;
     private static final float BOTTOM_INVENTORY_BAR_HEIGHT = 70f;
 
@@ -102,6 +102,7 @@ public class GameScreen extends ScreenAdapter {
     private final BitmapFont storeUnlockNotificationFont;
     private final BitmapFont inventoryCountFont;
     private final BitmapFont shopPriceFont;
+    private final BitmapFont inventoryTitleFont;
     private final GlyphLayout storeUnlockNotificationLayout = new GlyphLayout();
     private GameStateMessage pausedGameState;
     private static final float WALK_SOUND_POSITION_EPSILON = 0.05f;
@@ -205,6 +206,8 @@ public class GameScreen extends ScreenAdapter {
         inventoryCountFont.setColor(Color.WHITE);
         shopPriceFont = getArialFont(24);
         shopPriceFont.setColor(Color.WHITE);
+        inventoryTitleFont = getArialFont(42);
+        inventoryTitleFont.setColor(Color.WHITE);
 
         InputAdapter overlayInputBlocker = new InputAdapter() {
             @Override
@@ -475,11 +478,43 @@ public class GameScreen extends ScreenAdapter {
                 );
             }
         }
+        String inventoryTitle = "INVENTORY";
+
+        GlyphLayout inventoryLayout = new GlyphLayout();
+        inventoryLayout.setText(inventoryTitleFont, inventoryTitle);
+
+        float inventoryTitleX = windowX + (windowWidth - inventoryLayout.width) / 2f;
+        float inventoryTitleY = windowY + windowHeight - 80f;
+
+        inventoryTitleFont.setColor(1f, 0.85f, 1f, 0.35f);
+
+        inventoryTitleFont.draw(
+                spriteBatch,
+                inventoryTitle,
+                inventoryTitleX - 2f,
+                inventoryTitleY + 2f
+        );
+
+        inventoryTitleFont.draw(
+                spriteBatch,
+                inventoryTitle,
+                inventoryTitleX + 2f,
+                inventoryTitleY - 2f
+        );
+
+        inventoryTitleFont.setColor(1f, 1f, 1f, 1f);
+
+        inventoryTitleFont.draw(
+                spriteBatch,
+                inventoryTitle,
+                inventoryTitleX,
+                inventoryTitleY
+        );
 
         float shopWidth = SHOP_BUTTON_WIDTH;
         float shopHeight = SHOP_BUTTON_HEIGHT;
         float shopX = windowX + (windowWidth - shopWidth) / 2f;
-        float shopY = windowY + windowHeight - shopHeight - SHOP_BUTTON_TOP_OFFSET;
+        float shopY = windowY + windowHeight - shopHeight - SHOP_BUTTON_TOP_OFFSET - 50f;
 
         shopButtonBounds.set(shopX, shopY, shopWidth, shopHeight);
 
@@ -1117,7 +1152,7 @@ public class GameScreen extends ScreenAdapter {
 
         spriteBatch.setProjectionMatrix(uiProjection.setToOrtho2D(0, 0, screenWidth, screenHeight));
         spriteBatch.begin();
-        spriteBatch.setColor(1f, 1f, 1f, alpha);
+        spriteBatch.setColor(1f, 1f, 1f, 1f);
         spriteBatch.draw(escWindowTexture, windowX, windowY, windowWidth, windowHeight);
         spriteBatch.setColor(0.98f, 0.18f, 0.78f, 0.30f * alpha);
         spriteBatch.draw(whitePixelTexture, innerX, innerY, innerWidth, innerHeight);

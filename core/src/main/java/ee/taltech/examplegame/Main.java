@@ -13,6 +13,7 @@ import ee.taltech.examplegame.util.AudioManager;
  * support (title screen, lobby screen, etc.) in the game.
  */
 public class Main extends Game {
+
     public enum ItemType {
         VODKA,
         KNIFE,
@@ -20,6 +21,7 @@ public class Main extends Game {
         VITAMINS
     }
 
+    public static Main INSTANCE;
     public final Map<ItemType, Integer> inventory = new HashMap<>();
     public static final int MAX_INVENTORY_SIZE = 4;
     public int playerScore = 0;
@@ -27,8 +29,10 @@ public class Main extends Game {
 
     @Override
     public void create() {
+
+        INSTANCE = this;
+
         AudioManager.load();
-        AudioManager.playMenuMusic();
 
         // establish connection to the server
         ServerConnection.getInstance().connect();

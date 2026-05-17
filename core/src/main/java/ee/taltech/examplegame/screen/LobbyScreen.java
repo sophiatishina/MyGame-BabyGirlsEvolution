@@ -396,7 +396,10 @@ public class LobbyScreen extends ScreenAdapter {
         batch.draw(inventar, invX, invY, INVENTORY_BAR_WIDTH, INVENTORY_BAR_HEIGHT);
         int visibleItemCount = Math.min(mainGame.inventory.size(), INVENTORY_SLOT_SOURCE_X.length);
         for (int i = 0; i < visibleItemCount; i++) {
-            Texture itemTexture = getTextureForItem(mainGame.inventory.get(i));
+            Main.ItemType itemType =
+                    mainGame.inventory.keySet().toArray(new Main.ItemType[0])[i];
+
+            Texture itemTexture = getTextureForItem(itemType);
             Rectangle slotBounds = getInventorySlotBounds(i, invX, invY, inventar, inventorySlotBounds);
             drawTextureContained(
                     batch,
@@ -732,8 +735,8 @@ public class LobbyScreen extends ScreenAdapter {
                 }
 
                 Main mainGame = (Main) game;
-                if (mainGame.inventory.size() < Main.MAX_INVENTORY_SIZE) {
-                    mainGame.inventory.add(shopItemTypes[itemIndex]);
+                if (mainGame.inventory.size() < Main.MAX_INVENTORY_SIZE || mainGame.inventory.containsKey(shopItemTypes[itemIndex])) {
+                    mainGame.inventory.merge(shopItemTypes[itemIndex], 1, Integer::sum);
                     System.out.println("Added: " + shopItemNames[itemIndex]);
                 }
                 return;

@@ -111,7 +111,6 @@ public class GameScreen extends ScreenAdapter {
     private float previousLocalY = 0f;
     private int previousLocalScore = 0;
     private int previousLocalMoney = 0;
-    private int spentMoney = 0;
     private int previousLocalRoomId = -1;
     private int previousBulletCountInRoom = 0;
     private Set<Integer> previousEnemyIds = new HashSet<>();
@@ -358,7 +357,11 @@ public class GameScreen extends ScreenAdapter {
                 .findFirst()
                 .ifPresent(playerState -> {
                     mainGame.playerScore = playerState.getScore();
-                    mainGame.playerMoney = playerState.getMoney() - spentMoney;
+
+                    if (playerState.getMoney() > mainGame.playerMoney) {
+                        mainGame.playerMoney = playerState.getMoney();
+                        previousLocalMoney = mainGame.playerMoney;
+                    }
                 });
 
         if (hud.isBlockingOverlayVisible() || pinkWindowVisible) {
@@ -415,11 +418,8 @@ public class GameScreen extends ScreenAdapter {
         hud.setChatActive(chatInputController.isActive());
         hud.setChatDraft(chatInputController.getDraftText());
         renderStoreUnlockNotification();
-        PlayerState localPlayerState = getLocalPlayerState(currentGameState);
 
-        if (localPlayerState != null) {
-            localPlayerState.setMoney(((Main) game).playerMoney);
-        }
+
         hud.render(currentGameState);
 
         if (pinkWindowVisible) {
@@ -769,7 +769,9 @@ public class GameScreen extends ScreenAdapter {
             if (crossedLevelTwoThreshold || crossedLevelThreeThreshold) {
                 AudioManager.playLevelUp();
             }
-            if (localPlayerState.getMoney() > previousLocalMoney) {
+            Main mainGame = (Main) game;
+
+            if (mainGame.playerMoney > previousLocalMoney) {
                 AudioManager.playMoney();
             }
 
@@ -844,7 +846,7 @@ public class GameScreen extends ScreenAdapter {
         previousLocalX = localPlayerState.getX();
         previousLocalY = localPlayerState.getY();
         previousLocalScore = localPlayerState.getScore();
-        previousLocalMoney = localPlayerState.getMoney();
+        previousLocalMoney = ((Main) game).playerMoney;
         previousLocalRoomId = localPlayerState.getRoomId();
         previousBulletCountInRoom = bulletCountInRoom;
         previousEnemyIds = getEnemyIds(gameStateMessage);
@@ -1392,8 +1394,10 @@ public class GameScreen extends ScreenAdapter {
                         || mainGame.inventory.containsKey(shopItemTypes[itemIndex])) {
 
                     mainGame.inventory.merge(shopItemTypes[itemIndex], 1, Integer::sum);
+
                     mainGame.playerMoney -= itemPrice;
-                    spentMoney += itemPrice;
+
+                    previousLocalMoney = mainGame.playerMoney;
 
                     System.out.println("Bought: " + shopItemNames[itemIndex]);
                 }

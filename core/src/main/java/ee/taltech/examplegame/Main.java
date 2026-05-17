@@ -23,6 +23,7 @@ public class Main extends Game {
     public final Map<ItemType, Integer> inventory = new HashMap<>();
     public static final int MAX_INVENTORY_SIZE = 4;
     public int playerScore = 0;
+    public int playerMoney = 0;
 
     @Override
     public void create() {

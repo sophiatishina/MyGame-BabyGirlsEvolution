@@ -101,6 +101,7 @@ public class GameScreen extends ScreenAdapter {
     private final Rectangle shopButtonBounds = new Rectangle();
     private final BitmapFont storeUnlockNotificationFont;
     private final BitmapFont inventoryCountFont;
+    private final BitmapFont shopPriceFont;
     private final GlyphLayout storeUnlockNotificationLayout = new GlyphLayout();
     private GameStateMessage pausedGameState;
     private static final float WALK_SOUND_POSITION_EPSILON = 0.05f;
@@ -109,6 +110,7 @@ public class GameScreen extends ScreenAdapter {
     private float previousLocalY = 0f;
     private int previousLocalScore = 0;
     private int previousLocalMoney = 0;
+    private int spentMoney = 0;
     private int previousLocalRoomId = -1;
     private int previousBulletCountInRoom = 0;
     private Set<Integer> previousEnemyIds = new HashSet<>();
@@ -169,6 +171,7 @@ public class GameScreen extends ScreenAdapter {
     private final Main.ItemType[] shopItemTypes;
     private final Texture[] shopItems;
     private final String[] shopItemNames;
+    private final int[] shopItemPrices;
 
     // Add a new texture for the pink window
     private final Texture escWindowTexture;
@@ -200,6 +203,8 @@ public class GameScreen extends ScreenAdapter {
         storeUnlockNotificationFont = getArialFont(18);
         inventoryCountFont = getArialFont(24);
         inventoryCountFont.setColor(Color.WHITE);
+        shopPriceFont = getArialFont(24);
+        shopPriceFont.setColor(Color.WHITE);
 
         InputAdapter overlayInputBlocker = new InputAdapter() {
             @Override
@@ -301,6 +306,13 @@ public class GameScreen extends ScreenAdapter {
                 "Knife: fast attack, high bleed damage",
                 "Gun: medium damage, long range",
                 "Vitamins: small health boost"
+
+        };
+        shopItemPrices = new int[]{
+                1,   // HELLOOO / KNIFE
+                10,  // TRASH / GUN
+                5,   // VODKA
+                8,   // VITAMINS
         };
 
         Pixmap pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
@@ -323,7 +335,6 @@ public class GameScreen extends ScreenAdapter {
         escWindowTexture = new Texture("sprites/esc_window.png");
         shopButtonTexture = new Texture("sprites/shop.png");
     }
-
     @Override
     public void render(float delta) {
         super.render(delta);
@@ -339,11 +350,13 @@ public class GameScreen extends ScreenAdapter {
         GameStateMessage currentGameState = latestGameState;
 
         Main mainGame = (Main) game;
-
         latestGameState.getPlayerStates().stream()
                 .filter(playerState -> playerState.getId() == ServerConnection.getInstance().getClient().getID())
                 .findFirst()
-                .ifPresent(playerState -> mainGame.playerScore = playerState.getScore());
+                .ifPresent(playerState -> {
+                    mainGame.playerScore = playerState.getScore();
+                    mainGame.playerMoney = playerState.getMoney() - spentMoney;
+                });
 
         if (hud.isBlockingOverlayVisible() || pinkWindowVisible) {
             if (pausedGameState == null) {
@@ -397,6 +410,11 @@ public class GameScreen extends ScreenAdapter {
         hud.setChatActive(chatInputController.isActive());
         hud.setChatDraft(chatInputController.getDraftText());
         renderStoreUnlockNotification();
+        PlayerState localPlayerState = getLocalPlayerState(currentGameState);
+
+        if (localPlayerState != null) {
+            localPlayerState.setMoney(((Main) game).playerMoney);
+        }
         hud.render(currentGameState);
 
         if (pinkWindowVisible) {
@@ -622,6 +640,7 @@ public class GameScreen extends ScreenAdapter {
         hud.dispose();
         storeUnlockNotificationFont.dispose();
         inventoryCountFont.dispose();
+        shopPriceFont.dispose();
         spriteBatch.dispose();
         super.dispose();
 
@@ -1249,8 +1268,16 @@ public class GameScreen extends ScreenAdapter {
             }
 
             float buyX = itemX + 60f;
-            float buyY = startY + SHOP_ITEM_HEIGHT - SHOP_BUY_HEIGHT - 350f;
+            float buyY = startY + SHOP_ITEM_HEIGHT - SHOP_BUY_HEIGHT - 370f;
             spriteBatch.draw(buyButtonTexture, buyX, buyY, SHOP_BUY_WIDTH, SHOP_BUY_HEIGHT);
+            String priceText = shopItemPrices[itemIndex] + " money";
+
+            shopPriceFont.draw(
+                    spriteBatch,
+                    priceText,
+                    itemX + 90f,
+                    buyY + 105f
+            );
         }
 
         float arrowX = frameX + w - SHOP_ARROW_WIDTH - 30f;
@@ -1303,7 +1330,7 @@ public class GameScreen extends ScreenAdapter {
 
             float itemX = startX + i * (SHOP_ITEM_WIDTH + SHOP_ITEM_SPACING);
             float buyX = itemX + 60f;
-            float buyY = startY + SHOP_ITEM_HEIGHT - SHOP_BUY_HEIGHT - 350f;
+            float buyY = startY + SHOP_ITEM_HEIGHT - SHOP_BUY_HEIGHT - 370f;
 
             if (touchX >= buyX && touchX <= buyX + SHOP_BUY_WIDTH
                     && touchY >= buyY && touchY <= buyY + SHOP_BUY_HEIGHT) {
@@ -1315,9 +1342,23 @@ public class GameScreen extends ScreenAdapter {
                 }
 
                 Main mainGame = (Main) game;
-                if (mainGame.inventory.size() < Main.MAX_INVENTORY_SIZE || mainGame.inventory.containsKey(shopItemTypes[itemIndex])) {
+
+                int itemPrice = shopItemPrices[itemIndex];
+                int playerMoney = mainGame.playerMoney;
+
+                if (playerMoney < itemPrice) {
+                    System.out.println("Not enough money");
+                    return;
+                }
+
+                if (mainGame.inventory.size() < Main.MAX_INVENTORY_SIZE
+                        || mainGame.inventory.containsKey(shopItemTypes[itemIndex])) {
+
                     mainGame.inventory.merge(shopItemTypes[itemIndex], 1, Integer::sum);
-                    System.out.println("Added: " + shopItemNames[itemIndex]);
+                    mainGame.playerMoney -= itemPrice;
+                    spentMoney += itemPrice;
+
+                    System.out.println("Bought: " + shopItemNames[itemIndex]);
                 }
                 return;
             }

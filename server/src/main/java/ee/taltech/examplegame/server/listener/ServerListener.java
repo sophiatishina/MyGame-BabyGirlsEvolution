@@ -6,6 +6,7 @@ import com.esotericsoftware.minlog.Log;
 import ee.taltech.examplegame.server.game.GameInstance;
 import message.GameJoinMessage;
 import message.GamePauseMessage;
+import message.PurchaseRequestMessage;
 import message.UseKnifeMessage;
 
 import java.util.HashMap;
@@ -73,6 +74,16 @@ public class ServerListener extends Listener {
             if (game != null) {
                 game.setConnectionPaused(connection, pause.isPaused());
             }
+        }
+
+        if (object instanceof PurchaseRequestMessage purchaseRequest) {
+            GameInstance game = connectionToGame.get(connection.getID());
+
+            if (game != null) {
+                game.handlePurchase(connection, purchaseRequest.getItemIndex());
+            }
+
+            return;
         }
 
         if (object instanceof UseKnifeMessage) {

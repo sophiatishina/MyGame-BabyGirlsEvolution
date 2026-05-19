@@ -436,12 +436,25 @@ public class Player extends Character implements Stateful<PlayerState> {
         state.setLives(getLives());
         state.setRoomId(roomId);
         state.setScore(score);
-        state.setMoney(money);
+        state.setMoney(getMoney());
         return state;
     }
 
-    public void addMoney(int amount) {
+    public synchronized int getMoney() {
+        return money;
+    }
+
+    public synchronized void addMoney(int amount) {
         money += amount;
+    }
+
+    public synchronized boolean spendMoney(int amount) {
+        if (amount < 0 || money < amount) {
+            return false;
+        }
+
+        money -= amount;
+        return true;
     }
 
     public void addScore(int scoreDelta) {

@@ -6,6 +6,8 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.ScreenAdapter;
+import com.esotericsoftware.kryonet.Connection;
+import com.esotericsoftware.kryonet.Listener;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
@@ -35,6 +37,8 @@ import ee.taltech.examplegame.screen.overlay.Hud;
 import ee.taltech.examplegame.util.AudioManager;
 import message.GamePauseMessage;
 import message.GameStateMessage;
+import message.PurchaseRequestMessage;
+import message.PurchaseResultMessage;
 import message.UseKnifeMessage;
 import message.dto.PlayerState;
 
@@ -48,6 +52,10 @@ import static constant.Constants.LEVEL_THREE_SCORE_THRESHOLD;
 import static constant.Constants.LEVEL_TWO_SCORE_THRESHOLD;
 import static constant.Constants.ROOM_GARDEROBE;
 import static constant.Constants.ROOM_MAIN_HALL;
+import static constant.Constants.SHOP_GUN_PRICE;
+import static constant.Constants.SHOP_KNIFE_PRICE;
+import static constant.Constants.SHOP_VITAMINS_PRICE;
+import static constant.Constants.SHOP_VODKA_PRICE;
 import static constant.Constants.WIN_POPUP_SCORE_THRESHOLD;
 import static ee.taltech.examplegame.util.Font.getArialFont;
 
@@ -67,7 +75,7 @@ public class GameScreen extends ScreenAdapter {
 
     private static final float SHOP_BUTTON_WIDTH = 300f;
     private static final float SHOP_BUTTON_HEIGHT = 120f;
-    private static final float SHOP_BUTTON_TOP_OFFSET = 100f;
+    private static final float SHOP_BUTTON_INVENTORY_GAP = 28f;
 
     private static final float SHOP_FRAME_WIDTH = 1350f;
     private static final float SHOP_FRAME_HEIGHT = 600f;
@@ -96,6 +104,7 @@ public class GameScreen extends ScreenAdapter {
     private final Hud hud;
     private final ChatInputController chatInputController;
     private final InputMultiplexer inputMultiplexer;
+    private final Listener purchaseResultListener;
     private final Matrix4 uiProjection = new Matrix4();
     private final Rectangle inventorySlotBounds = new Rectangle();
     private final Rectangle shopButtonBounds = new Rectangle();
@@ -116,6 +125,10 @@ public class GameScreen extends ScreenAdapter {
     private Set<Integer> previousEnemyIds = new HashSet<>();
     private boolean endSoundPlayed = false;
     private float storeUnlockNotificationTimer = 0f;
+    private float purchaseSyncGuardTimer = 0f;
+    private float shopMessageTimer = 0f;
+    private String shopMessage = "";
+    private int pendingPurchaseItemIndex = -1;
 
     // vitamin
     private final ShaderProgram vitaminsShader;
@@ -221,6 +234,15 @@ public class GameScreen extends ScreenAdapter {
         };
 
         inputMultiplexer = new InputMultiplexer(overlayInputBlocker, chatInputController);
+        purchaseResultListener = new Listener() {
+            @Override
+            public void received(Connection connection, Object object) {
+                if (object instanceof PurchaseResultMessage result) {
+                    Gdx.app.postRunnable(() -> handlePurchaseResult(result));
+                }
+            }
+        };
+        ServerConnection.getInstance().getClient().addListener(purchaseResultListener);
 
         ShaderProgram.pedantic = false;
 
@@ -311,10 +333,10 @@ public class GameScreen extends ScreenAdapter {
 
         };
         shopItemPrices = new int[]{
-                1,   // HELLOOO / KNIFE
-                10,  // TRASH / GUN
-                5,   // VODKA
-                8,   // VITAMINS
+                SHOP_VODKA_PRICE,
+                SHOP_KNIFE_PRICE,
+                SHOP_GUN_PRICE,
+                SHOP_VITAMINS_PRICE,
         };
 
         Pixmap pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
@@ -340,6 +362,8 @@ public class GameScreen extends ScreenAdapter {
     @Override
     public void render(float delta) {
         super.render(delta);
+        purchaseSyncGuardTimer = Math.max(0f, purchaseSyncGuardTimer - delta);
+        shopMessageTimer = Math.max(0f, shopMessageTimer - delta);
 
         Gdx.gl.glClearColor(192 / 255f, 192 / 255f, 192 / 255f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
@@ -358,7 +382,7 @@ public class GameScreen extends ScreenAdapter {
                 .ifPresent(playerState -> {
                     mainGame.playerScore = playerState.getScore();
 
-                    if (playerState.getMoney() > mainGame.playerMoney) {
+                    if (purchaseSyncGuardTimer <= 0f || playerState.getMoney() <= mainGame.playerMoney) {
                         mainGame.playerMoney = playerState.getMoney();
                     }
                 });
@@ -512,10 +536,10 @@ public class GameScreen extends ScreenAdapter {
                 inventoryTitleY
         );
 
-        float shopWidth = SHOP_BUTTON_WIDTH;
-        float shopHeight = SHOP_BUTTON_HEIGHT;
+        float shopWidth = SHOP_BUTTON_WIDTH * 0.68f;
+        float shopHeight = SHOP_BUTTON_HEIGHT * 0.68f;
         float shopX = windowX + (windowWidth - shopWidth) / 2f;
-        float shopY = windowY + windowHeight - shopHeight - SHOP_BUTTON_TOP_OFFSET - 50f;
+        float shopY = inventoryBarY + PINK_INVENTORY_BAR_HEIGHT - shopHeight * 0.5f;
 
         shopButtonBounds.set(shopX, shopY, shopWidth, shopHeight);
 
@@ -697,6 +721,7 @@ public class GameScreen extends ScreenAdapter {
         vitaminsShader.dispose();
         fullscreenQuad.dispose();
         gunShader.dispose();
+        ServerConnection.getInstance().getClient().removeListener(purchaseResultListener);
     }
 
     @Override
@@ -1309,14 +1334,10 @@ public class GameScreen extends ScreenAdapter {
             float buyY = startY + SHOP_ITEM_HEIGHT - SHOP_BUY_HEIGHT - 370f;
             spriteBatch.draw(buyButtonTexture, buyX, buyY, SHOP_BUY_WIDTH, SHOP_BUY_HEIGHT);
             String priceText = shopItemPrices[itemIndex] + " money";
-
-            shopPriceFont.draw(
-                    spriteBatch,
-                    priceText,
-                    itemX + 90f,
-                    buyY + 105f
-            );
+            drawShopPrice(priceText, buyX + SHOP_BUY_WIDTH * 0.5f, buyY + SHOP_BUY_HEIGHT + 24f);
         }
+
+        renderShopMessage(frameX, frameY, w);
 
         float arrowX = frameX + w - SHOP_ARROW_WIDTH - 30f;
         float arrowY = frameY + h / 2f - SHOP_ARROW_HEIGHT / 2f;
@@ -1385,21 +1406,30 @@ public class GameScreen extends ScreenAdapter {
                 int playerMoney = mainGame.playerMoney;
 
                 if (playerMoney < itemPrice) {
+                    showShopMessage("Not enough money");
                     System.out.println("Not enough money");
                     return;
                 }
 
-                if (mainGame.inventory.size() < Main.MAX_INVENTORY_SIZE
-                        || mainGame.inventory.containsKey(shopItemTypes[itemIndex])) {
-
-                    mainGame.inventory.merge(shopItemTypes[itemIndex], 1, Integer::sum);
-
-                    mainGame.playerMoney -= itemPrice;
-
-                    previousLocalMoney = mainGame.playerMoney;
-
-                    System.out.println("Bought: " + shopItemNames[itemIndex]);
+                if (pendingPurchaseItemIndex != -1) {
+                    return;
                 }
+
+                if (mainGame.inventory.size() >= Main.MAX_INVENTORY_SIZE
+                        && !mainGame.inventory.containsKey(shopItemTypes[itemIndex])) {
+                    showShopMessage("Inventory is full");
+                    System.out.println("Inventory is full");
+                    return;
+                }
+
+                pendingPurchaseItemIndex = itemIndex;
+
+                PurchaseRequestMessage purchaseRequest = new PurchaseRequestMessage();
+                purchaseRequest.setItemIndex(itemIndex);
+                ServerConnection.getInstance().getClient().sendTCP(purchaseRequest);
+                mainGame.playerMoney -= itemPrice;
+                previousLocalMoney = mainGame.playerMoney;
+                purchaseSyncGuardTimer = 0.5f;
                 return;
             }
         }
@@ -1419,6 +1449,63 @@ public class GameScreen extends ScreenAdapter {
 
     private boolean isKnifeLocked(int itemIndex) {
         return shopItemTypes[itemIndex] == Main.ItemType.KNIFE && getPlayerLevel() < 3;
+    }
+
+    private void handlePurchaseResult(PurchaseResultMessage result) {
+        Main mainGame = (Main) game;
+        mainGame.playerMoney = result.getMoney();
+        previousLocalMoney = result.getMoney();
+        pendingPurchaseItemIndex = -1;
+
+        if (!result.isAccepted()) {
+            showShopMessage("Not enough money");
+            System.out.println("Purchase rejected");
+            return;
+        }
+
+        int itemIndex = result.getItemIndex();
+        if (itemIndex < 0 || itemIndex >= shopItemTypes.length) {
+            return;
+        }
+
+        mainGame.inventory.merge(shopItemTypes[itemIndex], 1, Integer::sum);
+        purchaseSyncGuardTimer = 0.5f;
+        System.out.println("Bought: " + shopItemNames[itemIndex]);
+    }
+
+    private void showShopMessage(String message) {
+        shopMessage = message;
+        shopMessageTimer = 2f;
+    }
+
+    private void renderShopMessage(float frameX, float frameY, float frameWidth) {
+        if (shopMessageTimer <= 0f || shopMessage.isBlank()) {
+            return;
+        }
+
+        GlyphLayout messageLayout = new GlyphLayout(shopPriceFont, shopMessage);
+        float textX = frameX + (frameWidth - messageLayout.width) * 0.5f;
+        float baselineY = frameY + 130f;
+        float alpha = Math.min(1f, shopMessageTimer);
+        Color previousColor = new Color(shopPriceFont.getColor());
+
+        shopPriceFont.setColor(0f, 0f, 0f, 0.9f * alpha);
+        shopPriceFont.draw(spriteBatch, shopMessage, textX + 3f, baselineY - 3f);
+        shopPriceFont.setColor(1f, 0.05f, 0.14f, alpha);
+        shopPriceFont.draw(spriteBatch, shopMessage, textX, baselineY);
+        shopPriceFont.setColor(previousColor);
+    }
+
+    private void drawShopPrice(String priceText, float centerX, float baselineY) {
+        GlyphLayout priceLayout = new GlyphLayout(shopPriceFont, priceText);
+        float textX = centerX - priceLayout.width * 0.5f;
+        Color previousColor = new Color(shopPriceFont.getColor());
+
+        shopPriceFont.setColor(0f, 0f, 0f, 0.85f);
+        shopPriceFont.draw(spriteBatch, priceText, textX + 2f, baselineY - 2f);
+        shopPriceFont.setColor(1f, 1f, 1f, 1f);
+        shopPriceFont.draw(spriteBatch, priceText, textX, baselineY);
+        shopPriceFont.setColor(previousColor);
     }
 
     private int getPlayerLevel() {

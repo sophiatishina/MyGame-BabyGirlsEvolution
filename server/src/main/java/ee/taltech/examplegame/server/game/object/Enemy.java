@@ -2,6 +2,8 @@ package ee.taltech.examplegame.server.game.object;
 
 import ee.taltech.examplegame.server.game.HitBoxBuilder;
 import ee.taltech.examplegame.server.game.HitBoxProfile;
+import ee.taltech.examplegame.server.game.pathfinding.AStarPathfinder;
+import ee.taltech.examplegame.server.game.pathfinding.AStarPathfinder.GridPoint;
 import lombok.Getter;
 import message.dto.Direction;
 import message.dto.EnemyState;
@@ -17,7 +19,6 @@ import static constant.Constants.ARENA_LOWER_BOUND_Y;
 import static constant.Constants.ARENA_UPPER_BOUND_X;
 import static constant.Constants.ARENA_UPPER_BOUND_Y;
 import static constant.Constants.ENEMY_HEIGHT_IN_PIXELS;
-import static constant.Constants.ENEMY_FOLLOW_TOLERANCE_IN_PIXELS;
 import static constant.Constants.ENEMY_SHOOT_RANGE_IN_PIXELS;
 import static constant.Constants.ENEMY_SHOOT_TIMEOUT_IN_MILLIS;
 import static constant.Constants.ENEMY_SPEED;
@@ -32,6 +33,8 @@ import static constant.Constants.ROOM_MAIN_HALL;
  */
 @Getter
 public class Enemy extends Character implements Stateful<EnemyState> {
+    private static final int PATHFINDING_CELL_SIZE = 48;
+    private static final float WAYPOINT_TOLERANCE_IN_PIXELS = 8f;
     private static final float MAP_SOURCE_WIDTH = 3840f;
     private static final float MAP_SOURCE_HEIGHT = 2160f;
     private static final float MAIN_HALL_SCALE = 0.42f;
@@ -87,6 +90,8 @@ public class Enemy extends Character implements Stateful<EnemyState> {
     private static int idCounter = 1;
     private long lastShotTime;
     private final int roomId;
+    private final AStarPathfinder pathfinder;
+    private EnemyStateType state = EnemyStateType.IDLE;
 
     /**
      * Initializes a new enemy with x and y coordinates.
@@ -96,27 +101,58 @@ public class Enemy extends Character implements Stateful<EnemyState> {
         // Initialize the Character superclass with starting position and lives
         super(idCounter++, x, y, lives);
         this.roomId = roomId;
+        this.pathfinder = new AStarPathfinder(
+                ARENA_UPPER_BOUND_X,
+                ARENA_UPPER_BOUND_Y,
+                PATHFINDING_CELL_SIZE,
+                (pathX, pathY) -> !collidesWithSolidObject(pathX, pathY)
+        );
     }
 
     /**
-     * Follow the player towards the correct direction.
+     * Follow the player by calculating an A* path over the room collision grid.
      */
     public void follow(Player player) {
         this.targetPlayer = player;
+        state = canShootAt(player) ? EnemyStateType.ATTACK : EnemyStateType.CHASE;
 
+        List<GridPoint> path = pathfinder.findPath(getX(), getY(), player.getX(), player.getY());
+
+        if (path.isEmpty()) {
+            moveTowardWaypoint(player.getX(), player.getY());
+            return;
+        }
+
+        GridPoint nextWaypoint = path.size() > 1 ? path.get(1) : path.getFirst();
+        moveTowardWaypoint(nextWaypoint.worldX(PATHFINDING_CELL_SIZE), nextWaypoint.worldY(PATHFINDING_CELL_SIZE));
+    }
+
+    private void moveTowardWaypoint(float waypointX, float waypointY) {
         float targetVx = 0f;
         float targetVy = 0f;
 
-        if (Math.abs(player.getX() - getX()) > ENEMY_FOLLOW_TOLERANCE_IN_PIXELS) {
-            targetVx = player.getX() > getX() ? ENEMY_SPEED : -ENEMY_SPEED;
+        if (Math.abs(waypointX - getX()) > WAYPOINT_TOLERANCE_IN_PIXELS) {
+            targetVx = waypointX > getX() ? ENEMY_SPEED : -ENEMY_SPEED;
         }
 
-        if (Math.abs(player.getY() - getY()) > ENEMY_FOLLOW_TOLERANCE_IN_PIXELS) {
-            targetVy = player.getY() > getY() ? ENEMY_SPEED : -ENEMY_SPEED;
+        if (Math.abs(waypointY - getY()) > WAYPOINT_TOLERANCE_IN_PIXELS) {
+            targetVy = waypointY > getY() ? ENEMY_SPEED : -ENEMY_SPEED;
         }
 
         accelerateToward(targetVx, targetVy, ENEMY_SPEED, ENEMY_SPEED);
         applyVelocity();
+    }
+
+    public void waitForTarget() {
+        targetPlayer = null;
+        state = getLives() <= 0 ? EnemyStateType.DEAD : EnemyStateType.IDLE;
+        accelerateToward(0f, 0f, ENEMY_SPEED, ENEMY_SPEED);
+        applyVelocity();
+    }
+
+    public void markDead() {
+        state = EnemyStateType.DEAD;
+        accelerateToward(0f, 0f, ENEMY_SPEED, ENEMY_SPEED);
     }
 
     @Override
@@ -145,11 +181,22 @@ public class Enemy extends Character implements Stateful<EnemyState> {
         return !collidesWithTargetPlayer(enemyHitBox) && !collidesWithSolidObject(nextX, nextY);
     }
 
-    private boolean collidesWithTargetPlayer(Rectangle enemyHitBox) {
-        return targetPlayer != null
-            && targetPlayer.getLives() > 0
-            && targetPlayer.getRoomId() == roomId
-            && enemyHitBox.intersects(targetPlayer.getHitBox());
+    private boolean collidesWithTargetPlayer(Rectangle nextEnemyHitBox) {
+        if (targetPlayer == null || targetPlayer.getLives() <= 0 || targetPlayer.getRoomId() != roomId) {
+            return false;
+        }
+
+        Rectangle targetHitBox = targetPlayer.getHitBox();
+        if (!nextEnemyHitBox.intersects(targetHitBox)) {
+            return false;
+        }
+
+        int currentOverlapArea = intersectionArea(getHitBox(), targetHitBox);
+        if (currentOverlapArea == 0) {
+            return true;
+        }
+
+        return intersectionArea(nextEnemyHitBox, targetHitBox) >= currentOverlapArea;
     }
 
     public float[] findSafeSpawnPosition(float preferredX, float preferredY) {
@@ -315,5 +362,13 @@ public class Enemy extends Character implements Stateful<EnemyState> {
         Area intersectionArea = new Area(hitBox);
         intersectionArea.intersect(new Area(solid));
         return !intersectionArea.isEmpty();
+    }
+
+    private static int intersectionArea(Rectangle first, Rectangle second) {
+        Rectangle intersection = first.intersection(second);
+        if (intersection.isEmpty()) {
+            return 0;
+        }
+        return intersection.width * intersection.height;
     }
 }

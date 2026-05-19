@@ -41,6 +41,12 @@ public class GameInstance extends Thread {
             { 1180f, 760f },
             { 1480f, 640f }
     };
+    private static final int[] SHOP_ITEM_PRICES = new int[] {
+            SHOP_VODKA_PRICE,
+            SHOP_KNIFE_PRICE,
+            SHOP_GUN_PRICE,
+            SHOP_VITAMINS_PRICE
+    };
 
     private final ServerListener server;
     private final boolean botsOnly;
@@ -233,6 +239,29 @@ public class GameInstance extends Thread {
                 .filter(player -> player.getConnection().equals(connection))
                 .findFirst()
                 .ifPresent(player -> botChatService.addPlayerMessage(player, text, enemies));
+    }
+
+    public void handlePurchase(Connection connection, int itemIndex) {
+        players.stream()
+                .filter(player -> player.getConnection().equals(connection))
+                .findFirst()
+                .ifPresent(player -> {
+                    int price = getShopItemPrice(itemIndex);
+                    boolean accepted = price >= 0 && player.spendMoney(price);
+
+                    var result = new message.PurchaseResultMessage();
+                    result.setItemIndex(itemIndex);
+                    result.setAccepted(accepted);
+                    result.setMoney(player.getMoney());
+                    connection.sendTCP(result);
+                });
+    }
+
+    private int getShopItemPrice(int itemIndex) {
+        if (itemIndex < 0 || itemIndex >= SHOP_ITEM_PRICES.length) {
+            return -1;
+        }
+        return SHOP_ITEM_PRICES[itemIndex];
     }
 
     private boolean isPaused() {

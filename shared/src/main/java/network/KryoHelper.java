@@ -23,6 +23,8 @@ public class KryoHelper {
         kryo.register(message.GameJoinMessage.class);
         kryo.register(message.GamePauseMessage.class);
         kryo.register(message.PlayerChatMessage.class);
+        kryo.register(message.PurchaseRequestMessage.class);
+        kryo.register(message.PurchaseResultMessage.class);
         kryo.register(message.PlayerMovementMessage.class);
         kryo.register(Direction.class);
         kryo.register(ArrayList.class);

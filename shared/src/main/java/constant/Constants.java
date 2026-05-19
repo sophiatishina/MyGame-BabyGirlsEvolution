@@ -6,7 +6,7 @@ public class Constants {
     public static final int PORT_TCP = 8080;
     public static final int PORT_UDP = 8081;
     // this should be changed depending on where the server is hosted
-    public static final String SERVER_IP = "193.40.157.245";
+    public static final String SERVER_IP = "localhost";
 
     // --- player constants ---
     private static final float DEFAULT_CHARACTER_HEIGHT_IN_PIXELS = 200f;
@@ -45,6 +45,12 @@ public class Constants {
     public static final float CHARACTER_HITBOX_INSET_X = -PLAYER_WIDTH_IN_PIXELS * 0.025f;
     public static final float CHARACTER_HITBOX_INSET_Y = -PLAYER_HEIGHT_IN_PIXELS * 0.025f;
     public static final long HIT_COOLDOWN = 300;
+
+    // --- shop constants ---
+    public static final int SHOP_VODKA_PRICE = 1;
+    public static final int SHOP_KNIFE_PRICE = 10;
+    public static final int SHOP_GUN_PRICE = 5;
+    public static final int SHOP_VITAMINS_PRICE = 8;
 
     // --- bullet constants ---
     public static final float BULLET_SPEED = 5.0f;

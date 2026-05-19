@@ -17,7 +17,7 @@ public class Font {
     private static final FreeTypeFontGenerator arialFontGenerator = new FreeTypeFontGenerator(
             Gdx.files.internal("fonts/arial.ttf"));
     private static final FreeTypeFontGenerator cinzelFontGenerator = new FreeTypeFontGenerator(
-            Gdx.files.internal("fonts/Cinzel-Regular.ttf"));
+            Gdx.files.internal("fonts/Cinzel-Medium.ttf"));
 
     public static BitmapFont getPixelFont(int fontSize) {
         var parameter = new FreeTypeFontGenerator.FreeTypeFontParameter();

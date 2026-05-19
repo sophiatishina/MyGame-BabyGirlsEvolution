@@ -203,14 +203,28 @@ public class Player extends Character implements Stateful<PlayerState> {
     }
 
     private boolean collidesWithEnemy(float nextX, float nextY) {
-        Rectangle playerHitBox = HitBoxBuilder.constructHitBox(nextX, nextY, getCurrentWidth(), getCurrentHeight(),
+        Rectangle currentPlayerHitBox = getHitBox();
+        Rectangle nextPlayerHitBox = HitBoxBuilder.constructHitBox(nextX, nextY, getCurrentWidth(), getCurrentHeight(),
                 HitBoxProfile.PLAYER);
 
         return game.getEnemies().stream()
                 .filter(enemy -> enemy.getLives() > 0)
                 .filter(enemy -> enemy.getRoomId() == roomId)
                 .map(Enemy::getHitBox)
-                .anyMatch(playerHitBox::intersects);
+                .anyMatch(enemyHitBox -> blocksMovement(currentPlayerHitBox, nextPlayerHitBox, enemyHitBox));
+    }
+
+    private boolean blocksMovement(Rectangle currentHitBox, Rectangle nextHitBox, Rectangle obstacleHitBox) {
+        if (!nextHitBox.intersects(obstacleHitBox)) {
+            return false;
+        }
+
+        int currentOverlapArea = intersectionArea(currentHitBox, obstacleHitBox);
+        if (currentOverlapArea == 0) {
+            return true;
+        }
+
+        return intersectionArea(nextHitBox, obstacleHitBox) >= currentOverlapArea;
     }
 
     private boolean entersEntrance(float nextX, float nextY) {
@@ -372,6 +386,14 @@ public class Player extends Character implements Stateful<PlayerState> {
         Area intersectionArea = new Area(hitBox);
         intersectionArea.intersect(new Area(solid));
         return !intersectionArea.isEmpty();
+    }
+
+    private static int intersectionArea(Rectangle first, Rectangle second) {
+        Rectangle intersection = first.intersection(second);
+        if (intersection.isEmpty()) {
+            return 0;
+        }
+        return intersection.width * intersection.height;
     }
 
     private static Shape createTiledPolygon(float objectX, float objectY, String points) {

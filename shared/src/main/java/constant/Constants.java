@@ -6,7 +6,7 @@ public class Constants {
     public static final int PORT_TCP = 8080;
     public static final int PORT_UDP = 8081;
     // this should be changed depending on where the server is hosted
-    public static final String SERVER_IP = "localhost";
+    public static final String SERVER_IP = "193.40.157.245";
 
     // --- player constants ---
     private static final float DEFAULT_CHARACTER_HEIGHT_IN_PIXELS = 200f;
@@ -31,7 +31,7 @@ public class Constants {
     public static final int ENEMY_COUNT_IN_GARDEROBE = 1;
     public static final int ENEMY_COUNT_IN_MAIN_HALL = 3;
     public static final long ENEMY_RESPAWN_TIMEOUT_IN_MILLIS = 10000L;
-    public static final float ENEMY_SPEED = 0.50f;
+    public static final float ENEMY_SPEED = 1f;
     public static final float ENEMY_HEIGHT_IN_PIXELS = DEFAULT_CHARACTER_HEIGHT_IN_PIXELS;
     public static final float ENEMY_WIDTH_IN_PIXELS = DEFAULT_CHARACTER_WIDTH_IN_PIXELS;
     public static final long ENEMY_SHOOT_TIMEOUT_IN_MILLIS = 3000;

@@ -166,6 +166,7 @@ public class GameInstance extends Thread {
     private void updateEnemies() {
         for (Enemy enemy : enemies) {
             if (enemy.getLives() <= 0) {
+                enemy.markDead();
                 continue;
             }
 
@@ -174,6 +175,7 @@ public class GameInstance extends Thread {
                     .toList();
 
             if (alivePlayersInRoom.isEmpty()) {
+                enemy.waitForTarget();
                 continue;
             }
 

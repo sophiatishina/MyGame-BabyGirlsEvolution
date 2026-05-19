@@ -31,13 +31,13 @@ button/up.png
 button/vitamins.png
 button/vodka.png
 button/withbots.png
+fonts/Cinzel-Bold.ttf
+fonts/Cinzel-Medium.ttf
 fonts/Cinzel-Regular.ttf
 fonts/Cinzel/OFL.txt
 fonts/Cinzel/README.txt
 fonts/Cinzel/static/Cinzel-Black.ttf
-fonts/Cinzel/static/Cinzel-Bold.ttf
 fonts/Cinzel/static/Cinzel-ExtraBold.ttf
-fonts/Cinzel/static/Cinzel-Medium.ttf
 fonts/Cinzel/static/Cinzel-Regular.ttf
 fonts/Cinzel/static/Cinzel-SemiBold.ttf
 fonts/PixelifySans-VariableFont_wght.ttf
@@ -90,6 +90,8 @@ sprites/line.png
 sprites/mainhall_map.tmx
 sprites/maliska1.png
 sprites/maliska2.png
+sprites/maliska3.png
+sprites/maliskaboss.png
 sprites/money.png
 sprites/myStory.png
 sprites/pause_exit_to_menu_button.png
@@ -105,6 +107,7 @@ sprites/second_right2.PNG
 sprites/second_up.PNG
 sprites/sexLobby.jpg
 sprites/shop.png
+sprites/soska.png
 sprites/street_map.tmx
 sprites/taltech-map.png
 sprites/walkl.png

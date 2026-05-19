@@ -146,12 +146,16 @@ public class LobbyScreen extends ScreenAdapter {
     private final Vector2 inputPoint = new Vector2();
     private final SettingsOverlay settingsOverlay = new SettingsOverlay();
     private final InfoOverlay infoOverlay = new InfoOverlay();
+    private final Rectangle storyCancelBounds = new Rectangle();
     private OverlayState overlayState = OverlayState.HIDDEN;
 
     // stiry
     private ImageButton myStoryActor;
     private Texture myStoryTexture;
-    private Texture maliskaStoryTexture;
+    private Texture[] storyTextures;
+    private String[] storyTexts;
+    private int currentStoryIndex = 0;
+    private final Rectangle storyArrowBounds = new Rectangle();
     private boolean storyVisible = false;
     private float storyTextTime = 0f;
     private final BitmapFont storyFont = getCinzelFont(20);
@@ -161,7 +165,333 @@ public class LobbyScreen extends ScreenAdapter {
 
         batch = new SpriteBatch();
         myStoryTexture = new Texture("sprites/myStory.png");
-        maliskaStoryTexture = new Texture("sprites/maliska1.png");
+        storyTextures = new Texture[] {
+                new Texture("sprites/maliska1.png"),
+                new Texture("sprites/maliska2.png"),
+                new Texture("sprites/maliska3.png"),
+                new Texture("sprites/soska.png"),
+                new Texture("sprites/maliskaboss.png")
+        };
+        storyTexts = new String[] {
+
+                """
+                                        SHLUZA
+
+                        At school, Shluza was a living
+                        joke to everyone.
+                        Too fat. Too slow. Too weird.
+                        Kids laughed at her every single day
+                        like it was their favorite hobby.
+
+                        They recorded her on their phones.
+                        Pushed her in the hallways.
+                        Shouted disgusting nicknames
+                        at her from behind.
+
+                        Eventually, Shluza started believing
+                        they were right.
+
+                        She hated her body.
+                        Hated her reflection.
+                        Hated the thought of waking up
+                        and seeing those faces again.
+
+                        One night, after an especially horrible day,
+                        Cold. Angry. Broken.
+
+                        That was when she saw the club.
+                        A neon sign burned bright pink in the darkness:
+                        “GIRLS PLAY OR DIE”
+                        Shluza walked inside just to get drunk
+                        and forget everything for one night.
+
+                        The music hit like an earthquake.
+                        The air was heavy with smoke, perfume, alcohol.
+
+                        She sat alone at the bar until
+                        she heard laughter.
+                        That laugh.
+                        At the next table were the same girls
+                        who used to bully her back in school.
+                        Beautiful. Loud. Drunk.
+
+                        They recognized her immediately.
+
+                        They started laughing again.
+                        Throwing insults again.
+                        One of them even spilled alcohol
+                        on her and said:
+
+                        “You’re still just pathetic.”
+
+                        And something inside Shluza snapped.
+
+                        But this time, she didn’t cry.
+
+                        For the first time in her life,
+                        she fought back.
+                        First with words.
+                        Then with fists.
+
+                        The whole club went silent.
+                        The music kept playing,
+                        but everyone was watching her.
+
+                        Shluza fought like someone
+                        who had nothing left to lose.
+                        That night, she realized one thing:
+                        fear disappears when the pain becomes too heavy.
+
+                        After that, everything changed.
+
+                        She started living inside the club.
+                        Training.
+                        Learning how to become dangerous.
+                        People destroyed the old Shluza.
+
+                        The club created a new one.
+                        Now, when people hear her name in the neon darkness,
+                        nobody laughs anymore.
+                        Because Shluza became the strongest player in the club.
+                        And the most terrifying person in the room.
+                                                """,
+
+                """
+                                        SHLUMBA
+
+                        Shlumba never tried to be perfect.
+
+                        She knew she didn’t look
+                        like the girls from magazine covers.
+                        She never starved herself
+                        for other people’s approval.
+                        She never hid her body under
+                        oversized clothes.
+
+                        Yeah, she was big.
+                        So what?
+
+                        “Why the hell do you even care?”
+                        That was her favorite phrase.
+
+                        While other girls wasted their lives
+                        trying to please everyone around them,
+                        Shlumba learned something else:
+                        how to be real.
+
+                        She always helped people who were being bullied.
+                        Protected the weak.
+                        And never laughed at someone else’s pain.
+
+                        But the world was still cruel to her.
+
+                        People on the streets looked at her with mockery.
+                        The internet was filled with hateful comments.
+                        Men either fetishized her or acted
+                        like she didn’t exist at all.
+
+                        But Shlumba never broke.
+                        She just became angrier.
+                        One rainy night, she saw that same club.
+                        Pink neon lights glowed through the fog:
+
+                        “GIRLS ♥ PLAY OR DIE”
+
+                        Bass shook the pavement beneath her feet.
+                        Shlumba walked inside with her head held high.
+                        And for the first time in her life,
+                        she felt like she belonged somewhere.
+
+                        Inside were girls with scars.
+                        Former criminals.
+                        Broken people.
+                        The ones society threw away like trash.
+
+                        But inside the club,
+                        nobody asked how beautiful you were.
+
+                        They asked something else:
+
+                        “Can you survive?”
+
+                        Shlumba could.
+
+                        Very quickly, people realized
+                        that behind her calm personality
+                        was something terrifying.
+
+                        She wasn’t afraid of pain.
+                        Wasn’t afraid of blood.
+                        Wasn’t afraid of anyone.
+
+                        Whenever fights started inside the club,
+                        Shlumba walked forward like
+                        she was dancing to the sound of gunshots.
+                        Over time, she became a legend.
+
+                        People said Shlumba could
+                        silence an entire room with a single stare.
+                        That behind her kindness lived a real monster.
+                        That if someone touched her friends,
+                        the whole club would turn red before morning.
+
+                        But Shlumba only laughed.
+                        Because she still didn’t care
+                        whether anyone thought she was beautiful.
+
+                        She already knew her own worth.
+                                                """,
+
+                """
+                                        SHALASHA
+
+                        Shalasha was the main bitch of the club.
+
+                        Not the kindest one.
+                        Not the calmest one.
+                        But definitely the most dangerous.
+
+                        She used to live in a
+                        filthy apartment on the edge of the city,
+                        where the walls smelled like cigarettes
+                        and nobody believed in the future anymore.
+                        She didn’t have rich parents.
+                        Didn’t have a beautiful life.
+                        Didn’t have anyone
+                        who could pull her out of the dirt.
+
+                        Everyone around her said she would end up ruined.
+
+                        And Shalasha remembered every word.
+
+                        She grew up surrounded by fights, alcohol.
+                        Very early in life, she learned one thing:
+
+                        if you’re weak, people will eat you alive.
+
+                        So Shalasha decided to become
+                        the person others feared.
+                        She worked nights.
+                        Fought.
+                        Manipulated.
+                        Survived however she could.
+
+                        And one day, fate brought her to that same club.
+                        “GIRLS PLAY OR DIE”
+                        The neon lights hit her face like
+                        the city itself was whispering:
+
+                        “Either rise… or die.”
+
+                        Shalasha walked inside without fear.
+                        And she never came out the same again.
+                        The club turned her into a queen.
+
+                        Now people spoke her name in whispers.
+                        Security obeyed her without questions.
+                        Even the craziest players in the club
+                        avoided looking into her eyes for too long.
+
+                        And those stupid girls who used to
+                        stand around laughing at others?
+
+                        Now they weren’t even worth the
+                        dirt beneath her heel.
+
+                        Shalasha looked down at them with a cold smile,
+                        like they were dust under expensive boots.
+
+                        Because while they wasted their
+                        lives on gossip and fake attitude,
+                        she was building an empire.
+
+                        She climbed from dirt to royalty.
+
+                        With her own hands.
+                        Her own rage.
+                        Her own cruelty.
+
+                        And everyone in the city knew one thing:
+
+                        if Shalasha walked into a room,
+                        that room belonged to her now.
+                                                """,
+
+                """
+                                        STACY
+
+                        Stacy was born into luxury.
+
+                        A huge house.
+                        Expensive cars.
+                        Designer clothes.
+                        Rich parents ready
+                        to buy her anything she wanted.
+
+                        Since childhood, she never had
+                        to fight for her place in the world.
+                        Money solved every problem for her.
+
+                        If Stacy wanted a new appearance,
+                        surgeries were paid for instantly.
+                        If she wanted attention,
+                        people fell for her face,
+                        her outfits, and her fake smile.
+
+                        She grew up believing she was better
+                        than everyone else.
+
+                        But inside, Stacy was empty.
+
+                        She never achieved anything on her own.
+                        Never understood real pain,
+                        fear, or what it meant to survive.
+                        Everything she had was built by other people.
+
+                        And the prettier she tried to become
+                        on the outside, the uglier she became inside.
+
+                        You could feel it in everything.
+
+                        In her cold eyes.
+                        In the way she looked down on people.
+                        In her laugh filled with poison.
+
+                        Stacy loved humiliating other
+                        girls because only around someone else’s
+                        pain did she feel superior.
+
+                        She especially hated the girls from the club.
+
+                        The ones who survived without rich parents.
+                        Without plastic surgery.
+                        Without rich men standing behind them.
+
+                        But Stacy had one problem:
+
+                        underneath all that expensive perfection,
+                        there was nothing real.
+
+                        No personality.
+                        No strength.
+                        No soul.
+
+                        She was just a beautiful picture
+                        that started cracking the moment reality hit her.
+
+                        And people in the club could see it.
+
+                        To them, Stacy was not a queen.
+                        She was just another empty doll in expensive heels.
+
+                        Nobody.
+                                                """,
+                """
+                                        BOSS LENA
+
+                        Good luck trying to survive your own past.
+                                                """
+        };
         storyFont.setColor(Color.WHITE);
         shopPriceFont.setColor(Color.WHITE);
         background = new Texture("sprites/sexLobby.jpg");
@@ -199,10 +529,10 @@ public class LobbyScreen extends ScreenAdapter {
 
         };
         shopItemPrices = new int[] {
-                1,   // KNIFE
-                10,   // GUN
-                5,   // VODKA
-                8,  // VITAMINS
+                1, // KNIFE
+                10, // GUN
+                5, // VODKA
+                8, // VITAMINS
         };
 
         stage = new Stage(new ScreenViewport());
@@ -233,6 +563,7 @@ public class LobbyScreen extends ScreenAdapter {
                 }
 
                 AudioManager.playButton();
+                currentStoryIndex = 0;
                 storyVisible = true;
                 storyTextTime = 0f;
                 updateStageTouchables();
@@ -264,6 +595,28 @@ public class LobbyScreen extends ScreenAdapter {
 
     @Override
     public void render(float delta) {
+        if (storyVisible && Gdx.input.justTouched()) {
+            float touchX = Gdx.input.getX();
+            float touchY = Gdx.graphics.getHeight() - Gdx.input.getY();
+
+            if (storyCancelBounds.contains(touchX, touchY)) {
+                AudioManager.playButton();
+                storyVisible = false;
+                updateStageTouchables();
+                return;
+            }
+
+            if (storyArrowBounds.contains(touchX, touchY)) {
+                AudioManager.playButton();
+                currentStoryIndex++;
+
+                if (currentStoryIndex >= storyTextures.length) {
+                    currentStoryIndex = 0;
+                }
+
+                storyTextTime = 0f;
+            }
+        }
         if (storyVisible && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             storyVisible = false;
             updateStageTouchables();
@@ -367,8 +720,7 @@ public class LobbyScreen extends ScreenAdapter {
                         batch,
                         priceText,
                         itemX + 90f,
-                        buyY + 105f
-                );
+                        buyY + 105f);
             }
 
             float arrowW = 300;
@@ -414,8 +766,7 @@ public class LobbyScreen extends ScreenAdapter {
         batch.draw(inventar, invX, invY, INVENTORY_BAR_WIDTH, INVENTORY_BAR_HEIGHT);
         int visibleItemCount = Math.min(mainGame.inventory.size(), INVENTORY_SLOT_SOURCE_X.length);
         for (int i = 0; i < visibleItemCount; i++) {
-            Main.ItemType itemType =
-                    mainGame.inventory.keySet().toArray(new Main.ItemType[0])[i];
+            Main.ItemType itemType = mainGame.inventory.keySet().toArray(new Main.ItemType[0])[i];
 
             Texture itemTexture = getTextureForItem(itemType);
             Rectangle slotBounds = getInventorySlotBounds(i, invX, invY, inventar, inventorySlotBounds);
@@ -481,7 +832,9 @@ public class LobbyScreen extends ScreenAdapter {
         infoOverlay.dispose();
         lockTexture.dispose();
         myStoryTexture.dispose();
-        maliskaStoryTexture.dispose();
+        for (Texture storyTexture : storyTextures) {
+            storyTexture.dispose();
+        }
         storyFont.dispose();
     }
 
@@ -560,11 +913,11 @@ public class LobbyScreen extends ScreenAdapter {
 
         layoutButton(playActor, buttonX, playY, buttonWidth, buttonHeight);
         layoutButton(storeActor, storeX, storeY, storeWidth, storeHeight);
-        float storyWidth = 260f;
+        float storyWidth = 175f;
         float storyHeight = storyWidth * myStoryTexture.getHeight() / myStoryTexture.getWidth();
 
-        float storyX = 190f;
-        float storyY = worldHeight - storyHeight - 36f;
+        float storyX = 260f;
+        float storyY = worldHeight - storyHeight - 28f;
 
         myStoryActor.setSize(storyWidth, storyHeight);
         myStoryActor.setPosition(storyX, storyY);
@@ -1083,6 +1436,7 @@ public class LobbyScreen extends ScreenAdapter {
         float screenW = Gdx.graphics.getWidth();
         float screenH = Gdx.graphics.getHeight();
         batch.begin();
+        Texture currentStoryTexture = storyTextures[currentStoryIndex];
 
         batch.setColor(0f, 0f, 0f, 0.65f);
         batch.draw(uiPixelTexture, 0, 0, screenW, screenH);
@@ -1094,33 +1448,25 @@ public class LobbyScreen extends ScreenAdapter {
         float storyX = (screenW - storyW) / 2f;
         float storyY = (screenH - storyH) / 2f;
 
-        batch.draw(maliskaStoryTexture, storyX, storyY, storyW, storyH);
+        batch.draw(currentStoryTexture, storyX, storyY, storyW, storyH);
+        float cancelW = 80f;
+        float cancelH = 55f;
+        float cancelX = storyX + storyW - cancelW + 60f;
+        float cancelY = storyY + storyH - cancelH + 10f;
 
-        String text = """
-                MALISKA'S STORY
+        storyCancelBounds.set(cancelX, cancelY, cancelW, cancelH);
+        batch.draw(cancelBtn, cancelX, cancelY, cancelW, cancelH);
+        float arrowW = 170f;
+        float arrowH = 170f;
+        float arrowX = storyX + storyW - arrowW + 20f;
+        float arrowY = storyY + storyH / 2f - arrowH / 2f;
 
-                Maliska was not born for this place.
-                She came into the club like a broken neon dream.
+        storyArrowBounds.set(arrowX, arrowY, arrowW, arrowH);
+        batch.draw(arrowRight, arrowX, arrowY, arrowW, arrowH);
 
-                Everyone thought she was just another pretty face,
-                but she remembered every sound, every shadow,
-                every secret hidden behind the music.
+        String text = storyTexts[currentStoryIndex];
 
-                She learned how to survive between lights,
-                loud bass, fake smiles and dangerous promises.
-
-                Some people came to dance.
-                Some people came to disappear.
-                Maliska came to find the truth.
-
-                Behind her soft look there is a cold mind.
-                Behind her smile there is a story nobody finished.
-
-                And now, every time the lobby opens,
-                her past starts moving again.
-                """;
-
-        float textX = storyX + storyW * 0.43f;
+        float textX = storyX + storyW * 0.50f;
         float textTopY = storyY + storyH * 0.78f;
 
         float scroll = (storyTextTime * 45f) % 900f;

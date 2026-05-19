@@ -35,6 +35,8 @@ import message.GameJoinMessage;
 import com.badlogic.gdx.scenes.scene2d.ui.ImageButton;
 import com.badlogic.gdx.scenes.scene2d.ui.ImageButton.ImageButtonStyle;
 import static ee.taltech.examplegame.util.Font.getCinzelFont;
+import com.badlogic.gdx.graphics.g2d.Animation;
+import com.badlogic.gdx.utils.Array;
 
 import static ee.taltech.examplegame.util.Sprites.escapeWindowTexture;
 import static ee.taltech.examplegame.util.Sprites.pauseExitToMenuButtonTexture;
@@ -97,7 +99,9 @@ public class LobbyScreen extends ScreenAdapter {
 
     private SpriteBatch batch;
     private Texture background;
-    private Texture player;
+    private Texture[] playerAnimationTextures;
+    private Animation<TextureRegion> playerAnimation;
+    private float playerAnimationTime = 0f;
     private float time = 0;
     Texture shopFrame;
     Texture line;
@@ -495,7 +499,17 @@ public class LobbyScreen extends ScreenAdapter {
         storyFont.setColor(Color.WHITE);
         shopPriceFont.setColor(Color.WHITE);
         background = new Texture("sprites/sexLobby.jpg");
-        player = new Texture("sprites/girl.png");
+        playerAnimationTextures = new Texture[17];
+        Array<TextureRegion> playerFrames = new Array<>();
+
+        for (int i = 1; i <= 17; i++) {
+            Texture texture = new Texture("sprites/myGirl/" + i + ".png");
+            playerAnimationTextures[i - 1] = texture;
+            playerFrames.add(new TextureRegion(texture));
+        }
+
+        playerAnimation = new Animation<>(0.15f, playerFrames);
+        playerAnimation.setPlayMode(Animation.PlayMode.LOOP_PINGPONG);
         shopFrame = new Texture("sprites/ramkashop.png");
         line = new Texture("sprites/line.png");
         cancelBtn = new Texture("sprites/cancel.png");
@@ -632,12 +646,14 @@ public class LobbyScreen extends ScreenAdapter {
         Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
         time += delta;
+        playerAnimationTime += delta;
+        TextureRegion currentPlayerFrame = playerAnimation.getKeyFrame(playerAnimationTime);
         if (storyVisible) {
             storyTextTime += delta;
         }
 
-        float playerWidth = 800;
-        float playerHeight = 550;
+        float playerWidth = 300;
+        float playerHeight = 450;
 
         float x = Gdx.graphics.getWidth() / 2f - playerWidth / 2f;
         float y = 40;
@@ -661,14 +677,14 @@ public class LobbyScreen extends ScreenAdapter {
         for (int i = 0; i < 4; i++) {
             float glowSize = 20 + i * 15 + pulse;
 
-            batch.draw(player,
+            batch.draw(currentPlayerFrame,
                     x - glowSize / 2, y - glowSize / 2,
                     playerWidth + glowSize,
                     playerHeight + glowSize);
         }
 
         batch.setColor(1f, 1f, 1f, 1f);
-        batch.draw(player, x, y, playerWidth, playerHeight);
+        batch.draw(currentPlayerFrame, x, y, playerWidth, playerHeight);
 
         float lineHeight = 200;
         float lineY = storeActor.getY() - 110f;
@@ -811,7 +827,9 @@ public class LobbyScreen extends ScreenAdapter {
     public void dispose() {
         batch.dispose();
         background.dispose();
-        player.dispose();
+        for (Texture texture : playerAnimationTextures) {
+            texture.dispose();
+        }
         shopFrame.dispose();
         line.dispose();
         cancelBtn.dispose();

@@ -452,7 +452,7 @@ public class GameScreen extends ScreenAdapter {
                 windowX + (windowWidth - SHOP_BUTTON_WIDTH) / 2f;
 
         float shopButtonY =
-                inventoryY - SHOP_BUTTON_HEIGHT - SHOP_BUTTON_INVENTORY_GAP;
+                inventoryY + SHOP_BUTTON_HEIGHT + SHOP_BUTTON_INVENTORY_GAP + 6f;
 
         shopButtonBounds.set(
                 shopButtonX,

@@ -50,7 +50,7 @@ public class TitleScreen extends ScreenAdapter {
     private final ImageButton startBtn;
     private final ImageButton settingsBtn;
     private final ImageButton exitBtn;
-    private final SettingsOverlay settingsOverlay = new SettingsOverlay();
+    private SettingsOverlay settingsOverlay;
 
     private boolean settingsOverlayVisible;
 
@@ -85,6 +85,7 @@ public class TitleScreen extends ScreenAdapter {
         stage.addActor(startBtn);
         stage.addActor(settingsBtn);
         stage.addActor(exitBtn);
+        settingsOverlay = new SettingsOverlay(null);
         setSettingsOverlayVisible(false);
     }
 

@@ -8,6 +8,7 @@ import message.dto.ChatMessageState;
 import message.dto.Direction;
 import message.dto.EnemyState;
 import message.dto.PlayerState;
+import message.UseGunMessage;
 import message.UseKnifeMessage;
 import message.dto.MoneyDropState;
 
@@ -37,5 +38,6 @@ public class KryoHelper {
         kryo.register(BossState.class);
         kryo.register(UseKnifeMessage.class);
         kryo.register(MoneyDropState.class);
+        kryo.register(UseGunMessage.class);
     }
 }

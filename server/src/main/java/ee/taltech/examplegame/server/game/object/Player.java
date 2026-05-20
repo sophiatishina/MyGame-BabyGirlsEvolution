@@ -323,6 +323,14 @@ public class Player extends Character implements Stateful<PlayerState> {
         System.out.println("Returned to Garderobe from Main Hall");
     }
 
+    public void heal(int amount) {
+        if (amount <= 0 || getLives() <= 0) {
+            return;
+        }
+
+        setLives(getLives() + amount);
+    }
+
     private float[] findSafeTeleportPosition(float preferredX, float preferredY) {
         float clampedPreferredX = Math.max(ARENA_LOWER_BOUND_X,
                 Math.min(preferredX, ARENA_UPPER_BOUND_X - getCurrentWidth()));

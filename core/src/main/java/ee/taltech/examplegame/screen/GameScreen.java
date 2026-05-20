@@ -25,6 +25,7 @@ import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 import message.dto.EnemyState;
+import message.UseGunMessage;
 
 import ee.taltech.examplegame.Main;
 import ee.taltech.examplegame.game.Arena;
@@ -65,8 +66,8 @@ public class GameScreen extends ScreenAdapter {
     private static final float INVENTORY_SLOT_SOURCE_Y = 102f;
     private static final float INVENTORY_SLOT_SOURCE_HEIGHT = 310f;
     private static final float INVENTORY_ITEM_INSET = 2f;
-    private static final float[] INVENTORY_SLOT_SOURCE_X = {118f, 502f, 886f, 1272f};
-    private static final float[] INVENTORY_SLOT_SOURCE_WIDTH = {291f, 293f, 301f, 305f};
+    private static final float[] INVENTORY_SLOT_SOURCE_X = { 118f, 502f, 886f, 1272f };
+    private static final float[] INVENTORY_SLOT_SOURCE_WIDTH = { 291f, 293f, 301f, 305f };
 
     private static final float PINK_INVENTORY_BAR_WIDTH = 600f;
     private static final float PINK_INVENTORY_BAR_HEIGHT = 180f;
@@ -204,13 +205,12 @@ public class GameScreen extends ScreenAdapter {
         MEDIUM_720P,
         HIGH_1080P
     }
-    private GraphicsQuality graphicsQuality =
-            GraphicsQuality.HIGH_1080P;
+
+    private GraphicsQuality graphicsQuality = GraphicsQuality.HIGH_1080P;
 
     public void setGraphicsQuality(GraphicsQuality quality) {
         this.graphicsQuality = quality;
     }
-
 
     /**
      * Initialize new GameScreen, where the main gameplay happens.
@@ -282,14 +282,14 @@ public class GameScreen extends ScreenAdapter {
                 new VertexAttribute(VertexAttributes.Usage.Position, 3, "a_position"),
                 new VertexAttribute(VertexAttributes.Usage.TextureCoordinates, 2, "a_texCoord0"));
 
-        fullscreenQuad.setVertices(new float[]{
+        fullscreenQuad.setVertices(new float[] {
                 -1f, -1f, 0f, 0f, 0f,
                 1f, -1f, 0f, 1f, 0f,
                 1f, 1f, 0f, 1f, 1f,
                 -1f, 1f, 0f, 0f, 1f
         });
 
-        fullscreenQuad.setIndices(new short[]{
+        fullscreenQuad.setIndices(new short[] {
                 0, 1, 2,
                 2, 3, 0
         });
@@ -324,28 +324,28 @@ public class GameScreen extends ScreenAdapter {
         buyButtonTexture = new Texture("button/buy.png");
         lockTexture = new Texture("button/lock.png");
 
-        shopItemTypes = new Main.ItemType[]{
+        shopItemTypes = new Main.ItemType[] {
                 Main.ItemType.VODKA,
                 Main.ItemType.KNIFE,
                 Main.ItemType.GUN,
                 Main.ItemType.VITAMINS
         };
 
-        shopItems = new Texture[]{
+        shopItems = new Texture[] {
                 vodkaTexture,
                 knifeTexture,
                 gunTexture,
                 vitaminsTexture
         };
 
-        shopItemNames = new String[]{
+        shopItemNames = new String[] {
                 "Vodka: restores courage",
                 "Knife: fast attack, high bleed damage",
                 "Gun: medium damage, long range",
                 "Vitamins: small health boost"
 
         };
-        shopItemPrices = new int[]{
+        shopItemPrices = new int[] {
                 SHOP_VODKA_PRICE,
                 SHOP_KNIFE_PRICE,
                 SHOP_GUN_PRICE,
@@ -372,6 +372,7 @@ public class GameScreen extends ScreenAdapter {
         escWindowTexture = new Texture("sprites/esc_window.png");
         shopButtonTexture = new Texture("sprites/shop.png");
     }
+
     private void renderPinkWindow() {
 
         float screenWidth = Gdx.graphics.getWidth();
@@ -405,11 +406,9 @@ public class GameScreen extends ScreenAdapter {
                 windowWidth,
                 windowHeight);
 
-        float inventoryX =
-                windowX + (windowWidth - PINK_INVENTORY_BAR_WIDTH) / 2f;
+        float inventoryX = windowX + (windowWidth - PINK_INVENTORY_BAR_WIDTH) / 2f;
 
-        float inventoryY =
-                windowY + 120f;
+        float inventoryY = windowY + 120f;
 
         spriteBatch.draw(
                 inventoryBarTexture,
@@ -420,15 +419,13 @@ public class GameScreen extends ScreenAdapter {
 
         Main mainGame = (Main) game;
 
-        int visibleItemCount =
-                Math.min(mainGame.inventory.size(),
-                        INVENTORY_SLOT_SOURCE_X.length);
+        int visibleItemCount = Math.min(mainGame.inventory.size(),
+                INVENTORY_SLOT_SOURCE_X.length);
 
         for (int i = 0; i < visibleItemCount; i++) {
 
-            Main.ItemType itemType =
-                    mainGame.inventory.keySet()
-                            .toArray(new Main.ItemType[0])[i];
+            Main.ItemType itemType = mainGame.inventory.keySet()
+                    .toArray(new Main.ItemType[0])[i];
 
             Rectangle slotBounds = getInventorySlotBounds(
                     i,
@@ -448,11 +445,9 @@ public class GameScreen extends ScreenAdapter {
                     slotBounds.height - INVENTORY_ITEM_INSET * 2f);
         }
 
-        float shopButtonX =
-                windowX + (windowWidth - SHOP_BUTTON_WIDTH) / 2f;
+        float shopButtonX = windowX + (windowWidth - SHOP_BUTTON_WIDTH) / 2f;
 
-        float shopButtonY =
-                inventoryY + SHOP_BUTTON_HEIGHT + SHOP_BUTTON_INVENTORY_GAP + 6f;
+        float shopButtonY = inventoryY + SHOP_BUTTON_HEIGHT + SHOP_BUTTON_INVENTORY_GAP + 6f;
 
         shopButtonBounds.set(
                 shopButtonX,
@@ -488,8 +483,7 @@ public class GameScreen extends ScreenAdapter {
             return;
         }
 
-        GameStateMessage latestGameState =
-                gameStateManager.getLatestGameStateMessage();
+        GameStateMessage latestGameState = gameStateManager.getLatestGameStateMessage();
 
         GameStateMessage currentGameState = latestGameState;
 
@@ -498,22 +492,18 @@ public class GameScreen extends ScreenAdapter {
         if (latestGameState != null) {
 
             latestGameState.getPlayerStates().stream()
-                    .filter(playerState ->
-                            playerState.getId()
-                                    == ServerConnection.getInstance()
-                                    .getClient()
-                                    .getID())
+                    .filter(playerState -> playerState.getId() == ServerConnection.getInstance()
+                            .getClient()
+                            .getID())
                     .findFirst()
                     .ifPresent(playerState -> {
 
                         mainGame.playerScore = playerState.getScore();
 
                         if (purchaseSyncGuardTimer <= 0f
-                                || playerState.getMoney()
-                                <= mainGame.playerMoney) {
+                                || playerState.getMoney() <= mainGame.playerMoney) {
 
-                            mainGame.playerMoney =
-                                    playerState.getMoney();
+                            mainGame.playerMoney = playerState.getMoney();
                         }
                     });
         }
@@ -547,8 +537,7 @@ public class GameScreen extends ScreenAdapter {
 
         updateGameplayAudio(
                 currentGameState,
-                hud.isInputBlocked() || pinkWindowVisible
-        );
+                hud.isInputBlocked() || pinkWindowVisible);
 
         if (vitaminsEffectActive) {
 
@@ -601,6 +590,7 @@ public class GameScreen extends ScreenAdapter {
         }
 
     }
+
     private void renderQualityOverlay() {
 
         spriteBatch.setProjectionMatrix(
@@ -608,9 +598,7 @@ public class GameScreen extends ScreenAdapter {
                         0,
                         0,
                         Gdx.graphics.getWidth(),
-                        Gdx.graphics.getHeight()
-                )
-        );
+                        Gdx.graphics.getHeight()));
 
         spriteBatch.begin();
 
@@ -643,8 +631,7 @@ public class GameScreen extends ScreenAdapter {
                 0,
                 0,
                 Gdx.graphics.getWidth(),
-                Gdx.graphics.getHeight()
-        );
+                Gdx.graphics.getHeight());
 
         spriteBatch.setColor(Color.WHITE);
 
@@ -956,7 +943,7 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void rememberAudioState(PlayerState localPlayerState, int bulletCountInRoom,
-                                    GameStateMessage gameStateMessage) {
+            GameStateMessage gameStateMessage) {
         previousLocalX = localPlayerState.getX();
         previousLocalY = localPlayerState.getY();
         previousLocalScore = localPlayerState.getScore();
@@ -1106,14 +1093,12 @@ public class GameScreen extends ScreenAdapter {
                         spriteBatch,
                         String.valueOf(itemCount),
                         slotBounds.x + slotBounds.width - 18f,
-                        slotBounds.y + 22f
-                );
+                        slotBounds.y + 22f);
             }
         }
 
         spriteBatch.end();
     }
-
 
     private void handleInventoryClick() {
         if (!Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
@@ -1164,8 +1149,8 @@ public class GameScreen extends ScreenAdapter {
                 consumeItem(itemType);
             }
             case GUN -> {
-                gunEffectActive = true;
-                gunEffectTime = 0f;
+                UseGunMessage useGunMessage = new UseGunMessage();
+                ServerConnection.getInstance().getClient().sendTCP(useGunMessage);
                 consumeItem(itemType);
             }
         }
@@ -1341,7 +1326,7 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private Rectangle getInventorySlotBounds(int slotIndex, float barX, float barY, Texture barTexture,
-                                             Rectangle target, float barWidth, float barHeight) {
+            Rectangle target, float barWidth, float barHeight) {
         float scaleX = barWidth / barTexture.getWidth();
         float scaleY = barHeight / barTexture.getHeight();
         target.set(
@@ -1353,7 +1338,7 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void drawTextureContained(SpriteBatch batch, Texture texture, float x, float y, float boxWidth,
-                                      float boxHeight) {
+            float boxHeight) {
         float sourceWidth = texture.getWidth();
         float sourceHeight = texture.getHeight();
         if (sourceWidth <= 0f || sourceHeight <= 0f || boxWidth <= 0f || boxHeight <= 0f) {
@@ -1597,6 +1582,7 @@ public class GameScreen extends ScreenAdapter {
         shopPriceFont.draw(spriteBatch, priceText, textX, baselineY);
         shopPriceFont.setColor(previousColor);
     }
+
     private int getPlayerLevel() {
         Main mainGame = (Main) game;
 

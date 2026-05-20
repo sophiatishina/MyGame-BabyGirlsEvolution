@@ -148,6 +148,13 @@ public class GameInstance extends Thread {
         spawnBoss();
     }
 
+    public void handleUseGun(Connection connection) {
+        players.stream()
+                .filter(player -> player.getConnection().equals(connection))
+                .findFirst()
+                .ifPresent(player -> player.heal(10));
+    }
+
     private void spawnInitialGarderobeEnemies() {
         for (int i = 0; i < ENEMY_COUNT_IN_GARDEROBE; i++) {
             enemies.add(new Enemy(

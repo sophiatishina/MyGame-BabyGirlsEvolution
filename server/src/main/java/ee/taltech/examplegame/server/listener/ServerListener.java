@@ -7,6 +7,7 @@ import ee.taltech.examplegame.server.game.GameInstance;
 import message.GameJoinMessage;
 import message.GamePauseMessage;
 import message.PurchaseRequestMessage;
+import message.UseGunMessage;
 import message.UseKnifeMessage;
 
 import java.util.HashMap;
@@ -91,6 +92,16 @@ public class ServerListener extends Listener {
 
             if (game != null) {
                 game.spawnBossIfPlayerInMainHall(connection);
+            }
+
+            return;
+        }
+
+        if (object instanceof UseGunMessage) {
+            GameInstance game = connectionToGame.get(connection.getID());
+
+            if (game != null) {
+                game.handleUseGun(connection);
             }
 
             return;

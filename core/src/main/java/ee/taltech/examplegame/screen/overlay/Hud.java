@@ -15,6 +15,7 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 import ee.taltech.examplegame.Main;
 import ee.taltech.examplegame.network.ServerConnection;
 import ee.taltech.examplegame.util.AudioManager;
+import ee.taltech.examplegame.screen.GameScreen;
 import message.dto.ChatMessageState;
 import message.GameStateMessage;
 import message.dto.PlayerState;
@@ -103,7 +104,7 @@ public class Hud {
     private final Rectangle settingsButtonBounds = new Rectangle();
     private final Rectangle exitButtonBounds = new Rectangle();
     private final Vector2 inputPoint = new Vector2();
-    private final SettingsOverlay settingsOverlay = new SettingsOverlay();
+    private final SettingsOverlay settingsOverlay;
     private final InfoOverlay infoOverlay = new InfoOverlay();
 
     private boolean localPlayerLost;
@@ -125,7 +126,7 @@ public class Hud {
      *                    spritebatch as the Arena (players,
      *                    bullets etc.) helps with scaling and resizing
      */
-    public Hud(SpriteBatch spriteBatch) {
+    public Hud(SpriteBatch spriteBatch, GameScreen gameScreen) {
         localPlayerId = ServerConnection.getInstance().getClient().getID();
         hudLabelFont = getArialFont(13);
         hudValueFont = getArialFont(22);
@@ -134,6 +135,8 @@ public class Hud {
 
         Viewport viewport = new ScreenViewport(new OrthographicCamera());
         stage = new Stage(viewport, spriteBatch);
+
+        settingsOverlay = new SettingsOverlay(gameScreen);
     }
 
     /**

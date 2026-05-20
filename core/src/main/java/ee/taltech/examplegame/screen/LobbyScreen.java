@@ -148,7 +148,7 @@ public class LobbyScreen extends ScreenAdapter {
     private final Rectangle settingsButtonBounds = new Rectangle();
     private final Rectangle exitButtonBounds = new Rectangle();
     private final Vector2 inputPoint = new Vector2();
-    private final SettingsOverlay settingsOverlay = new SettingsOverlay();
+    private final SettingsOverlay settingsOverlay = new SettingsOverlay(null);
     private final InfoOverlay infoOverlay = new InfoOverlay();
     private final Rectangle storyCancelBounds = new Rectangle();
     private OverlayState overlayState = OverlayState.HIDDEN;
@@ -652,11 +652,11 @@ public class LobbyScreen extends ScreenAdapter {
             storyTextTime += delta;
         }
 
-        float playerWidth = 300;
-        float playerHeight = 450;
+        float playerWidth = 400;
+        float playerHeight = 580;
 
         float x = Gdx.graphics.getWidth() / 2f - playerWidth / 2f;
-        float y = 40;
+        float y = 0;
         float cancelWidth = 80;
         float cancelHeight = 60;
         float cancelX = 0;

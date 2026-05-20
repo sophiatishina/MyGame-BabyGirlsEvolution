@@ -25,6 +25,7 @@ import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 import message.dto.EnemyState;
+import message.UseGunMessage;
 
 import ee.taltech.examplegame.Main;
 import ee.taltech.examplegame.game.Arena;
@@ -65,8 +66,8 @@ public class GameScreen extends ScreenAdapter {
     private static final float INVENTORY_SLOT_SOURCE_Y = 102f;
     private static final float INVENTORY_SLOT_SOURCE_HEIGHT = 310f;
     private static final float INVENTORY_ITEM_INSET = 2f;
-    private static final float[] INVENTORY_SLOT_SOURCE_X = {118f, 502f, 886f, 1272f};
-    private static final float[] INVENTORY_SLOT_SOURCE_WIDTH = {291f, 293f, 301f, 305f};
+    private static final float[] INVENTORY_SLOT_SOURCE_X = { 118f, 502f, 886f, 1272f };
+    private static final float[] INVENTORY_SLOT_SOURCE_WIDTH = { 291f, 293f, 301f, 305f };
 
     private static final float PINK_INVENTORY_BAR_WIDTH = 600f;
     private static final float PINK_INVENTORY_BAR_HEIGHT = 180f;
@@ -199,6 +200,18 @@ public class GameScreen extends ScreenAdapter {
     private final Texture buyButtonTexture;
     private final Texture lockTexture;
 
+    public enum GraphicsQuality {
+        LOW_144P,
+        MEDIUM_720P,
+        HIGH_1080P
+    }
+
+    private GraphicsQuality graphicsQuality = GraphicsQuality.HIGH_1080P;
+
+    public void setGraphicsQuality(GraphicsQuality quality) {
+        this.graphicsQuality = quality;
+    }
+
     /**
      * Initialize new GameScreen, where the main gameplay happens.
      *
@@ -211,7 +224,7 @@ public class GameScreen extends ScreenAdapter {
         playerInputManager = new PlayerInputManager();
         spriteBatch = new SpriteBatch();
         arena = new Arena();
-        hud = new Hud(spriteBatch);
+        hud = new Hud(spriteBatch, this);
         chatInputController = new ChatInputController();
         storeUnlockNotificationFont = getArialFont(18);
         inventoryCountFont = getArialFont(24);
@@ -269,14 +282,14 @@ public class GameScreen extends ScreenAdapter {
                 new VertexAttribute(VertexAttributes.Usage.Position, 3, "a_position"),
                 new VertexAttribute(VertexAttributes.Usage.TextureCoordinates, 2, "a_texCoord0"));
 
-        fullscreenQuad.setVertices(new float[]{
+        fullscreenQuad.setVertices(new float[] {
                 -1f, -1f, 0f, 0f, 0f,
                 1f, -1f, 0f, 1f, 0f,
                 1f, 1f, 0f, 1f, 1f,
                 -1f, 1f, 0f, 0f, 1f
         });
 
-        fullscreenQuad.setIndices(new short[]{
+        fullscreenQuad.setIndices(new short[] {
                 0, 1, 2,
                 2, 3, 0
         });
@@ -311,28 +324,28 @@ public class GameScreen extends ScreenAdapter {
         buyButtonTexture = new Texture("button/buy.png");
         lockTexture = new Texture("button/lock.png");
 
-        shopItemTypes = new Main.ItemType[]{
+        shopItemTypes = new Main.ItemType[] {
                 Main.ItemType.VODKA,
                 Main.ItemType.KNIFE,
                 Main.ItemType.GUN,
                 Main.ItemType.VITAMINS
         };
 
-        shopItems = new Texture[]{
+        shopItems = new Texture[] {
                 vodkaTexture,
                 knifeTexture,
                 gunTexture,
                 vitaminsTexture
         };
 
-        shopItemNames = new String[]{
+        shopItemNames = new String[] {
                 "Vodka: restores courage",
                 "Knife: fast attack, high bleed damage",
                 "Gun: medium damage, long range",
                 "Vitamins: small health boost"
 
         };
-        shopItemPrices = new int[]{
+        shopItemPrices = new int[] {
                 SHOP_VODKA_PRICE,
                 SHOP_KNIFE_PRICE,
                 SHOP_GUN_PRICE,
@@ -359,127 +372,65 @@ public class GameScreen extends ScreenAdapter {
         escWindowTexture = new Texture("sprites/esc_window.png");
         shopButtonTexture = new Texture("sprites/shop.png");
     }
-    @Override
-    public void render(float delta) {
-        super.render(delta);
-        purchaseSyncGuardTimer = Math.max(0f, purchaseSyncGuardTimer - delta);
-        shopMessageTimer = Math.max(0f, shopMessageTimer - delta);
-
-        Gdx.gl.glClearColor(192 / 255f, 192 / 255f, 192 / 255f, 1f);
-        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-
-        if (!pinkWindowVisible && handleOverlayInput()) {
-            return;
-        }
-
-        GameStateMessage latestGameState = gameStateManager.getLatestGameStateMessage();
-        GameStateMessage currentGameState = latestGameState;
-
-        Main mainGame = (Main) game;
-        latestGameState.getPlayerStates().stream()
-                .filter(playerState -> playerState.getId() == ServerConnection.getInstance().getClient().getID())
-                .findFirst()
-                .ifPresent(playerState -> {
-                    mainGame.playerScore = playerState.getScore();
-
-                    if (purchaseSyncGuardTimer <= 0f || playerState.getMoney() <= mainGame.playerMoney) {
-                        mainGame.playerMoney = playerState.getMoney();
-                    }
-                });
-
-        if (hud.isBlockingOverlayVisible() || pinkWindowVisible) {
-            arena.setPaused(true);
-            if (pausedGameState == null) {
-                pausedGameState = latestGameState;
-            }
-            currentGameState = pausedGameState;
-        } else {
-            arena.setPaused(false);
-            pausedGameState = null;
-            arena.update(currentGameState);
-            if (!chatInputController.isActive() && !hud.isInfoOverlayVisible()) {
-                playerInputManager.handleMovementInput();
-                playerInputManager.handleShootingInput(arena);
-            }
-        }
-
-        updateGameplayAudio(currentGameState, hud.isInputBlocked() || pinkWindowVisible);
-
-        if (vitaminsEffectActive) {
-            vitaminsEffectTime += delta;
-            if (vitaminsEffectTime >= VITAMINS_EFFECT_DURATION) {
-                vitaminsEffectTime = 0f;
-                vitaminsEffectActive = false;
-            }
-        }
-
-        if (gunEffectActive) {
-            gunEffectTime += delta;
-            if (gunEffectTime >= GUN_EFFECT_DURATION) {
-                gunEffectTime = 0f;
-                gunEffectActive = false;
-            }
-        }
-
-        updateBoyAnimation(delta);
-        updateScreenEffects(delta);
-        updateStoreUnlockNotification(delta);
-
-        spriteBatch.begin();
-        arena.render(spriteBatch);
-        renderBoyAnimation();
-        spriteBatch.end();
-
-        if (!pinkWindowVisible) {
-            handleInventoryClick();
-            renderInventory();
-        }
-        renderScreenEffects();
-        renderVitaminsShader();
-        renderGunShader();
-
-        hud.setChatActive(chatInputController.isActive());
-        hud.setChatDraft(chatInputController.getDraftText());
-        renderStoreUnlockNotification();
-
-
-        hud.render(currentGameState);
-
-        if (pinkWindowVisible) {
-            renderPinkWindow();
-            handlePinkWindowInput();
-        }
-    }
 
     private void renderPinkWindow() {
+
         float screenWidth = Gdx.graphics.getWidth();
         float screenHeight = Gdx.graphics.getHeight();
+
         float windowWidth = screenWidth * 0.5f;
         float windowHeight = screenHeight * 0.5f;
+
         float windowX = (screenWidth - windowWidth) / 2f;
         float windowY = (screenHeight - windowHeight) / 2f;
 
-        spriteBatch.setProjectionMatrix(uiProjection.setToOrtho2D(0, 0, screenWidth, screenHeight));
-        spriteBatch.begin();
-        spriteBatch.draw(escWindowTexture, windowX, windowY, windowWidth, windowHeight);
+        spriteBatch.setProjectionMatrix(
+                uiProjection.setToOrtho2D(0, 0, screenWidth, screenHeight));
 
-        float inventoryBarX = windowX + (windowWidth - PINK_INVENTORY_BAR_WIDTH) / 2f;
-        float inventoryBarY = windowY + windowHeight * 0.12f;
+        spriteBatch.begin();
+
+        spriteBatch.setColor(0f, 0f, 0f, 0.55f);
+        spriteBatch.draw(
+                whitePixelTexture,
+                0,
+                0,
+                screenWidth,
+                screenHeight);
+
+        spriteBatch.setColor(Color.WHITE);
+
+        spriteBatch.draw(
+                escWindowTexture,
+                windowX,
+                windowY,
+                windowWidth,
+                windowHeight);
+
+        float inventoryX = windowX + (windowWidth - PINK_INVENTORY_BAR_WIDTH) / 2f;
+
+        float inventoryY = windowY + 120f;
+
         spriteBatch.draw(
                 inventoryBarTexture,
-                inventoryBarX,
-                inventoryBarY,
+                inventoryX,
+                inventoryY,
                 PINK_INVENTORY_BAR_WIDTH,
                 PINK_INVENTORY_BAR_HEIGHT);
 
         Main mainGame = (Main) game;
-        int visibleItemCount = Math.min(mainGame.inventory.size(), INVENTORY_SLOT_SOURCE_X.length);
+
+        int visibleItemCount = Math.min(mainGame.inventory.size(),
+                INVENTORY_SLOT_SOURCE_X.length);
+
         for (int i = 0; i < visibleItemCount; i++) {
-            Main.ItemType itemType = mainGame.inventory.keySet().toArray(new Main.ItemType[0])[i];
+
+            Main.ItemType itemType = mainGame.inventory.keySet()
+                    .toArray(new Main.ItemType[0])[i];
+
             Rectangle slotBounds = getInventorySlotBounds(
                     i,
-                    inventoryBarX,
-                    inventoryBarY,
+                    inventoryX,
+                    inventoryY,
                     inventoryBarTexture,
                     inventorySlotBounds,
                     PINK_INVENTORY_BAR_WIDTH,
@@ -492,71 +443,197 @@ public class GameScreen extends ScreenAdapter {
                     slotBounds.y + INVENTORY_ITEM_INSET,
                     slotBounds.width - INVENTORY_ITEM_INSET * 2f,
                     slotBounds.height - INVENTORY_ITEM_INSET * 2f);
-            int itemCount = mainGame.inventory.get(itemType);
-
-            if (itemCount > 1) {
-                inventoryCountFont.draw(
-                        spriteBatch,
-                        String.valueOf(itemCount),
-                        slotBounds.x + slotBounds.width - 28f,
-                        slotBounds.y + slotBounds.height - 8f
-                );
-            }
-        }
-        String inventoryTitle = "INVENTORY";
-
-        GlyphLayout inventoryLayout = new GlyphLayout();
-        inventoryLayout.setText(inventoryTitleFont, inventoryTitle);
-
-        float inventoryTitleX = windowX + (windowWidth - inventoryLayout.width) / 2f;
-        float inventoryTitleY = windowY + windowHeight - 80f;
-
-        inventoryTitleFont.setColor(1f, 0.85f, 1f, 0.35f);
-
-        inventoryTitleFont.draw(
-                spriteBatch,
-                inventoryTitle,
-                inventoryTitleX - 2f,
-                inventoryTitleY + 2f
-        );
-
-        inventoryTitleFont.draw(
-                spriteBatch,
-                inventoryTitle,
-                inventoryTitleX + 2f,
-                inventoryTitleY - 2f
-        );
-
-        inventoryTitleFont.setColor(1f, 1f, 1f, 1f);
-
-        inventoryTitleFont.draw(
-                spriteBatch,
-                inventoryTitle,
-                inventoryTitleX,
-                inventoryTitleY
-        );
-
-        float shopWidth = SHOP_BUTTON_WIDTH * 0.68f;
-        float shopHeight = SHOP_BUTTON_HEIGHT * 0.68f;
-        float shopX = windowX + (windowWidth - shopWidth) / 2f;
-        float shopY = inventoryBarY + PINK_INVENTORY_BAR_HEIGHT - shopHeight * 0.5f;
-
-        shopButtonBounds.set(shopX, shopY, shopWidth, shopHeight);
-
-        float mouseX = Gdx.input.getX();
-        float mouseY = Gdx.graphics.getHeight() - Gdx.input.getY();
-        boolean isHovered = shopButtonBounds.contains(mouseX, mouseY);
-
-        if (isHovered) {
-            spriteBatch.setColor(1f, 1f, 1f, 0.7f);
         }
 
-        spriteBatch.draw(shopButtonTexture, shopX, shopY, shopWidth, shopHeight);
-        spriteBatch.setColor(1f, 1f, 1f, 1f);
+        float shopButtonX = windowX + (windowWidth - SHOP_BUTTON_WIDTH) / 2f;
+
+        float shopButtonY = inventoryY + SHOP_BUTTON_HEIGHT + SHOP_BUTTON_INVENTORY_GAP + 6f;
+
+        shopButtonBounds.set(
+                shopButtonX,
+                shopButtonY,
+                SHOP_BUTTON_WIDTH,
+                SHOP_BUTTON_HEIGHT);
+
+        spriteBatch.draw(
+                shopButtonTexture,
+                shopButtonX,
+                shopButtonY,
+                SHOP_BUTTON_WIDTH,
+                SHOP_BUTTON_HEIGHT);
 
         if (showShop) {
-            renderShopWindow(windowX, windowY, windowWidth, windowHeight);
+            renderShopWindow(
+                    windowX,
+                    windowY,
+                    windowWidth,
+                    windowHeight);
         }
+
+        spriteBatch.end();
+    }
+
+    @Override
+    public void render(float delta) {
+
+        Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+
+        if (!pinkWindowVisible && handleOverlayInput()) {
+            return;
+        }
+
+        GameStateMessage latestGameState = gameStateManager.getLatestGameStateMessage();
+
+        GameStateMessage currentGameState = latestGameState;
+
+        Main mainGame = (Main) game;
+
+        if (latestGameState != null) {
+
+            latestGameState.getPlayerStates().stream()
+                    .filter(playerState -> playerState.getId() == ServerConnection.getInstance()
+                            .getClient()
+                            .getID())
+                    .findFirst()
+                    .ifPresent(playerState -> {
+
+                        mainGame.playerScore = playerState.getScore();
+
+                        if (purchaseSyncGuardTimer <= 0f
+                                || playerState.getMoney() <= mainGame.playerMoney) {
+
+                            mainGame.playerMoney = playerState.getMoney();
+                        }
+                    });
+        }
+
+        if (hud.isBlockingOverlayVisible() || pinkWindowVisible) {
+
+            arena.setPaused(true);
+
+            if (pausedGameState == null) {
+                pausedGameState = latestGameState;
+            }
+
+            currentGameState = pausedGameState;
+
+        } else {
+
+            arena.setPaused(false);
+            pausedGameState = null;
+
+            if (currentGameState != null) {
+                arena.update(currentGameState);
+            }
+
+            if (!chatInputController.isActive()
+                    && !hud.isInfoOverlayVisible()) {
+
+                playerInputManager.handleMovementInput();
+                playerInputManager.handleShootingInput(arena);
+            }
+        }
+
+        updateGameplayAudio(
+                currentGameState,
+                hud.isInputBlocked() || pinkWindowVisible);
+
+        if (vitaminsEffectActive) {
+
+            vitaminsEffectTime += delta;
+
+            if (vitaminsEffectTime >= VITAMINS_EFFECT_DURATION) {
+                vitaminsEffectTime = 0f;
+                vitaminsEffectActive = false;
+            }
+        }
+
+        if (gunEffectActive) {
+
+            gunEffectTime += delta;
+
+            if (gunEffectTime >= GUN_EFFECT_DURATION) {
+                gunEffectTime = 0f;
+                gunEffectActive = false;
+            }
+        }
+
+        updateBoyAnimation(delta);
+        updateScreenEffects(delta);
+        updateStoreUnlockNotification(delta);
+
+        spriteBatch.begin();
+        arena.render(spriteBatch);
+        spriteBatch.end();
+        renderQualityOverlay();
+
+        if (!pinkWindowVisible) {
+            handleInventoryClick();
+            renderInventory();
+        }
+
+        renderScreenEffects();
+        renderVitaminsShader();
+        renderGunShader();
+
+        hud.setChatActive(chatInputController.isActive());
+        hud.setChatDraft(chatInputController.getDraftText());
+
+        renderStoreUnlockNotification();
+
+        hud.render(currentGameState);
+
+        if (pinkWindowVisible) {
+            renderPinkWindow();
+            handlePinkWindowInput();
+        }
+
+    }
+
+    private void renderQualityOverlay() {
+
+        spriteBatch.setProjectionMatrix(
+                uiProjection.setToOrtho2D(
+                        0,
+                        0,
+                        Gdx.graphics.getWidth(),
+                        Gdx.graphics.getHeight()));
+
+        spriteBatch.begin();
+
+        switch (graphicsQuality) {
+
+            case LOW_144P:
+
+                // очень темно
+                spriteBatch.setColor(0f, 0f, 0f, 0.82f);
+
+                break;
+
+            case MEDIUM_720P:
+
+                // почти белый экран
+                spriteBatch.setColor(1f, 1f, 1f, 0.72f);
+
+                break;
+
+            case HIGH_1080P:
+
+                // обычная игра
+                spriteBatch.setColor(1f, 1f, 1f, 0f);
+
+                break;
+        }
+
+        spriteBatch.draw(
+                whitePixelTexture,
+                0,
+                0,
+                Gdx.graphics.getWidth(),
+                Gdx.graphics.getHeight());
+
+        spriteBatch.setColor(Color.WHITE);
 
         spriteBatch.end();
     }
@@ -866,7 +943,7 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void rememberAudioState(PlayerState localPlayerState, int bulletCountInRoom,
-                                    GameStateMessage gameStateMessage) {
+            GameStateMessage gameStateMessage) {
         previousLocalX = localPlayerState.getX();
         previousLocalY = localPlayerState.getY();
         previousLocalScore = localPlayerState.getScore();
@@ -1016,14 +1093,12 @@ public class GameScreen extends ScreenAdapter {
                         spriteBatch,
                         String.valueOf(itemCount),
                         slotBounds.x + slotBounds.width - 18f,
-                        slotBounds.y + 22f
-                );
+                        slotBounds.y + 22f);
             }
         }
 
         spriteBatch.end();
     }
-
 
     private void handleInventoryClick() {
         if (!Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
@@ -1074,8 +1149,8 @@ public class GameScreen extends ScreenAdapter {
                 consumeItem(itemType);
             }
             case GUN -> {
-                gunEffectActive = true;
-                gunEffectTime = 0f;
+                UseGunMessage useGunMessage = new UseGunMessage();
+                ServerConnection.getInstance().getClient().sendTCP(useGunMessage);
                 consumeItem(itemType);
             }
         }
@@ -1251,7 +1326,7 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private Rectangle getInventorySlotBounds(int slotIndex, float barX, float barY, Texture barTexture,
-                                             Rectangle target, float barWidth, float barHeight) {
+            Rectangle target, float barWidth, float barHeight) {
         float scaleX = barWidth / barTexture.getWidth();
         float scaleY = barHeight / barTexture.getHeight();
         target.set(
@@ -1263,7 +1338,7 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void drawTextureContained(SpriteBatch batch, Texture texture, float x, float y, float boxWidth,
-                                      float boxHeight) {
+            float boxHeight) {
         float sourceWidth = texture.getWidth();
         float sourceHeight = texture.getHeight();
         if (sourceWidth <= 0f || sourceHeight <= 0f || boxWidth <= 0f || boxHeight <= 0f) {

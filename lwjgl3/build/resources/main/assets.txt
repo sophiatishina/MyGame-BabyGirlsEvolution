@@ -102,7 +102,15 @@ sprites/myGirl/14.png
 sprites/myGirl/15.png
 sprites/myGirl/16.png
 sprites/myGirl/17.png
+sprites/myGirl/18.png
+sprites/myGirl/19.png
 sprites/myGirl/2.png
+sprites/myGirl/20.png
+sprites/myGirl/21.png
+sprites/myGirl/22.png
+sprites/myGirl/23.png
+sprites/myGirl/24.png
+sprites/myGirl/25.png
 sprites/myGirl/3.png
 sprites/myGirl/4.png
 sprites/myGirl/5.png

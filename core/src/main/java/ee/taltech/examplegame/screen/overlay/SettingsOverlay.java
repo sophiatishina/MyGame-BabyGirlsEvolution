@@ -12,6 +12,7 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 import ee.taltech.examplegame.util.AudioManager;
 import ee.taltech.examplegame.util.AudioSettings;
 import ee.taltech.examplegame.util.Font;
+import ee.taltech.examplegame.screen.GameScreen;
 
 import static ee.taltech.examplegame.util.Sprites.escapeWindowTexture;
 import static ee.taltech.examplegame.util.Sprites.uiPixelTexture;
@@ -27,6 +28,10 @@ public class SettingsOverlay {
         MUSIC,
         SFX,
         MASTER
+    }
+
+    private enum GraphicsQuality {
+        LOW_144P, MEDIUM_720P, HIGH_1080P
     }
 
     private static final float WINDOW_WIDTH_RATIO = 0.62f;
@@ -56,6 +61,18 @@ public class SettingsOverlay {
 
     private SliderType draggingSlider = SliderType.NONE;
 
+    private GraphicsQuality currentQuality = GraphicsQuality.HIGH_1080P;
+
+    private final Rectangle lowQualityButtonBounds = new Rectangle();
+    private final Rectangle mediumQualityButtonBounds = new Rectangle();
+    private final Rectangle highQualityButtonBounds = new Rectangle();
+
+    private final GameScreen gameScreen;
+
+    public SettingsOverlay(GameScreen gameScreen) {
+        this.gameScreen = gameScreen;
+    }
+
     public void render(SpriteBatch batch, Viewport viewport) {
         updateLayout(viewport);
 
@@ -70,11 +87,35 @@ public class SettingsOverlay {
         drawSlider(batch, "SFX VOLUME", sfxSliderBounds, AudioSettings.getSfxVolume());
         drawSlider(batch, "MASTER VOLUME", masterSliderBounds, AudioSettings.getMasterVolume());
 
+        drawGraphicsQualityButtons(batch);
         drawBackButton(batch);
         batch.end();
     }
 
+    private void drawGraphicsQualityButtons(SpriteBatch batch) {
+        labelFont.setColor(1f, 0.87f, 0.97f, 1f);
+        glyphLayout.setText(labelFont, "GRAPHICS QUALITY");
+        float labelX = windowBounds.x + (windowBounds.width - glyphLayout.width) * 0.5f;
+        float labelY = highQualityButtonBounds.y + highQualityButtonBounds.height + 26f;
+        labelFont.draw(batch, glyphLayout, labelX, labelY);
+
+        drawButton(batch, lowQualityButtonBounds, "144p", currentQuality == GraphicsQuality.LOW_144P);
+        drawButton(batch, mediumQualityButtonBounds, "720p", currentQuality == GraphicsQuality.MEDIUM_720P);
+        drawButton(batch, highQualityButtonBounds, "1080p", currentQuality == GraphicsQuality.HIGH_1080P);
+    }
+
+    private void drawButton(SpriteBatch batch, Rectangle bounds, String text, boolean selected) {
+        batch.setColor(selected ? Color.PINK : Color.DARK_GRAY);
+        batch.draw(uiPixelTexture, bounds.x, bounds.y, bounds.width, bounds.height);
+        glyphLayout.setText(labelFont, text);
+        float textX = bounds.x + (bounds.width - glyphLayout.width) * 0.5f;
+        float textY = bounds.y + (bounds.height + glyphLayout.height) * 0.5f;
+        labelFont.setColor(Color.WHITE);
+        labelFont.draw(batch, glyphLayout, textX, textY);
+    }
+
     public Action handlePointerDown(int screenX, int screenY, Viewport viewport) {
+
         updateInputPoint(screenX, screenY, viewport);
         updateLayout(viewport);
 
@@ -83,12 +124,38 @@ public class SettingsOverlay {
             return Action.BACK;
         }
 
+        if (lowQualityButtonBounds.contains(inputPoint)) {
+            currentQuality = GraphicsQuality.LOW_144P;
+            gameScreen.setGraphicsQuality(
+                    GameScreen.GraphicsQuality.LOW_144P
+            );
+            return Action.NONE;
+        }
+
+        if (mediumQualityButtonBounds.contains(inputPoint)) {
+            currentQuality = GraphicsQuality.MEDIUM_720P;
+            gameScreen.setGraphicsQuality(
+                    GameScreen.GraphicsQuality.MEDIUM_720P
+            );
+            return Action.NONE;
+        }
+
+        if (highQualityButtonBounds.contains(inputPoint)) {
+            currentQuality = GraphicsQuality.HIGH_1080P;
+            gameScreen.setGraphicsQuality(
+                    GameScreen.GraphicsQuality.HIGH_1080P
+            );
+            return Action.NONE;
+        }
+
         if (tryStartDragging(SliderType.MUSIC, musicSliderBounds)) {
             return Action.NONE;
         }
+
         if (tryStartDragging(SliderType.SFX, sfxSliderBounds)) {
             return Action.NONE;
         }
+
         if (tryStartDragging(SliderType.MASTER, masterSliderBounds)) {
             return Action.NONE;
         }
@@ -255,15 +322,44 @@ public class SettingsOverlay {
         float trackX = drawX + drawWidth * TRACK_X_RATIO;
         float trackWidth = drawWidth * TRACK_WIDTH_RATIO;
         float trackHeight = Math.max(8f, drawHeight * TRACK_HEIGHT_RATIO);
-        musicSliderBounds.set(trackX, drawY + drawHeight * 0.57f, trackWidth, trackHeight);
-        sfxSliderBounds.set(trackX, drawY + drawHeight * 0.46f, trackWidth, trackHeight);
-        masterSliderBounds.set(trackX, drawY + drawHeight * 0.33f, trackWidth, trackHeight);
+        musicSliderBounds.set(trackX, drawY + drawHeight * 0.66f, trackWidth * 0.82f, trackHeight * 0.8f);
+
+        sfxSliderBounds.set(trackX, drawY + drawHeight * 0.55f, trackWidth * 0.82f, trackHeight * 0.8f);
+
+        masterSliderBounds.set(trackX, drawY + drawHeight * 0.44f, trackWidth * 0.82f, trackHeight * 0.8f);
 
         backBounds.set(
             drawX + drawWidth * 0.28f,
             drawY + drawHeight * 0.13f,
             drawWidth * 0.44f,
             drawHeight * 0.115f
+        );
+
+        float buttonWidth = windowBounds.width * 0.16f;
+
+        float buttonHeight = windowBounds.height * 0.065f;
+
+        float buttonY = windowBounds.y + windowBounds.height * 0.28f;
+
+        float spacing = windowBounds.width * 0.06f;
+
+        lowQualityButtonBounds.set(
+                windowBounds.x + windowBounds.width * 0.20f,
+            buttonY,
+            buttonWidth,
+            buttonHeight
+        );
+        mediumQualityButtonBounds.set(
+            lowQualityButtonBounds.x + buttonWidth + spacing,
+            buttonY,
+            buttonWidth,
+            buttonHeight
+        );
+        highQualityButtonBounds.set(
+            mediumQualityButtonBounds.x + buttonWidth + spacing,
+            buttonY,
+            buttonWidth,
+            buttonHeight
         );
     }
 

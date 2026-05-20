@@ -148,7 +148,7 @@ public class LobbyScreen extends ScreenAdapter {
     private final Rectangle settingsButtonBounds = new Rectangle();
     private final Rectangle exitButtonBounds = new Rectangle();
     private final Vector2 inputPoint = new Vector2();
-    private final SettingsOverlay settingsOverlay = new SettingsOverlay();
+    private final SettingsOverlay settingsOverlay = new SettingsOverlay(null);
     private final InfoOverlay infoOverlay = new InfoOverlay();
     private final Rectangle storyCancelBounds = new Rectangle();
     private OverlayState overlayState = OverlayState.HIDDEN;

@@ -652,11 +652,11 @@ public class LobbyScreen extends ScreenAdapter {
             storyTextTime += delta;
         }
 
-        float playerWidth = 300;
-        float playerHeight = 450;
+        float playerWidth = 400;
+        float playerHeight = 580;
 
         float x = Gdx.graphics.getWidth() / 2f - playerWidth / 2f;
-        float y = 40;
+        float y = 0;
         float cancelWidth = 80;
         float cancelHeight = 60;
         float cancelX = 0;

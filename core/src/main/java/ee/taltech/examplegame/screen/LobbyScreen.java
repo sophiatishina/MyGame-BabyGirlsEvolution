@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.NinePatch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -653,10 +654,10 @@ public class LobbyScreen extends ScreenAdapter {
         }
 
         float playerWidth = 400;
-        float playerHeight = 580;
+        float playerHeight = 800;
 
         float x = Gdx.graphics.getWidth() / 2f - playerWidth / 2f;
-        float y = 0;
+        float y = -55f;
         float cancelWidth = 80;
         float cancelHeight = 60;
         float cancelX = 0;
@@ -724,6 +725,7 @@ public class LobbyScreen extends ScreenAdapter {
                 batch.draw(shopItems[itemIndex], itemX, startY, itemWidth, itemHeight);
                 if (isKnifeLocked(itemIndex)) {
                     batch.draw(lockTexture, itemX, startY, itemWidth, itemHeight);
+                    drawLockedItemMessage(itemX, startY, itemWidth, itemHeight);
                 }
                 float buyW = 150;
                 float buyH = 80;
@@ -772,9 +774,6 @@ public class LobbyScreen extends ScreenAdapter {
         }
         renderLobbyButtonOutlineGlow();
         renderLobbyButtonFills();
-        if (!hoveredItem.isEmpty()) {
-            font.draw(batch, hoveredItem, 50, 50);
-        }
         // inventar
         Main mainGame = (Main) game;
         float invX = Gdx.graphics.getWidth() / 2f - INVENTORY_BAR_WIDTH / 2f;
@@ -1438,6 +1437,23 @@ public class LobbyScreen extends ScreenAdapter {
 
     private boolean isKnifeLocked(int itemIndex) {
         return shopItemTypes[itemIndex] == Main.ItemType.KNIFE && getPlayerLevel() < 3;
+    }
+
+    private void drawLockedItemMessage(float itemX, float itemY, float itemWidth, float itemHeight) {
+        drawCenteredShopText("Reach level 3", itemX, itemY + itemHeight * 0.58f, itemWidth);
+        drawCenteredShopText("first", itemX, itemY + itemHeight * 0.48f, itemWidth);
+    }
+
+    private void drawCenteredShopText(String text, float itemX, float baselineY, float itemWidth) {
+        GlyphLayout textLayout = new GlyphLayout(shopPriceFont, text);
+        float textX = itemX + (itemWidth - textLayout.width) * 0.5f;
+        Color previousColor = new Color(shopPriceFont.getColor());
+
+        shopPriceFont.setColor(0f, 0f, 0f, 0.9f);
+        shopPriceFont.draw(batch, text, textX + 2f, baselineY - 2f);
+        shopPriceFont.setColor(1f, 1f, 1f, 1f);
+        shopPriceFont.draw(batch, text, textX, baselineY);
+        shopPriceFont.setColor(previousColor);
     }
 
     private int getPlayerLevel() {

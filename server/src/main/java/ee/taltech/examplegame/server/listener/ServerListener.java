@@ -9,6 +9,7 @@ import message.GamePauseMessage;
 import message.PurchaseRequestMessage;
 import message.UseGunMessage;
 import message.UseKnifeMessage;
+import message.UseVodkaMessage;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -75,6 +76,21 @@ public class ServerListener extends Listener {
             if (game != null) {
                 game.setConnectionPaused(connection, pause.isPaused());
             }
+        }
+
+        if (object instanceof UseVodkaMessage) {
+            System.out.println("SERVER GOT VODKA MESSAGE");
+
+            GameInstance game = connectionToGame.get(connection.getID());
+
+            if (game != null) {
+                System.out.println("SERVER FOUND GAME FOR VODKA");
+                game.handleUseVodka(connection);
+            } else {
+                System.out.println("SERVER GAME IS NULL FOR VODKA");
+            }
+
+            return;
         }
 
         if (object instanceof PurchaseRequestMessage purchaseRequest) {

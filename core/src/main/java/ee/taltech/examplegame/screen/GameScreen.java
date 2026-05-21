@@ -41,6 +41,7 @@ import message.GameStateMessage;
 import message.PurchaseRequestMessage;
 import message.PurchaseResultMessage;
 import message.UseKnifeMessage;
+import message.UseVodkaMessage;
 import message.dto.BossState;
 import message.dto.PlayerState;
 
@@ -142,27 +143,7 @@ public class GameScreen extends ScreenAdapter {
     private float gunEffectTime = 0f;
     private static final float GUN_EFFECT_DURATION = 2f;
 
-    // vodka
-    private final Texture boyOneTexture;
-    private final Texture boyTwoTexture;
-    private final Texture boyThreeTexture;
-    private final Texture boyFourTexture;
-    private final Texture boyFiveTexture;
-    private final Texture boySixTexture;
-    private final Texture boySevenTexture;
-    private final Animation<TextureRegion> boyAnimation;
 
-    private static class BoyInstance {
-        float x;
-        float y;
-        float time;
-
-        BoyInstance(float x, float y) {
-            this.x = x;
-            this.y = y;
-            this.time = 0f;
-        }
-    }
 
     private final Texture whitePixelTexture;
     private float spawnFlashTimer = 0f;
@@ -170,7 +151,6 @@ public class GameScreen extends ScreenAdapter {
     private static final float FLASH_DURATION = 0.22f;
     private boolean hallucinationEffectActive = false;
     private float shakeTime = 0f;
-    private final ArrayList<BoyInstance> boyInstances = new ArrayList<>();
 
     private final Texture vodkaTexture;
     private final Texture knifeTexture;
@@ -199,6 +179,7 @@ public class GameScreen extends ScreenAdapter {
     private final Texture arrowRightTexture;
     private final Texture buyButtonTexture;
     private final Texture lockTexture;
+
 
     public enum GraphicsQuality {
         LOW_144P,
@@ -293,24 +274,6 @@ public class GameScreen extends ScreenAdapter {
                 0, 1, 2,
                 2, 3, 0
         });
-
-        boyOneTexture = new Texture("button/one.png");
-        boyTwoTexture = new Texture("button/two.png");
-        boyThreeTexture = new Texture("button/three.png");
-        boyFourTexture = new Texture("button/four.png");
-        boyFiveTexture = new Texture("button/five.png");
-        boySixTexture = new Texture("button/six.png");
-        boySevenTexture = new Texture("button/seven.png");
-        boyAnimation = new Animation<>(
-                0.3f,
-                new TextureRegion(boyOneTexture),
-                new TextureRegion(boyTwoTexture),
-                new TextureRegion(boyThreeTexture),
-                new TextureRegion(boyFourTexture),
-                new TextureRegion(boyFiveTexture),
-                new TextureRegion(boySixTexture),
-                new TextureRegion(boySevenTexture));
-        boyAnimation.setPlayMode(Animation.PlayMode.NORMAL);
 
         vodkaTexture = new Texture("button/vodka.png");
         knifeTexture = new Texture("button/knife.png");
@@ -559,8 +522,6 @@ public class GameScreen extends ScreenAdapter {
                 gunEffectActive = false;
             }
         }
-
-        updateBoyAnimation(delta);
         updateScreenEffects(delta);
         updateStoreUnlockNotification(delta);
         updateShopMessage(delta);
@@ -585,7 +546,6 @@ public class GameScreen extends ScreenAdapter {
         renderStoreUnlockNotification();
 
         hud.render(currentGameState);
-
         if (pinkWindowVisible) {
             renderPinkWindow();
             handlePinkWindowInput();
@@ -783,14 +743,6 @@ public class GameScreen extends ScreenAdapter {
         spriteBatch.dispose();
         super.dispose();
 
-        boyOneTexture.dispose();
-        boyTwoTexture.dispose();
-        boyThreeTexture.dispose();
-        boyFourTexture.dispose();
-        boyFiveTexture.dispose();
-        boySixTexture.dispose();
-        boySevenTexture.dispose();
-
         vodkaTexture.dispose();
         knifeTexture.dispose();
         gunTexture.dispose();
@@ -972,32 +924,6 @@ public class GameScreen extends ScreenAdapter {
         storeUnlockNotificationTimer = Math.max(0f, storeUnlockNotificationTimer - delta);
     }
 
-    private void triggerBoyAnimation() {
-        Player player = getLocalPlayer();
-        if (player == null) {
-            return;
-        }
-
-        float px = player.getX();
-        float py = player.getY();
-        float pw = player.getCurrentWidth();
-        float ph = player.getCurrentHeight();
-
-        float centerX = px + pw / 2f;
-        float centerY = py + ph / 2f;
-
-        boyInstances.clear();
-        boyInstances.add(new BoyInstance(centerX + 40f, centerY));
-        boyInstances.add(new BoyInstance(centerX - 40f, centerY));
-        boyInstances.add(new BoyInstance(centerX, centerY + 200f));
-        boyInstances.add(new BoyInstance(centerX, centerY - 100f));
-        boyInstances.add(new BoyInstance(centerX + 80f, centerY + 400f));
-        spawnFlashTimer = FLASH_DURATION;
-        endFlashTimer = 0f;
-        hallucinationEffectActive = true;
-        shakeTime = 0f;
-    }
-
     private void updateScreenEffects(float delta) {
         if (spawnFlashTimer > 0f) {
             spawnFlashTimer -= delta;
@@ -1016,42 +942,6 @@ public class GameScreen extends ScreenAdapter {
         }
     }
 
-    private void updateBoyAnimation(float delta) {
-        Iterator<BoyInstance> it = boyInstances.iterator();
-        boolean hadBoys = !boyInstances.isEmpty();
-
-        while (it.hasNext()) {
-            BoyInstance boy = it.next();
-            boy.time += delta;
-
-            if (boyAnimation.isAnimationFinished(boy.time)) {
-                it.remove();
-            }
-        }
-
-        if (hadBoys && boyInstances.isEmpty()) {
-            endFlashTimer = FLASH_DURATION;
-            hallucinationEffectActive = false;
-        }
-    }
-
-    private void renderBoyAnimation() {
-        for (BoyInstance boy : boyInstances) {
-            TextureRegion frame = boyAnimation.getKeyFrame(boy.time);
-            float localShakeX = hallucinationEffectActive
-                    ? MathUtils.sin((shakeTime + boy.time) * 18f) * 8f
-                    : 0f;
-            float localShakeY = hallucinationEffectActive
-                    ? MathUtils.cos((shakeTime + boy.time) * 15f) * 6f
-                    : 0f;
-
-            spriteBatch.draw(
-                    frame,
-                    boy.x + localShakeX,
-                    boy.y + localShakeY,
-                    1, 1);
-        }
-    }
 
     private Texture getTextureForItem(Main.ItemType itemType) {
         return switch (itemType) {
@@ -1142,7 +1032,10 @@ public class GameScreen extends ScreenAdapter {
     private void useItem(Main.ItemType itemType) {
         switch (itemType) {
             case VODKA -> {
-                triggerBoyAnimation();
+
+                UseVodkaMessage useVodkaMessage = new UseVodkaMessage();
+                ServerConnection.getInstance().getClient().sendTCP(useVodkaMessage);
+
                 consumeItem(itemType);
             }
             case VITAMINS -> {
@@ -1293,9 +1186,6 @@ public class GameScreen extends ScreenAdapter {
         storeUnlockNotificationFont.draw(batch, STORE_UNLOCK_NOTIFICATION_TITLE, textX, textY);
     }
 
-    private Player getLocalPlayer() {
-        return arena.getLocalPlayer();
-    }
 
     private void renderVitaminsShader() {
         if (!vitaminsEffectActive) {
@@ -1512,7 +1402,7 @@ public class GameScreen extends ScreenAdapter {
                 ServerConnection.getInstance().getClient().sendTCP(purchaseRequest);
                 mainGame.playerMoney -= itemPrice;
                 previousLocalMoney = mainGame.playerMoney;
-                purchaseSyncGuardTimer = 0.5f;
+                purchaseSyncGuardTimer = 0f;
                 return;
             }
         }
@@ -1570,7 +1460,7 @@ public class GameScreen extends ScreenAdapter {
 
         mainGame.inventory.merge(shopItemTypes[itemIndex], 1, Integer::sum);
         AudioManager.playMoney();
-        purchaseSyncGuardTimer = 0.5f;
+        purchaseSyncGuardTimer = 0f;
         System.out.println("Bought: " + shopItemNames[itemIndex]);
     }
 
@@ -1629,4 +1519,5 @@ public class GameScreen extends ScreenAdapter {
 
         return 1;
     }
+
 }

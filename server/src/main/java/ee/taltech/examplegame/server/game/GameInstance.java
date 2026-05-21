@@ -232,7 +232,8 @@ public class GameInstance extends Thread {
                 targetCenterY,
                 enemy.getId(),
                 true,
-                enemy.getRoomId()));
+                enemy.getRoomId(),
+                1));
     }
 
     public void removeConnection(Connection connection) {
@@ -262,6 +263,15 @@ public class GameInstance extends Thread {
                     result.setMoney(player.getMoney());
                     connection.sendTCP(result);
                 });
+    }
+
+    public void handleUseVodka(Connection connection) {
+        System.out.println("HANDLE USE VODKA CALLED");
+
+        players.stream()
+                .filter(player -> player.getConnection().equals(connection))
+                .findFirst()
+                .ifPresent(Player::activateVodkaBoost);
     }
 
     private int getShopItemPrice(int itemIndex) {

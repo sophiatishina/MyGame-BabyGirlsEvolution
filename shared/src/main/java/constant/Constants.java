@@ -42,11 +42,6 @@ public class Constants {
     public static final float ENEMY_LIFEBAR_OFFSET_Y = 10f;
     public static final float ENEMY_HITBOX_INSET_X = ENEMY_WIDTH_IN_PIXELS * 0.25f;
     public static final float ENEMY_HITBOX_INSET_Y = ENEMY_HEIGHT_IN_PIXELS * 0.25f;
-    public static final int BOSS_LIVES_COUNT = 100;
-    public static final float BOSS_WIDTH_IN_PIXELS = 160f;
-    public static final float BOSS_HEIGHT_IN_PIXELS = 160f;
-    public static final float BOSS_HITBOX_INSET_X = BOSS_WIDTH_IN_PIXELS * 0.08f;
-    public static final float BOSS_HITBOX_INSET_Y = BOSS_HEIGHT_IN_PIXELS * 0.08f;
     public static final float CHARACTER_HITBOX_INSET_X = -PLAYER_WIDTH_IN_PIXELS * 0.025f;
     public static final float CHARACTER_HITBOX_INSET_Y = -PLAYER_HEIGHT_IN_PIXELS * 0.025f;
     public static final long HIT_COOLDOWN = 300;

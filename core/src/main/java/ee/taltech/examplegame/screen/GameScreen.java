@@ -41,7 +41,6 @@ import message.GameStateMessage;
 import message.PurchaseRequestMessage;
 import message.PurchaseResultMessage;
 import message.UseKnifeMessage;
-import message.dto.BossState;
 import message.dto.PlayerState;
 
 import java.util.ArrayList;
@@ -58,6 +57,7 @@ import static constant.Constants.SHOP_GUN_PRICE;
 import static constant.Constants.SHOP_KNIFE_PRICE;
 import static constant.Constants.SHOP_VITAMINS_PRICE;
 import static constant.Constants.SHOP_VODKA_PRICE;
+import static constant.Constants.WIN_POPUP_SCORE_THRESHOLD;
 import static ee.taltech.examplegame.util.Font.getArialFont;
 
 public class GameScreen extends ScreenAdapter {
@@ -832,7 +832,7 @@ public class GameScreen extends ScreenAdapter {
         int localRoomId = localPlayerState.getRoomId();
         int bulletCountInRoom = getBulletCountInRoom(gameStateMessage, localRoomId);
         boolean localPlayerWon = localPlayerState.getLives() > 0
-                && isFinalBossDefeated(gameStateMessage);
+                && localPlayerState.getScore() >= WIN_POPUP_SCORE_THRESHOLD;
         boolean localPlayerLost = !localPlayerWon && localPlayerState.getLives() <= 0;
 
         if (localPlayerWon || localPlayerLost) {
@@ -914,11 +914,6 @@ public class GameScreen extends ScreenAdapter {
                 .filter(playerState -> playerState.getId() == localPlayerId)
                 .findFirst()
                 .orElse(null);
-    }
-
-    private boolean isFinalBossDefeated(GameStateMessage gameStateMessage) {
-        BossState bossState = gameStateMessage.getBossState();
-        return bossState != null && bossState.getLives() <= 0;
     }
 
     private int getBulletCountInRoom(GameStateMessage gameStateMessage, int roomId) {

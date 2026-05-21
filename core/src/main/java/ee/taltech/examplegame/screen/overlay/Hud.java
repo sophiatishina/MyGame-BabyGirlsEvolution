@@ -18,7 +18,6 @@ import ee.taltech.examplegame.util.AudioManager;
 import ee.taltech.examplegame.screen.GameScreen;
 import message.dto.ChatMessageState;
 import message.GameStateMessage;
-import message.dto.BossState;
 import message.dto.PlayerState;
 
 import java.util.Comparator;
@@ -28,6 +27,7 @@ import static constant.Constants.LEVEL_THREE_SCORE_THRESHOLD;
 import static constant.Constants.LEVEL_TWO_SCORE_THRESHOLD;
 import static constant.Constants.PLAYER_LIVES_COUNT;
 import static constant.Constants.ROOM_STREET;
+import static constant.Constants.WIN_POPUP_SCORE_THRESHOLD;
 import static ee.taltech.examplegame.util.Font.getArialFont;
 import static ee.taltech.examplegame.util.Sprites.escapeWindowTexture;
 import static ee.taltech.examplegame.util.Sprites.moneyTexture;
@@ -290,15 +290,11 @@ public class Hud {
         playerLevel = resolveLevel(playerScore);
         playerMoney = Main.INSTANCE.playerMoney;
 
-        if (!localPlayerWon && playerLives > 0 && isFinalBossDefeated(gameStateMessage)) {
+        boolean reachedWinScore = playerScore >= WIN_POPUP_SCORE_THRESHOLD;
+        if (!localPlayerWon && playerLives > 0 && reachedWinScore) {
             localPlayerWon = true;
         }
         localPlayerLost = !localPlayerWon && playerLives <= 0;
-    }
-
-    private boolean isFinalBossDefeated(GameStateMessage gameStateMessage) {
-        BossState bossState = gameStateMessage.getBossState();
-        return bossState != null && bossState.getLives() <= 0;
     }
 
     private void renderHud() {

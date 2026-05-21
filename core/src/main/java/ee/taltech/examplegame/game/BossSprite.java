@@ -7,6 +7,9 @@ import com.badlogic.gdx.math.MathUtils;
 import message.dto.BossState;
 import message.dto.Direction;
 
+import static constant.Constants.BOSS_HEIGHT_IN_PIXELS;
+import static constant.Constants.BOSS_LIVES_COUNT;
+import static constant.Constants.BOSS_WIDTH_IN_PIXELS;
 import static ee.taltech.examplegame.util.Sprites.bossDownRegion;
 import static ee.taltech.examplegame.util.Sprites.bossDownRegion1;
 import static ee.taltech.examplegame.util.Sprites.bossLeftRegion;
@@ -20,10 +23,6 @@ public class BossSprite {
     private static final float MOVEMENT_EPSILON = 0.01f;
     private static final float WALK_FRAME_DURATION = 0.26f;
     private static final float POSITION_LERP = 0.14f;
-
-    private static final float BOSS_WIDTH = 160f;
-    private static final float BOSS_HEIGHT = 160f;
-    private static final int MAX_BOSS_LIVES = 300;
 
     private final Animation<TextureRegion> walkRight =
         new Animation<>(WALK_FRAME_DURATION, bossRightRegion, bossRightRegion1);
@@ -45,7 +44,7 @@ public class BossSprite {
     private boolean moving;
     private Direction facing = Direction.DOWN;
     private boolean initialized;
-    private int lives = MAX_BOSS_LIVES;
+    private int lives = BOSS_LIVES_COUNT;
 
     public void update(BossState bossState, float delta) {
         lives = bossState.getLives();
@@ -92,18 +91,18 @@ public class BossSprite {
             getCurrentFrame(),
             x,
             y,
-            BOSS_WIDTH,
-            BOSS_HEIGHT
+            BOSS_WIDTH_IN_PIXELS,
+            BOSS_HEIGHT_IN_PIXELS
         );
 
         UiRenderer.renderLifebar(
             spriteBatch,
             x,
             y,
-            BOSS_WIDTH,
-            BOSS_HEIGHT,
+            BOSS_WIDTH_IN_PIXELS,
+            BOSS_HEIGHT_IN_PIXELS,
             lives,
-            MAX_BOSS_LIVES
+            BOSS_LIVES_COUNT
         );
     }
 

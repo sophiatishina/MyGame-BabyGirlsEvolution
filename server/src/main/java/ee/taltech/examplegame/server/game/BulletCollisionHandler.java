@@ -47,7 +47,13 @@ public class BulletCollisionHandler {
                         && bullet.getRoomId() == target.getRoomId()
                         && hitBox.contains(bullet.getX(), bullet.getY())) {
                     int targetLivesBeforeHit = target.getLives();
-                    target.decreaseLives();
+                    for (int i = 0; i < bullet.getDamage(); i++) {
+                        if (target.getLives() <= 0) {
+                            break;
+                        }
+
+                        target.decreaseLives();
+                    }
                     bulletsToBeRemoved.add(bullet);
                     if (target instanceof Enemy enemy && targetLivesBeforeHit > 0 && target.getLives() <= 0) {
                         awardScoreToShooter(players, bullet.getShotById());

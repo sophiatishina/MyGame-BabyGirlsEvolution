@@ -4,8 +4,7 @@ import lombok.Getter;
 import lombok.Setter;
 import message.dto.BulletState;
 import message.dto.Direction;
-import message.dto.EnemyState;
-import ee.taltech.examplegame.server.game.object.Stateful;
+
 import static constant.Constants.BULLET_SPEED;
 
 @Getter
@@ -19,8 +18,13 @@ public class Bullet implements Stateful<BulletState> {
     private final int shotById;
     private final boolean shotByEnemy;
     private final int roomId;
+    private int damage = 1;
 
     public Bullet(float x, float y, Direction direction, int shotById, boolean shotByEnemy, int roomId) {
+        this(x, y, direction, shotById, shotByEnemy, roomId, 1);
+    }
+
+    public Bullet(float x, float y, Direction direction, int shotById, boolean shotByEnemy, int roomId, int damage) {
         this.x = x;
         this.y = y;
         this.direction = direction;
@@ -37,9 +41,14 @@ public class Bullet implements Stateful<BulletState> {
         this.shotById = shotById;
         this.shotByEnemy = shotByEnemy;
         this.roomId = roomId;
+        this.damage = damage;
     }
 
     public Bullet(float x, float y, float targetX, float targetY, int shotById, boolean shotByEnemy, int roomId) {
+        this(x, y, targetX, targetY, shotById, shotByEnemy, roomId, 1);
+    }
+
+    public Bullet(float x, float y, float targetX, float targetY, int shotById, boolean shotByEnemy, int roomId, int damage) {
         this.x = x;
         this.y = y;
         this.direction = null;
@@ -59,12 +68,14 @@ public class Bullet implements Stateful<BulletState> {
         this.shotById = shotById;
         this.shotByEnemy = shotByEnemy;
         this.roomId = roomId;
+        this.damage = damage;
     }
 
     public void update() {
         x += velocityX;
         y += velocityY;
     }
+
     @Override
     public BulletState getState() {
         BulletState bulletState = new BulletState();

@@ -96,6 +96,9 @@ public class Player extends Character implements Stateful<PlayerState> {
     private int score = 0;
     private int money = 0;
     private boolean inputUp, inputDown, inputLeft, inputRight;
+    private boolean vodkaBoostActive = false;
+    private long vodkaBoostEndTime = 0L;
+    private int bulletDamage = 1;
 
     private long lastTeleportTime = 0L;
 
@@ -200,6 +203,24 @@ public class Player extends Character implements Stateful<PlayerState> {
             solids = roomId == ROOM_GARDEROBE ? GARDEROBE_SOLID_OBJECTS : STREET_SOLID_OBJECTS;
         }
         return solids.stream().anyMatch(solid -> intersects(playerHitBox, solid));
+    }
+
+    public void activateVodkaBoost() {
+        bulletDamage = 2;
+
+        new Thread(() -> {
+            try {
+                Thread.sleep(6000);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+
+            bulletDamage = 1;
+        }).start();
+    }
+
+    public int getCurrentBulletDamage() {
+        return bulletDamage;
     }
 
     private boolean collidesWithEnemy(float nextX, float nextY) {
@@ -480,7 +501,8 @@ public class Player extends Character implements Stateful<PlayerState> {
                 targetY,
                 getId(),
                 false,
-                roomId));
+                roomId,
+                getCurrentBulletDamage()));
     }
 
     public void dispose() {
